@@ -1,0 +1,195 @@
+import XCTest
+
+@MainActor
+final class EntrySheetUITests: XCTestCase {
+    /// Field and option names the `-seedDemo` project uses, per language.
+    private struct Names: Equatable {
+        let headache, severity, medium, triggers, stress, medicine, pain, temperature, pills, lasted, location, temple, notes: String
+        static let en = Names(headache: "Headache", severity: "Severity", medium: "Medium", triggers: "Triggers", stress: "Stress",
+                              medicine: "Took medicine", pain: "Pain", temperature: "Temperature", pills: "Pills", lasted: "Lasted",
+                              location: "Where", temple: "Temple", notes: "Notes")
+        static let zh = Names(headache: "头疼", severity: "程度", medium: "中", triggers: "诱因", stress: "压力",
+                              medicine: "吃药", pain: "疼痛", temperature: "体温", pills: "药量", lasted: "持续",
+                              location: "部位", temple: "太阳穴", notes: "备注")
+    }
+
+    private func launch(chinese: Bool = false, dark: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-inMemoryStore", "-seedDemo"]
+        app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        XCUIDevice.shared.appearance = dark ? .dark : .light
+        app.launch()
+        return app
+    }
+
+    private func openDetails(_ app: XCUIApplication, project: String) {
+        app.buttons["tile-\(project)"].tap()
+        let details = app.buttons["toast-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        XCTAssertTrue(app.buttons["entry-done"].waitForExistence(timeout: 5))
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        let png = app.screenshot().pngRepresentation
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(".superpowers/sdd/2026-11-26-eventlog-plan-1-core-logging/screens/task-7")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? png.write(to: dir.appendingPathComponent("\(name).png"))
+        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func scroll(_ app: XCUIApplication, down: Int) {
+        let sheet = app.scrollViews.firstMatch
+        for _ in 0..<down { sheet.swipeUp(velocity: .slow) }
+    }
+
+    /// Top, middle and bottom of the long sheet.
+    private func shootSheet(_ app: XCUIApplication, _ name: String) {
+        shoot(app, "\(name)-1")
+        scroll(app, down: 2); shoot(app, "\(name)-2")
+        scroll(app, down: 3); shoot(app, "\(name)-3")
+    }
+
+    private func fillEverything(_ app: XCUIApplication, _ n: Names) {
+        app.buttons["\(n.severity)-\(n.medium)"].tap()
+        app.buttons["\(n.triggers)-\(n.stress)"].tap()
+        app.buttons["\(n.medicine)-yes"].tap()
+        app.buttons["\(n.pain)-7"].tap()
+        let temperature = app.textFields["\(n.temperature)-number"]
+        temperature.tap()
+        temperature.typeText("38.5")
+        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["\(n.pills)-plus"].tap()
+        app.buttons["\(n.pills)-plus"].tap()
+        let wheels = app.pickerWheels
+        wheels.element(boundBy: 0).swipeUp()
+        wheels.element(boundBy: 1).swipeUp()
+        app.buttons["\(n.location)-\(n.temple)"].tap()
+        let notes = app.textViews["\(n.notes)-text"]
+        notes.tap()
+        notes.typeText(n == Names.zh ? "左眼后方" : "Behind the left eye")
+        app.toolbars.buttons.firstMatch.tap()
+    }
+
+    // MARK: - Screenshots (en/zh, light/dark)
+
+    private func capture(chinese: Bool, dark: Bool) {
+        let tag = "\(chinese ? "zh" : "en")-\(dark ? "dark" : "light")"
+        let names = chinese ? Names.zh : Names.en
+        let app = launch(chinese: chinese, dark: dark)
+        openDetails(app, project: names.headache)
+        shootSheet(app, "entry-unset-\(tag)")
+        fillEverything(app, names)
+        shootSheet(app, "entry-set-\(tag)")
+        app.buttons["entry-done"].tap()
+
+        app.buttons["tile-\(chinese ? "头晕" : "Dizzy")"].tap()
+        XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
+        shoot(app, "required-unset-\(tag)")
+        app.buttons["\(names.severity)-\(names.medium)"].tap()
+        shoot(app, "required-set-\(tag)")
+    }
+
+    func testScreensEnLight() { capture(chinese: false, dark: false) }
+    func testScreensEnDark() { capture(chinese: false, dark: true) }
+    func testScreensZhLight() { capture(chinese: true, dark: false) }
+    func testScreensZhDark() { capture(chinese: true, dark: true) }
+
+    // MARK: - Behavior
+
+    func testControlsStartUnsetAndCanReturnToUnset() {
+        let n = Names.en
+        let app = launch()
+        openDetails(app, project: n.headache)
+
+        // Single choice: nothing selected at first; tap selects, tap again clears.
+        let medium = app.buttons["\(n.severity)-\(n.medium)"]
+        XCTAssertFalse(medium.isSelected)
+        medium.tap(); XCTAssertTrue(medium.isSelected)
+        medium.tap(); XCTAssertFalse(medium.isSelected)
+
+        // Yes/no: both unselected; tap yes, then no replaces it, tap no clears.
+        let yes = app.buttons["\(n.medicine)-yes"], no = app.buttons["\(n.medicine)-no"]
+        XCTAssertFalse(yes.isSelected || no.isSelected)
+        yes.tap(); XCTAssertTrue(yes.isSelected && !no.isSelected)
+        no.tap(); XCTAssertTrue(no.isSelected && !yes.isSelected)
+        no.tap(); XCTAssertFalse(yes.isSelected || no.isSelected)
+
+        // Rating.
+        let seven = app.buttons["\(n.pain)-7"]
+        seven.tap(); XCTAssertTrue(seven.isSelected)
+        seven.tap(); XCTAssertFalse(seven.isSelected)
+
+        // Count: "–", plus -> 1, minus -> 0, minus disabled, clear -> "–".
+        let count = app.staticTexts["\(n.pills)-count"]
+        XCTAssertEqual(count.label, "–")
+        app.buttons["\(n.pills)-plus"].tap(); XCTAssertEqual(count.label, "1")
+        app.buttons["\(n.pills)-minus"].tap(); XCTAssertEqual(count.label, "0")
+        XCTAssertFalse(app.buttons["\(n.pills)-minus"].isEnabled)
+        app.buttons["\(n.pills)-clear"].tap(); XCTAssertEqual(count.label, "–")
+
+        // Number: a good value is kept (formatted), junk is not.
+        let temperature = app.textFields["\(n.temperature)-number"]
+        temperature.tap(); temperature.typeText("38.5")
+        app.toolbars.buttons.firstMatch.tap()
+        XCTAssertEqual(temperature.value as? String, "38.5")
+        temperature.tap(); temperature.typeText("..")
+        app.toolbars.buttons.firstMatch.tap()
+        XCTAssertEqual(temperature.value as? String, "38.5", "unparseable text snaps back to the stored value")
+
+        // Multi tag: add on the spot selects the new tag.
+        app.buttons["\(n.triggers)-add"].tap()
+        let alertField = app.alerts.textFields.firstMatch
+        XCTAssertTrue(alertField.waitForExistence(timeout: 5))
+        alertField.typeText("Noise")
+        app.alerts.buttons["Add"].tap()
+        XCTAssertTrue(app.buttons["\(n.triggers)-Noise"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["\(n.triggers)-Noise"].isSelected)
+
+        // Delete asks first.
+        app.buttons["entry-delete"].tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        // The dialog is a popover on this layout: no Cancel button, tap outside to dismiss.
+        if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() } else { app.otherElements["PopoverDismissRegion"].tap() }
+        XCTAssertTrue(app.buttons["entry-done"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Delete"].exists)
+    }
+
+    func testDeleteRemovesTheEntry() {
+        let n = Names.en
+        let app = launch()
+        openDetails(app, project: n.headache)
+        app.buttons["entry-delete"].tap()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.buttons["tile-\(n.headache)"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["tile-\(n.headache)"].value as? String, "Not yet")
+    }
+
+    func testRequiredSheetBlocksDoneUntilFilledAndCancelCreatesNothing() {
+        let n = Names.en
+        let app = launch()
+        let tile = app.buttons["tile-Dizzy"]
+        XCTAssertEqual(tile.value as? String, "Not yet")
+
+        tile.tap()
+        XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["required-done"].isEnabled)
+        XCTAssertFalse(app.buttons["toast-undo"].exists)
+        app.buttons["required-cancel"].tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertEqual(tile.value as? String, "Not yet")
+        XCTAssertFalse(app.buttons["toast-undo"].exists)
+
+        tile.tap()
+        XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
+        app.buttons["\(n.severity)-\(n.medium)"].tap()
+        XCTAssertTrue(app.buttons["required-done"].isEnabled)
+        app.buttons["required-done"].tap()
+        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertEqual(tile.value as? String, "Today")
+    }
+}

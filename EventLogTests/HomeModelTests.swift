@@ -56,6 +56,20 @@ struct HomeModelTests {
         #expect(model.toast == nil)
     }
 
+    @Test func completingRequiredFieldsClosesTheSheetAndShowsTheToast() throws {
+        let (model, container) = try makeModel()
+        let project = try #require(model.createProject(name: "Pain"))
+        let field = try ProjectService(context: container.mainContext).addField(to: project, name: "Level", type: .rating)
+        field.isRequired = true
+        model.tap(project)
+        let entry = try EntryService(context: container.mainContext).log(project, on: nil, values: [field.id: .number(3)])
+        model.completeRequired(entry)
+        #expect(model.pendingRequired == nil)
+        #expect(model.toast?.entry === entry)
+        #expect(model.toast?.projectName == "Pain")
+        #expect(model.summary(for: project).todayCount == 1)
+    }
+
     @Test func toastDismissesItselfAfterTheDuration() async throws {
         let (model, container) = try makeModel(toastDuration: .milliseconds(50))
         let project = try #require(model.createProject(name: "Cola"))

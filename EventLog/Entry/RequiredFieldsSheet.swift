@@ -1,0 +1,85 @@
+import EventLogCore
+import SwiftData
+import SwiftUI
+import UIKit
+
+/// Shown before logging a project that has required fields. Nothing is created until every
+/// required field is filled and "Done" is tapped; cancelling creates nothing.
+struct RequiredFieldsSheet: View {
+    let project: Project
+    let onDone: (Entry) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var inputs: [UUID: FieldInput] = [:]
+    @State private var saveFailed = false
+
+    init(project: Project, onDone: @escaping (Entry) -> Void) {
+        self.project = project
+        self.onDone = onDone
+    }
+
+    private var requiredFields: [FieldDefinition] {
+        guard let context = project.modelContext else { return [] }
+        return EntryService(context: context).requiredFields(of: project)
+    }
+
+    private var isComplete: Bool {
+        requiredFields.allSatisfy { inputs[$0.id] != nil }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(requiredFields) { field in
+                        FieldSection(field: field, value: binding(for: field))
+                    }
+                }
+                .padding(14)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
+            .navigationTitle(Text(verbatim: project.name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .accessibilityIdentifier("required-cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: finish)
+                        .disabled(!isComplete)
+                        .accessibilityIdentifier("required-done")
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { endEditing() }
+                }
+            }
+        }
+        .alert("Couldn't save", isPresented: $saveFailed) { Button("OK", role: .cancel) {} }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func binding(for field: FieldDefinition) -> Binding<FieldInput?> {
+        Binding(
+            get: { inputs[field.id] },
+            set: { inputs[field.id] = $0 })
+    }
+
+    private func finish() {
+        endEditing()
+        guard let context = project.modelContext else { return }
+        do {
+            let entry = try EntryService(context: context).log(project, on: nil, values: inputs)
+            dismiss()
+            onDone(entry)
+        } catch {
+            saveFailed = true
+        }
+    }
+
+    private func endEditing() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}

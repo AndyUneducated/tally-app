@@ -11,6 +11,10 @@ extension RelativeDay {
         }
     }
 
+    var isNever: Bool {
+        if case .never = self { true } else { false }
+    }
+
     /// The small unit beside it: "days ago" (singular for 1; English is the only language that differs), "×2", or nothing.
     var unitText: String {
         switch self {
@@ -52,8 +56,8 @@ struct ProjectTile: View {
                 .lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(relative.bigText)
-                    .font(Theme.numberFont)
-                    .foregroundStyle(Theme.textPrimary)
+                    .font(relative.isNever ? .system(size: 14) : Theme.numberFont)
+                    .foregroundStyle(relative.isNever ? Theme.textMuted : Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if !relative.unitText.isEmpty {

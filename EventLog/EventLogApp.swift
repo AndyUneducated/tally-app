@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import AppIntents
 import EventLogCore
+import os
 
 @main
 struct EventLogApp: App {
@@ -15,16 +16,23 @@ struct EventLogApp: App {
 
     init() {
         do {
-            if ProcessInfo.processInfo.arguments.contains("-inMemoryStore") {
+            #if DEBUG
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-inMemoryStore") {
                 // UI tests: a fresh store per launch, never the real one.
                 SharedStore.install(try Store.container(inMemory: true))
             }
+            #endif
             let container = try SharedStore.container()
+            #if DEBUG
+            if arguments.contains("-seedDemo") { try DemoSeed.run(in: container.mainContext) }
+            #endif
             // Siri only resolves `\(\.$project)` phrases for projects registered here; `HomeModel`
             // registers again whenever the project list changes.
             EventLogShortcuts.updateAppShortcutParameters()
             launch = .ready(container: container, model: HomeModel(context: container.mainContext))
         } catch {
+            Logger(subsystem: "dev.eventlog.app", category: "store").error("Launch failed: \(error)")
             launch = .failed
         }
     }

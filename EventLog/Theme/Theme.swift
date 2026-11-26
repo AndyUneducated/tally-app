@@ -14,6 +14,10 @@ enum Theme {
     static let toastBackground = Color("ToastBackground")
     static let toastForeground = Color("ToastForeground")
     static let toastAccent = Color("ToastAccent")
+    /// A chosen chip or button in the entry sheets, and the text on it.
+    static let selected = Color("Selected")
+    static let onSelected = Color("OnSelected")
+    static let danger = Color("Danger")
 
     /// Ten project colors (`Project0`...`Project9`), matching `ProjectService.paletteCount`.
     static func projectColor(_ index: Int) -> Color {

@@ -1,0 +1,48 @@
+#if DEBUG
+import EventLogCore
+import Foundation
+import SwiftData
+
+/// `-seedDemo`: creates demo projects so the field controls can be tried before the project editor
+/// exists. Does nothing for a project whose name is already there, so relaunching never duplicates.
+@MainActor
+enum DemoSeed {
+    static func run(in context: ModelContext) throws {
+        let projects = ProjectService(context: context)
+        let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+        func t(_ en: String, _ zh: String) -> String { chinese ? zh : en }
+        let existing = Set(try projects.activeProjects().map(\.name))
+
+        // All nine field types, none required.
+        if !existing.contains(t("Headache", "头疼")) {
+            let project = try projects.createProject(name: t("Headache", "头疼"))
+            project.tracksTime = true
+            func add(_ name: String, _ type: FieldType, options: [String] = [], configure: (FieldDefinition) -> Void = { _ in }) throws {
+                let field = try projects.addField(to: project, name: name, type: type)
+                configure(field)
+                for option in options { try projects.addOption(to: field, label: option) }
+            }
+            try add(t("Severity", "程度"), .scale, options: [t("Mild", "轻"), t("Medium", "中"), t("Severe", "重")])
+            try add(t("Triggers", "诱因"), .multiTag, options: [t("Late night", "熬夜"), t("Stress", "压力"), t("Alcohol", "酒精"), t("Weather", "天气")])
+            try add(t("Took medicine", "吃药"), .boolean)
+            try add(t("Pain", "疼痛"), .rating) { $0.ratingMax = 10 }
+            try add(t("Temperature", "体温"), .number) { $0.unit = "°C"; $0.decimals = 1 }
+            try add(t("Pills", "药量"), .count)
+            try add(t("Lasted", "持续"), .duration)
+            try add(t("Where", "部位"), .singleChoice, options: [t("Forehead", "前额"), t("Temple", "太阳穴"), t("Back of head", "后脑")])
+            try add(t("Notes", "备注"), .text)
+            try context.save()
+        }
+
+        // One required field, for the required-fields sheet.
+        if !existing.contains(t("Dizzy", "头晕")) {
+            let project = try projects.createProject(name: t("Dizzy", "头晕"))
+            let level = try projects.addField(to: project, name: t("Severity", "程度"), type: .scale)
+            level.isRequired = true
+            for option in [t("Mild", "轻"), t("Medium", "中"), t("Severe", "重")] { try projects.addOption(to: level, label: option) }
+            try projects.addField(to: project, name: t("Notes", "备注"), type: .text)
+            try context.save()
+        }
+    }
+}
+#endif

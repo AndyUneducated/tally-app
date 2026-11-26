@@ -70,6 +70,14 @@ final class HomeModel {
         }
     }
 
+    /// The required-fields sheet created `entry`: closes the sheet and shows the same toast as a one-tap log.
+    func completeRequired(_ entry: Entry) {
+        pendingRequired = nil
+        show(LoggedToast(entry: entry, projectName: entry.project?.name ?? ""))
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        reload()
+    }
+
     func undo() {
         guard let toast else { return }
         do { try entryService.delete(toast.entry) } catch { saveFailed = true }

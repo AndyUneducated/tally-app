@@ -8,6 +8,7 @@ struct HomeView: View {
     @AppStorage("didLongPress") private var didLongPress = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var detailProject: Project?
+    @State private var editingEntry: Entry?
     @State private var showSettings = false
     @State private var isEditing = false
     @State private var isNaming = false
@@ -45,7 +46,7 @@ struct HomeView: View {
                 LogToast(
                     projectName: toast.projectName,
                     onUndo: { withAnimation { model.undo() } },
-                    onDetails: { detailProject = toast.entry.project; model.dismissToast() })
+                    onDetails: { editingEntry = toast.entry; model.dismissToast() })
                     .padding(.horizontal, 12)
                     .padding(.bottom, 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -53,12 +54,13 @@ struct HomeView: View {
         }
         .animation(.easeOut(duration: 0.2), value: model.toast?.entry.id)
         .sheet(item: Binding(get: { model.pendingRequired }, set: { model.pendingRequired = $0 })) { project in
-            NavigationStack { PlaceholderPage(title: Text(verbatim: project.name)) }
-                .presentationDetents([.medium])
+            RequiredFieldsSheet(project: project) { model.completeRequired($0) }
         }
+        .sheet(item: $editingEntry, onDismiss: { model.reload() }) { EntrySheet(entry: $0) }
         .alert("New Project", isPresented: $isNaming) {
             TextField("Name", text: $newName)
             Button("Create") { model.createProject(name: newName) }
+                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
         }
         .alert("Couldn't save", isPresented: Binding(get: { model.saveFailed }, set: { model.saveFailed = $0 })) {
