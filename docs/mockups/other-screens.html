@@ -1,0 +1,117 @@
+<style>
+  .ph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px; margin-top: 24px; }
+  .ph-wrap { padding: 14px; }
+  .ph-title { font-weight: 600; font-size: 16px; margin: 0 0 4px; }
+  .ph-desc { font-size: 13px; opacity: .75; margin: 0 0 12px; line-height: 1.5; min-height: 78px; }
+  .phone { width: 250px; height: 540px; margin: 0 auto; background: #f2f2f7; color: #1c1c1e; border-radius: 34px; border: 7px solid #1c1c1e; overflow: hidden; position: relative; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; box-sizing: border-box; }
+  .phone * { box-sizing: border-box; }
+  .p-status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 11px; font-weight: 600; }
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 6px 16px 10px; font-size: 13px; color: #0a84ff; }
+  .nav b { color: #1c1c1e; font-size: 15px; }
+  .nav .dim { color: #c7c7cc; }
+  .lbl { font-size: 11px; color: #8e8e93; margin: 12px 18px 6px; font-weight: 600; }
+  .box { margin: 0 14px; background: #fff; border-radius: 12px; overflow: hidden; }
+  .line { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #e5e5ea; }
+  .line:last-child { border-bottom: 0; }
+  .line .v { color: #8e8e93; font-size: 12px; }
+  .seg { display: flex; margin: 0 14px; background: #e5e5ea; border-radius: 9px; padding: 2px; }
+  .seg div { flex: 1; text-align: center; font-size: 13px; padding: 7px 0; border-radius: 7px; }
+  .seg .on { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px; }
+  .tag { background: #fff; border-radius: 14px; padding: 6px 11px; font-size: 12px; }
+  .tag.on { background: #0a84ff; color: #fff; }
+  .tag.add { background: transparent; border: 1px dashed #c7c7cc; color: #8e8e93; }
+  .sw { width: 36px; height: 22px; border-radius: 11px; background: #34c759; position: relative; }
+  .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .sheet-dim { position: absolute; inset: 0; background: rgba(0,0,0,.28); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 96px; background: #f2f2f7; border-radius: 18px 18px 0 0; }
+  .grab { width: 34px; height: 4px; border-radius: 2px; background: #c7c7cc; margin: 7px auto 2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0 14px; }
+  .stat { background: #fff; border-radius: 12px; padding: 9px 8px; }
+  .stat .k { font-size: 10px; color: #8e8e93; }
+  .stat .n { font-size: 17px; font-weight: 700; margin-top: 2px; }
+  .stat .n small { font-size: 10px; font-weight: 400; color: #8e8e93; }
+  .chart { margin: 0 14px; background: #fff; border-radius: 12px; padding: 10px 12px; }
+  .bars { display: flex; align-items: flex-end; gap: 7px; height: 62px; }
+  .bars div { flex: 1; background: #0a84ff; border-radius: 3px 3px 0 0; }
+  .ax { display: flex; justify-content: space-between; font-size: 9px; color: #8e8e93; margin-top: 4px; }
+  .more { margin: 8px 18px 0; font-size: 12px; color: #0a84ff; }
+</style>
+
+<h2>另外三个页面</h2>
+<p class="subtitle">主界面已定为方案 A。下面是按"记录最轻、复杂功能往后藏"的原则画的三个页面，每个页面只有一版，请看哪里不对或者多余。</p>
+
+<div class="ph-grid">
+
+  <div class="ph-wrap">
+    <p class="ph-title">1 · 补充面板</p>
+    <p class="ph-desc">点"头疼"后记录已经保存。点底部条里的"补充"才出现这个面板。每种字段用最快的控件：等级是一排按钮，是否是开关，诱因是可点的标签。任何时候下滑关闭都不丢记录。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="sheet-dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="nav"><span></span><b>头疼 · 今天</b><span>完成</span></div>
+        <div class="lbl">程度</div>
+        <div class="seg"><div>轻</div><div class="on">中</div><div>重</div></div>
+        <div class="lbl">诱因</div>
+        <div class="tags"><div class="tag on">熬夜</div><div class="tag">压力</div><div class="tag">酒精</div><div class="tag">天气</div><div class="tag add">＋</div></div>
+        <div class="lbl">其他</div>
+        <div class="box">
+          <div class="line"><span>吃药</span><div class="sw"></div></div>
+          <div class="line"><span>日期</span><span class="v">今天 ›</span></div>
+          <div class="line"><span>备注</span><span class="v">可选</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap">
+    <p class="ph-title">2 · 新建项目</p>
+    <p class="ph-desc">只有名称是必须的，输入名字点"完成"就建好了。字段可以现在加，也可以以后在项目详情里加。每个字段选一个类型，并可勾选是否必填。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="nav"><span>取消</span><b>新建项目</b><span>完成</span></div>
+      <div class="lbl">名称</div>
+      <div class="box"><div class="line"><span>理发</span></div></div>
+      <div class="lbl">字段（可选）</div>
+      <div class="box">
+        <div class="line"><span>价格</span><span class="v">数字 · 元 ›</span></div>
+        <div class="line"><span>理发店</span><span class="v">单选 ›</span></div>
+        <div class="line" style="color:#0a84ff"><span>＋ 添加字段</span></div>
+      </div>
+      <div class="lbl">更多</div>
+      <div class="box">
+        <div class="line"><span>图标和颜色</span><span class="v">默认 ›</span></div>
+        <div class="line"><span>精确到时间</span><span class="v">关 ›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap">
+    <p class="ph-title">3 · 项目详情</p>
+    <p class="ph-desc">长按主界面方块进入。上面是基础统计和趋势，下面是历史记录，点某条可以修改或删除。导出、字段设置、高级分析都收在右上角的"…"里。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="nav"><span>‹ 返回</span><b>头疼</b><span>•••</span></div>
+      <div class="stats">
+        <div class="stat"><div class="k">距上次</div><div class="n">3<small> 天</small></div></div>
+        <div class="stat"><div class="k">本月</div><div class="n">4<small> 次</small></div></div>
+        <div class="stat"><div class="k">平均间隔</div><div class="n">8<small> 天</small></div></div>
+      </div>
+      <div class="lbl">每月次数</div>
+      <div class="chart">
+        <div class="bars"><div style="height:35%"></div><div style="height:60%"></div><div style="height:45%"></div><div style="height:90%"></div><div style="height:50%"></div><div style="height:65%"></div></div>
+        <div class="ax"><span>6月</span><span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span></div>
+      </div>
+      <div class="more">查看全部统计 ›</div>
+      <div class="lbl">历史</div>
+      <div class="box">
+        <div class="line"><span>11月23日</span><span class="v">中 · 已吃药</span></div>
+        <div class="line"><span>11月14日</span><span class="v">轻</span></div>
+        <div class="line"><span>11月9日</span><span class="v">重 · 熬夜</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>

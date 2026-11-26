@@ -1,0 +1,123 @@
+<style>
+  .ph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px; margin-top: 24px; }
+  .ph-wrap { cursor: pointer; border-radius: 16px; padding: 14px; border: 2px solid transparent; transition: border-color .15s; }
+  .ph-wrap.selected { border-color: #0a84ff; }
+  .ph-title { font-weight: 600; font-size: 16px; margin: 0 0 4px; }
+  .ph-desc { font-size: 13px; opacity: .75; margin: 0 0 12px; line-height: 1.5; min-height: 58px; }
+  .phone { width: 250px; height: 510px; margin: 0 auto; background: #f2f2f7; color: #1c1c1e; border-radius: 34px; border: 7px solid #1c1c1e; overflow: hidden; position: relative; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; box-sizing: border-box; }
+  .phone * { box-sizing: border-box; }
+  .p-status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 11px; font-weight: 600; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-end; padding: 8px 16px 12px; }
+  .p-head .big { font-size: 22px; font-weight: 700; line-height: 1.1; }
+  .p-head .sub { font-size: 11px; color: #8e8e93; margin-bottom: 2px; }
+  .p-gear { width: 26px; height: 26px; border-radius: 50%; background: #e5e5ea; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #636366; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px; }
+  .tile { background: #fff; border-radius: 16px; padding: 12px; height: 92px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+  .tile .n { font-size: 15px; font-weight: 600; }
+  .tile .t { font-size: 12px; color: #8e8e93; }
+  .tile .t.on { color: #0a84ff; font-weight: 600; }
+  .tile .chev { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: #f2f2f7; color: #8e8e93; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .tile.add { background: transparent; border: 1.5px dashed #c7c7cc; align-items: center; justify-content: center; color: #8e8e93; font-size: 13px; gap: 2px; }
+  .tile.add b { font-size: 22px; font-weight: 300; line-height: 1; }
+  .rows { margin: 0 14px; background: #fff; border-radius: 14px; overflow: hidden; }
+  .row { display: flex; align-items: center; padding: 12px 12px 12px 14px; border-bottom: 1px solid #e5e5ea; }
+  .row:last-child { border-bottom: 0; }
+  .row .n { font-size: 15px; font-weight: 600; flex: 1; }
+  .row .t { font-size: 12px; color: #8e8e93; margin-right: 12px; }
+  .row .t.on { color: #0a84ff; font-weight: 600; }
+  .plus { width: 34px; height: 34px; border-radius: 50%; background: #0a84ff; color: #fff; font-size: 20px; font-weight: 400; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .newrow { margin: 10px 14px 0; font-size: 13px; color: #0a84ff; padding-left: 4px; }
+  .chips { display: flex; gap: 8px; padding: 0 14px 12px; flex-wrap: wrap; }
+  .chip { background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+  .chip.add { background: transparent; border: 1.5px dashed #c7c7cc; color: #8e8e93; font-weight: 400; }
+  .feed { padding: 0 14px; }
+  .feed .day { font-size: 11px; color: #8e8e93; margin: 10px 4px 6px; font-weight: 600; }
+  .feed .card { background: #fff; border-radius: 12px; overflow: hidden; }
+  .feed .it { display: flex; justify-content: space-between; padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #e5e5ea; }
+  .feed .it:last-child { border-bottom: 0; }
+  .feed .it span:last-child { color: #8e8e93; font-size: 12px; }
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 16px; background: #1c1c1e; color: #fff; border-radius: 14px; padding: 11px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .toast .acts { display: flex; gap: 14px; color: #64b5ff; font-weight: 600; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 11px; color: #aeaeb2; }
+</style>
+
+<h2>主界面用哪种布局？</h2>
+<p class="subtitle">四个方案都用同样的三个项目（头疼、理发、喝可乐）。点击卡片可以选中，也可以直接在对话里告诉我。颜色和细节只是示意，重点看布局和操作方式。</p>
+
+<div class="ph-grid">
+
+  <div class="ph-wrap" data-choice="A" onclick="toggleSelect(this)">
+    <p class="ph-title">A · 大方块网格</p>
+    <p class="ph-desc">点方块 = 记录，长按 = 进入详情。点击区域最大，但详情入口看不见。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="p-gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="n">头疼</div><div class="t">3 天前</div></div>
+        <div class="tile"><div class="n">理发</div><div class="t">40 天前</div></div>
+        <div class="tile"><div class="n">喝可乐</div><div class="t on">今天 ×2</div></div>
+        <div class="tile add"><b>＋</b>新建</div>
+      </div>
+      <div class="hint">长按方块查看详情</div>
+    </div>
+  </div>
+
+  <div class="ph-wrap" data-choice="B" onclick="toggleSelect(this)">
+    <p class="ph-title">B · 列表，记录和查看分开</p>
+    <p class="ph-desc">点右侧 ＋ = 记录，点行的其他位置 = 进入详情。两个动作都看得见，按钮小一些。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="p-gear">⚙</div></div>
+      <div class="rows">
+        <div class="row"><div class="n">头疼</div><div class="t">3 天前</div><div class="plus">+</div></div>
+        <div class="row"><div class="n">理发</div><div class="t">40 天前</div><div class="plus">+</div></div>
+        <div class="row"><div class="n">喝可乐</div><div class="t on">今天 ×2</div><div class="plus">+</div></div>
+      </div>
+      <div class="newrow">＋ 新建项目</div>
+    </div>
+  </div>
+
+  <div class="ph-wrap" data-choice="C" onclick="toggleSelect(this)">
+    <p class="ph-title">C · 上面记录，下面是最近流水</p>
+    <p class="ph-desc">点上方按钮 = 记录，下方能看到刚记了什么，点某条可补充或修改。主界面信息更多。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="p-gear">⚙</div></div>
+      <div class="chips">
+        <div class="chip">头疼</div><div class="chip">理发</div><div class="chip">喝可乐</div><div class="chip add">＋</div>
+      </div>
+      <div class="feed">
+        <div class="day">今天</div>
+        <div class="card">
+          <div class="it"><span>喝可乐</span><span>14:20</span></div>
+          <div class="it"><span>喝可乐</span><span>09:05</span></div>
+        </div>
+        <div class="day">11月23日</div>
+        <div class="card">
+          <div class="it"><span>头疼</span><span>中 · 已吃药</span></div>
+        </div>
+        <div class="day">10月17日</div>
+        <div class="card">
+          <div class="it"><span>理发</span><span>¥68</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap" data-choice="D" onclick="toggleSelect(this)">
+    <p class="ph-title">D · 方块 + 详情入口（我推荐）</p>
+    <p class="ph-desc">点方块 = 记录，点右上角 › = 进入详情。图中是刚记完"喝可乐"时底部出现的撤销 / 补充条。</p>
+    <div class="phone">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="p-gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="chev">›</div><div class="n">头疼</div><div class="t">3 天前</div></div>
+        <div class="tile"><div class="chev">›</div><div class="n">理发</div><div class="t">40 天前</div></div>
+        <div class="tile"><div class="chev">›</div><div class="n">喝可乐</div><div class="t on">今天 ×2</div></div>
+        <div class="tile add"><b>＋</b>新建</div>
+      </div>
+      <div class="toast"><span>✓ 已记录 喝可乐</span><span class="acts"><span>撤销</span><span>补充</span></span></div>
+    </div>
+  </div>
+
+</div>

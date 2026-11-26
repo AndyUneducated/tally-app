@@ -1,0 +1,93 @@
+<style>
+  .ph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px; margin-top: 24px; }
+  .ph-wrap { padding: 14px; }
+  .ph-title { font-weight: 600; font-size: 16px; margin: 0 0 12px; }
+  .phone { width: 250px; height: 510px; margin: 0 auto; border-radius: 34px; border: 7px solid #1c1c1e; overflow: hidden; position: relative; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; box-sizing: border-box; }
+  .phone * { box-sizing: border-box; }
+  .p-status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 11px; font-weight: 600; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-end; padding: 8px 16px 14px; }
+  .p-head .big { font-size: 24px; font-weight: 700; line-height: 1.1; }
+  .p-head .sub { font-size: 11px; margin-bottom: 3px; color: var(--mut); }
+  .gear { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; background: var(--tile); border: 1px solid var(--line); color: var(--mut); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px; }
+  .tile { border-radius: 18px; padding: 12px; height: 112px; display: flex; flex-direction: column; justify-content: space-between; background: var(--tile); border: 1px solid var(--line); }
+  .toprow { display: flex; justify-content: space-between; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .wk { display: flex; gap: 3px; }
+  .wk i { width: 6px; height: 6px; border-radius: 2px; background: var(--off); }
+  .nm { font-size: 14px; font-weight: 500; color: var(--sec); }
+  .num { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 26px; font-weight: 600; line-height: 1; letter-spacing: -.5px; white-space: nowrap; }
+  .num small { font-family: -apple-system, "PingFang SC", sans-serif; font-size: 11px; font-weight: 500; margin-left: 4px; color: var(--mut); letter-spacing: 0; }
+  .addt { align-items: center; justify-content: center; font-size: 12px; gap: 2px; background: transparent; border: 1px dashed var(--dash); color: var(--mut); }
+  .addt b { font-size: 24px; font-weight: 300; line-height: 1; }
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 16px; border-radius: 14px; padding: 11px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; background: var(--toast); color: var(--toastfg); }
+  .toast .acts { display: flex; gap: 14px; font-weight: 600; color: var(--acc); }
+
+  .dark { background: #0b0b0d; color: #f2f2f7; --tile:#17171a; --line:#26262b; --off:#2c2c31; --mut:#8e8e93; --sec:#d1d1d6; --dash:#3a3a40; --toast:#f2f2f7; --toastfg:#111; --acc:#0a62d0; --c1:#7d7aff; --c2:#ffb340; --c3:#40c8e0; }
+  .light { background: #f3f3f5; color: #111114; --tile:#ffffff; --line:#e2e2e7; --off:#e4e4e9; --mut:#8a8a90; --sec:#3a3a3f; --dash:#c9c9cf; --toast:#111114; --toastfg:#fff; --acc:#6cb4ff; --c1:#5856d6; --c2:#e08a00; --c3:#0e9bb5; }
+</style>
+
+<h2>深色数据感：浅色 / 深色 × 中文 / 英文</h2>
+<p class="subtitle">同一套设计的四种组合。跟随系统的外观和语言自动切换，不需要在 App 里设置。请留意英文下文字变长后的排版。</p>
+
+<div class="ph-grid">
+
+  <div class="ph-wrap">
+    <p class="ph-title">深色 · 中文</p>
+    <div class="phone dark">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c1)"></div><div class="wk"><i></i><i></i><i></i><i style="background:var(--c1)"></i><i></i><i></i><i></i></div></div><div><div class="nm">头疼</div><div class="num">3<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c2)"></div><div class="wk"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><div class="nm">理发</div><div class="num">40<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c3)"></div><div class="wk"><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i></div></div><div><div class="nm">喝可乐</div><div class="num">今天<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>新建</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap">
+    <p class="ph-title">浅色 · 中文</p>
+    <div class="phone light">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c1)"></div><div class="wk"><i></i><i></i><i></i><i style="background:var(--c1)"></i><i></i><i></i><i></i></div></div><div><div class="nm">头疼</div><div class="num">3<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c2)"></div><div class="wk"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><div class="nm">理发</div><div class="num">40<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c3)"></div><div class="wk"><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i></div></div><div><div class="nm">喝可乐</div><div class="num">今天<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>新建</div>
+      </div>
+      <div class="toast"><span>✓ 已记录 喝可乐</span><span class="acts"><span>撤销</span><span>补充</span></span></div>
+    </div>
+  </div>
+
+  <div class="ph-wrap">
+    <p class="ph-title">深色 · English</p>
+    <div class="phone dark">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">Thu, Nov 26</div><div class="big">Today</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c1)"></div><div class="wk"><i></i><i></i><i></i><i style="background:var(--c1)"></i><i></i><i></i><i></i></div></div><div><div class="nm">Headache</div><div class="num">3<small>days ago</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c2)"></div><div class="wk"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><div class="nm">Haircut</div><div class="num">40<small>days ago</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c3)"></div><div class="wk"><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i></div></div><div><div class="nm">Cola</div><div class="num">Today<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>New</div>
+      </div>
+      <div class="toast"><span>✓ Logged Cola</span><span class="acts"><span>Undo</span><span>Add details</span></span></div>
+    </div>
+  </div>
+
+  <div class="ph-wrap">
+    <p class="ph-title">浅色 · English</p>
+    <div class="phone light">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">Thu, Nov 26</div><div class="big">Today</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c1)"></div><div class="wk"><i></i><i></i><i></i><i style="background:var(--c1)"></i><i></i><i></i><i></i></div></div><div><div class="nm">Headache</div><div class="num">3<small>days ago</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c2)"></div><div class="wk"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><div class="nm">Haircut</div><div class="num">40<small>days ago</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:var(--c3)"></div><div class="wk"><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i><i></i><i style="background:var(--c3)"></i><i style="background:var(--c3)"></i></div></div><div><div class="nm">Cola</div><div class="num">Today<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>New</div>
+      </div>
+    </div>
+  </div>
+
+</div>

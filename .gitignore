@@ -1,0 +1,6 @@
+*.xcodeproj
+.build/
+DerivedData/
+.superpowers/
+xcuserdata/
+.DS_Store

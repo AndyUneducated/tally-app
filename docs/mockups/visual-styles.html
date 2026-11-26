@@ -1,0 +1,128 @@
+<style>
+  .ph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px; margin-top: 24px; }
+  .ph-wrap { cursor: pointer; border-radius: 16px; padding: 14px; border: 2px solid transparent; transition: border-color .15s; }
+  .ph-wrap.selected { border-color: #0a84ff; }
+  .ph-title { font-weight: 600; font-size: 16px; margin: 0 0 4px; }
+  .ph-desc { font-size: 13px; opacity: .75; margin: 0 0 12px; line-height: 1.5; min-height: 60px; }
+  .phone { width: 250px; height: 510px; margin: 0 auto; border-radius: 34px; border: 7px solid #1c1c1e; overflow: hidden; position: relative; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; box-sizing: border-box; }
+  .phone * { box-sizing: border-box; }
+  .p-status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 11px; font-weight: 600; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-end; padding: 8px 16px 14px; }
+  .p-head .big { font-size: 24px; font-weight: 700; line-height: 1.1; }
+  .p-head .sub { font-size: 11px; margin-bottom: 3px; opacity: .6; }
+  .gear { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px; }
+  .tile { border-radius: 18px; padding: 12px; height: 112px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+  .ic { width: 28px; height: 28px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .nm { font-size: 14px; font-weight: 600; }
+  .num { font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -.5px; }
+  .num small { font-size: 11px; font-weight: 500; margin-left: 3px; opacity: .65; letter-spacing: 0; }
+  .toprow { display: flex; justify-content: space-between; align-items: center; }
+  .addt { align-items: center; justify-content: center; font-size: 12px; gap: 2px; }
+  .addt b { font-size: 24px; font-weight: 300; line-height: 1; }
+
+  /* 1 彩色卡片 */
+  .s1 { background: #f5f5f7; color: #1c1c1e; }
+  .s1 .gear { background: #e5e5ea; color: #636366; }
+  .s1 .tile { color: #fff; }
+  .s1 .t-a { background: #5e5ce6; } .s1 .t-b { background: #ff9f0a; } .s1 .t-c { background: #30b0c7; }
+  .s1 .ic { background: rgba(255,255,255,.22); }
+  .s1 .addt { background: transparent; border: 1.5px dashed #c7c7cc; color: #8e8e93; }
+
+  /* 2 深色数据感 */
+  .s2 { background: #0b0b0d; color: #f2f2f7; }
+  .s2 .gear { background: #1c1c1f; color: #8e8e93; }
+  .s2 .tile { background: #17171a; border: 1px solid #26262b; }
+  .s2 .ic { background: transparent; width: auto; height: auto; }
+  .s2 .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .s2 .num { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-weight: 600; }
+  .s2 .nm { font-weight: 500; color: #d1d1d6; }
+  .s2 .wk { display: flex; gap: 3px; }
+  .s2 .wk i { width: 6px; height: 6px; border-radius: 2px; background: #2c2c31; }
+  .s2 .addt { background: transparent; border: 1px dashed #3a3a40; color: #636366; }
+
+  /* 3 暖色纸感 */
+  .s3 { background: #f6f1e8; color: #2b2622; }
+  .s3 .p-head .big { font-family: "Songti SC", "New York", Georgia, serif; font-weight: 600; }
+  .s3 .gear { border: 1px solid #d9d0c1; color: #8a7f70; }
+  .s3 .tile { background: #fbf8f2; border: 1px solid #e2d9ca; border-radius: 12px; }
+  .s3 .ic { display: none; }
+  .s3 .nm { font-family: "Songti SC", "New York", Georgia, serif; font-size: 16px; }
+  .s3 .num { font-family: "New York", Georgia, serif; font-weight: 500; color: #b4532a; }
+  .s3 .num small { color: #8a7f70; opacity: 1; }
+  .s3 .addt { background: transparent; border: 1px dashed #cfc4b2; border-radius: 12px; color: #8a7f70; }
+
+  /* 4 玻璃质感 */
+  .s4 { background: linear-gradient(160deg, #b9c9ff 0%, #e3d4ff 45%, #ffd9e4 100%); color: #1c1c1e; }
+  .s4 .gear { background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.8); color: #48484a; }
+  .s4 .tile { background: rgba(255,255,255,.42); border: 1px solid rgba(255,255,255,.75); border-radius: 24px; box-shadow: 0 6px 18px rgba(80,70,140,.12), inset 0 1px 0 rgba(255,255,255,.9); backdrop-filter: blur(12px); }
+  .s4 .ic { background: rgba(255,255,255,.7); border-radius: 50%; }
+  .s4 .addt { background: rgba(255,255,255,.18); border: 1px dashed rgba(255,255,255,.9); color: #48484a; box-shadow: none; }
+</style>
+
+<h2>视觉风格选哪种？</h2>
+<p class="subtitle">布局都是方案 A，只换视觉风格。和之前的样图相比，每个方块都加了"距上次的大数字"，信息更有重点。点击卡片可以选中，也可以告诉我想混搭哪几处。</p>
+
+<div class="ph-grid">
+
+  <div class="ph-wrap" data-choice="彩色卡片" onclick="toggleSelect(this)">
+    <p class="ph-title">1 · 彩色卡片</p>
+    <p class="ph-desc">每个项目一个颜色和图标，一眼能认出来。明快、现代，接近苹果自带的"提醒事项""健康"。</p>
+    <div class="phone s1">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile t-a"><div class="toprow"><div class="ic">⚡︎</div></div><div><div class="nm">头疼</div><div class="num">3<small>天前</small></div></div></div>
+        <div class="tile t-b"><div class="toprow"><div class="ic">✂︎</div></div><div><div class="nm">理发</div><div class="num">40<small>天前</small></div></div></div>
+        <div class="tile t-c"><div class="toprow"><div class="ic">◐</div></div><div><div class="nm">喝可乐</div><div class="num">今天<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>新建</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap" data-choice="深色数据感" onclick="toggleSelect(this)">
+    <p class="ph-title">2 · 深色数据感</p>
+    <p class="ph-desc">深色底、等宽数字、细边框，右上角一排小点表示最近 7 天有没有发生。偏专业工具的感觉。</p>
+    <div class="phone s2">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="toprow"><div class="dot" style="background:#7d7aff"></div><div class="wk"><i></i><i></i><i></i><i style="background:#7d7aff"></i><i></i><i></i><i></i></div></div><div><div class="nm">头疼</div><div class="num">3<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:#ffb340"></div><div class="wk"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><div class="nm">理发</div><div class="num">40<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="dot" style="background:#40c8e0"></div><div class="wk"><i style="background:#40c8e0"></i><i></i><i style="background:#40c8e0"></i><i style="background:#40c8e0"></i><i></i><i style="background:#40c8e0"></i><i style="background:#40c8e0"></i></div></div><div><div class="nm">喝可乐</div><div class="num">今天<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>新建</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap" data-choice="暖色纸感" onclick="toggleSelect(this)">
+    <p class="ph-title">3 · 暖色纸感</p>
+    <p class="ph-desc">米色底、衬线字体、细线边框、没有阴影，只用一个强调色。安静，像一本笔记本。</p>
+    <div class="phone s3">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="nm">头疼</div><div class="num">3<small>天前</small></div></div>
+        <div class="tile"><div class="nm">理发</div><div class="num">40<small>天前</small></div></div>
+        <div class="tile"><div class="nm">喝可乐</div><div class="num">今天<small>×2</small></div></div>
+        <div class="tile addt"><b>＋</b>新建</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ph-wrap" data-choice="玻璃质感" onclick="toggleSelect(this)">
+    <p class="ph-title">4 · 玻璃质感</p>
+    <p class="ph-desc">渐变背景上的半透明方块，是苹果最新系统的设计语言。最"新"，但也最有风格倾向。</p>
+    <div class="phone s4">
+      <div class="p-status"><span>9:41</span><span>●●●</span></div>
+      <div class="p-head"><div><div class="sub">11月26日 周四</div><div class="big">今天</div></div><div class="gear">⚙</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="toprow"><div class="ic">⚡︎</div></div><div><div class="nm">头疼</div><div class="num">3<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="ic">✂︎</div></div><div><div class="nm">理发</div><div class="num">40<small>天前</small></div></div></div>
+        <div class="tile"><div class="toprow"><div class="ic">◐</div></div><div><div class="nm">喝可乐</div><div class="num">今天<small>×2</small></div></div></div>
+        <div class="tile addt"><b>＋</b>新建</div>
+      </div>
+    </div>
+  </div>
+
+</div>
