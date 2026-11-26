@@ -57,57 +57,56 @@ struct FieldSection: View {
 
 // MARK: - Controls
 
+/// Number fields with edited text that is not a number; a required-fields sheet reads this to keep
+/// "Done" disabled.
+struct InvalidNumberFields: PreferenceKey {
+    static let defaultValue: Set<UUID> = []
+    static func reduce(value: inout Set<UUID>, nextValue: () -> Set<UUID>) { value.formUnion(nextValue()) }
+}
+
 private struct NumberControl: View {
     let field: FieldDefinition
     @Binding var value: FieldInput?
-    @State private var text: String
+    @State private var state: NumberFieldText
     @FocusState private var focused: Bool
 
     init(field: FieldDefinition, value: Binding<FieldInput?>) {
         self.field = field
         _value = value
-        _text = State(initialValue: Self.display(value.wrappedValue, decimals: field.decimals))
+        _state = State(initialValue: NumberFieldText(stored: Self.number(value.wrappedValue), decimals: field.decimals))
     }
 
     var body: some View {
         HStack {
-            TextField("", text: $text, prompt: Text(verbatim: field.unit ?? String(localized: "Number")))
+            TextField("", text: Binding(get: { state.text }, set: { apply(state.userEdited($0)) }),
+                      prompt: Text(verbatim: field.unit ?? String(localized: "Number")))
                 .keyboardType(.decimalPad)
                 .font(.system(size: 17, design: .monospaced))
                 .focused($focused)
                 .accessibilityIdentifier("\(field.name)-number")
-            if let unit = field.unit, !text.isEmpty {
+            if let unit = field.unit, !state.text.isEmpty {
                 Text(verbatim: unit).foregroundStyle(Theme.textMuted)
             }
         }
+        .preference(key: InvalidNumberFields.self, value: state.hasInvalidText ? [field.id] : [])
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-        .onChange(of: text) { _, new in
-            // While typing, keep the stored value current so "Done" enables without a blur; text that
-            // does not parse yet is left alone and settled by `commit` when focus leaves.
-            guard focused, let number = NumberParsing.parse(new), value != .number(number) else { return }
-            value = .number(number)
-        }
-        .onChange(of: value) { _, new in if !focused { text = Self.display(new, decimals: field.decimals) } }
+        .onChange(of: value) { _, new in if !focused { state.reset(to: Self.number(new)) } }
         .onDisappear { commit() }
     }
 
-    /// Empty clears the value; unparseable text snaps back to the stored value without writing.
-    private func commit() {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            if value != nil { value = nil }
-            text = ""
-        } else if let number = NumberParsing.parse(trimmed) {
-            if value != .number(number) { value = .number(number) }
-            text = Self.display(value, decimals: field.decimals)
-        } else {
-            text = Self.display(value, decimals: field.decimals)
+    /// Only text the user edited is ever written; see `NumberFieldText`.
+    private func commit() { apply(state.commit(stored: Self.number(value))) }
+
+    private func apply(_ change: NumberFieldText.Change) {
+        switch change {
+        case .set(let number): if value != .number(number) { value = .number(number) }
+        case .clear: if value != nil { value = nil }
+        case .none: break
         }
     }
 
-    private static func display(_ value: FieldInput?, decimals: Int) -> String {
-        guard case .number(let number)? = value else { return "" }
-        return NumberParsing.format(number, decimals: decimals)
+    private static func number(_ value: FieldInput?) -> Double? {
+        if case .number(let number)? = value { number } else { nil }
     }
 }
 
@@ -121,13 +120,13 @@ private struct CountControl: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            stepper("minus", id: "minus", disabled: (count ?? 0) <= 0) { value = .number(Double((count ?? 0) - 1)) }
+            stepper("minus", label: "Decrease", id: "minus", disabled: (count ?? 0) <= 0) { value = .number(Double((count ?? 0) - 1)) }
             Text(count.map(String.init) ?? "–")
                 .font(Theme.numberFont)
                 .foregroundStyle(count == nil ? Theme.textMuted : Theme.textPrimary)
                 .frame(minWidth: 56)
                 .accessibilityIdentifier("\(field.name)-count")
-            stepper("plus", id: "plus", disabled: false) { value = .number(Double((count ?? 0) + 1)) }
+            stepper("plus", label: "Increase", id: "plus", disabled: false) { value = .number(Double((count ?? 0) + 1)) }
             Spacer()
             if count != nil {
                 Button("Clear") { value = nil }
@@ -137,7 +136,7 @@ private struct CountControl: View {
         }
     }
 
-    private func stepper(_ symbol: String, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+    private func stepper(_ symbol: String, label: LocalizedStringKey, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
@@ -149,7 +148,7 @@ private struct CountControl: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .opacity(disabled ? 0.4 : 1)
-        .accessibilityLabel(Text(symbol == "plus" ? "Increase" : "Decrease"))
+        .accessibilityLabel(label)
         .accessibilityIdentifier("\(field.name)-\(id)")
     }
 }

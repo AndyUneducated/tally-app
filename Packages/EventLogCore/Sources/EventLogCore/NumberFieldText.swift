@@ -1,0 +1,70 @@
+import Foundation
+
+/// The text state behind a number field's text box. Text the user has not edited is never parsed
+/// or written, so showing a stored 38.55 as "38.6" (one decimal) cannot round the stored value.
+public struct NumberFieldText: Equatable, Sendable {
+    /// What the box should do to the stored value.
+    public enum Change: Equatable, Sendable {
+        case set(Double)
+        case clear
+        case none
+    }
+
+    public private(set) var text: String
+    /// True from the first edit until `commit` or `reset`.
+    public private(set) var isDirty = false
+    private let decimals: Int
+    private let locale: Locale
+
+    public init(stored: Double?, decimals: Int, locale: Locale = .current) {
+        self.decimals = decimals
+        self.locale = locale
+        text = Self.display(stored, decimals: decimals, locale: locale)
+    }
+
+    /// Edited, non-blank text that is not a number. The stored value is unchanged meanwhile, and a
+    /// required-fields sheet must not treat the field as filled.
+    public var hasInvalidText: Bool {
+        isDirty && !Self.isBlank(text) && NumberParsing.parse(text, locale: locale) == nil
+    }
+
+    /// Every keystroke: parseable text becomes that number, blank text unsets, junk changes nothing.
+    public mutating func userEdited(_ newText: String) -> Change {
+        text = newText
+        isDirty = true
+        return pendingChange()
+    }
+
+    /// Focus left or the view went away. Does nothing for text the user did not touch.
+    public mutating func commit(stored: Double?) -> Change {
+        guard isDirty else { return .none }
+        isDirty = false
+        let change = pendingChange()
+        switch change {
+        case .set(let number): text = NumberParsing.format(number, decimals: decimals, locale: locale)
+        case .clear: text = ""
+        case .none: text = Self.display(stored, decimals: decimals, locale: locale)
+        }
+        return change
+    }
+
+    /// The stored value changed from outside while the box was not being edited.
+    public mutating func reset(to stored: Double?) {
+        text = Self.display(stored, decimals: decimals, locale: locale)
+        isDirty = false
+    }
+
+    private func pendingChange() -> Change {
+        if Self.isBlank(text) { return .clear }
+        if let number = NumberParsing.parse(text, locale: locale) { return .set(number) }
+        return .none
+    }
+
+    private static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private static func display(_ stored: Double?, decimals: Int, locale: Locale) -> String {
+        stored.map { NumberParsing.format($0, decimals: decimals, locale: locale) } ?? ""
+    }
+}

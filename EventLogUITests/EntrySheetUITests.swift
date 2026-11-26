@@ -152,11 +152,11 @@ final class EntrySheetUITests: XCTestCase {
 
         // Delete asks first.
         app.buttons["entry-delete"].tap()
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
-        // The dialog is a popover on this layout: no Cancel button, tap outside to dismiss.
-        if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() } else { app.otherElements["PopoverDismissRegion"].tap() }
+        XCTAssertTrue(app.alerts.buttons["Delete"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.buttons["Cancel"].exists)
+        app.alerts.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["entry-done"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Delete"].exists)
+        XCTAssertFalse(app.alerts.buttons["Delete"].exists)
     }
 
     func testDeleteRemovesTheEntry() {
@@ -164,9 +164,30 @@ final class EntrySheetUITests: XCTestCase {
         let app = launch()
         openDetails(app, project: n.headache)
         app.buttons["entry-delete"].tap()
-        app.buttons["Delete"].tap()
+        app.alerts.buttons["Delete"].tap()
         XCTAssertTrue(app.buttons["tile-\(n.headache)"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["tile-\(n.headache)"].value as? String, "Not yet")
+    }
+
+    /// Typing a number and then emptying (or breaking) the box must not leave "Done" enabled.
+    func testRequiredNumberBoxEmptiedOrBrokenKeepsDoneDisabled() {
+        let app = launch()
+        app.buttons["tile-Fever"].tap()
+        let done = app.buttons["required-done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertFalse(done.isEnabled)
+
+        let box = app.textFields["Temperature-number"]
+        box.tap()
+        box.typeText("5")
+        XCTAssertTrue(done.isEnabled)
+        box.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertFalse(done.isEnabled, "an emptied box is unset")
+        box.typeText("5")
+        box.typeText(".")
+        box.typeText(".")
+        XCTAssertFalse(done.isEnabled, "junk text is not a filled field")
+        XCTAssertFalse(app.buttons["toast-undo"].exists)
     }
 
     func testRequiredSheetBlocksDoneUntilFilledAndCancelCreatesNothing() {

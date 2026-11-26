@@ -11,6 +11,7 @@ struct RequiredFieldsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var inputs: [UUID: FieldInput] = [:]
     @State private var saveFailed = false
+    @State private var invalidNumbers: Set<UUID> = []
 
     init(project: Project, onDone: @escaping (Entry) -> Void) {
         self.project = project
@@ -23,7 +24,7 @@ struct RequiredFieldsSheet: View {
     }
 
     private var isComplete: Bool {
-        requiredFields.allSatisfy { inputs[$0.id] != nil }
+        invalidNumbers.isEmpty && requiredFields.allSatisfy { inputs[$0.id] != nil }
     }
 
     var body: some View {
@@ -37,6 +38,7 @@ struct RequiredFieldsSheet: View {
                 .padding(14)
             }
             .scrollDismissesKeyboard(.interactively)
+            .onPreferenceChange(InvalidNumberFields.self) { invalidNumbers = $0 }
             .background(Theme.background)
             .navigationTitle(Text(verbatim: project.name))
             .navigationBarTitleDisplayMode(.inline)
@@ -69,7 +71,7 @@ struct RequiredFieldsSheet: View {
 
     private func finish() {
         endEditing()
-        guard let context = project.modelContext else { return }
+        guard isComplete, let context = project.modelContext else { return }
         do {
             let entry = try EntryService(context: context).log(project, on: nil, values: inputs)
             dismiss()

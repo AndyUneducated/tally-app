@@ -63,7 +63,7 @@ struct EntrySheet: View {
                 }
             }
         }
-        .confirmationDialog("Delete this entry?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+        .alert("Delete this entry?", isPresented: $confirmingDelete) {
             Button("Delete", role: .destructive, action: delete)
             Button("Cancel", role: .cancel) {}
         } message: {

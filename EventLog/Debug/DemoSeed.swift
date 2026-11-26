@@ -43,6 +43,16 @@ enum DemoSeed {
             try projects.addField(to: project, name: t("Notes", "备注"), type: .text)
             try context.save()
         }
+
+        // One required number field, for the required-fields sheet's number handling.
+        if !existing.contains(t("Fever", "发烧")) {
+            let project = try projects.createProject(name: t("Fever", "发烧"))
+            let temperature = try projects.addField(to: project, name: t("Temperature", "体温"), type: .number)
+            temperature.isRequired = true
+            temperature.unit = "°C"
+            temperature.decimals = 1
+            try context.save()
+        }
     }
 }
 #endif
