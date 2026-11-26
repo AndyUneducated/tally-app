@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var isEditing = false
     @State private var editorTarget: EditorTarget?
+    /// A widget link's project, waiting for the pages and sheets that covered the grid to close.
+    @State private var deferredRequired: Project?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Two columns; one at accessibility sizes, where a half-width tile cannot hold large text.
@@ -70,18 +72,39 @@ struct HomeView: View {
             if phase == .active { model.reload() }
         }
         // The widget opens the app for a project with required fields.
-        .onOpenURL { url in
-            guard LogLink.projectID(from: url) != nil else { return }
-            detailProject = nil   // back to the grid, where the required-fields sheet belongs
-            showSettings = false
-            model.openLogLink(url)
-        }
+        .onOpenURL(perform: openLogLink)
         // A new day (midnight, a time zone or clock change) while the app stays in the foreground.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             model.reload()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             model.reload()
+        }
+    }
+
+    /// The widget's link for a project with required fields. Validated before anything closes;
+    /// then whatever covers the grid (detail or Settings page, entry sheet, project editor) is
+    /// closed, and only after that is the required-fields sheet asked for.
+    private func openLogLink(_ url: URL) {
+        guard let project = model.requiredFieldsTarget(for: url) else { return }
+        let covered = detailProject != nil || showSettings || editingEntry != nil || editorTarget != nil
+            || (model.pendingRequired != nil && model.pendingRequired?.id != project.id)
+        guard covered else {
+            model.askForRequiredFields(project)
+            return
+        }
+        deferredRequired = project
+        detailProject = nil
+        showSettings = false
+        editingEntry = nil
+        editorTarget = nil
+        model.pendingRequired = nil
+        Task { @MainActor in
+            // Let the closing pages and sheets finish; a sheet cannot appear while another leaves.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard let waiting = deferredRequired else { return }
+            deferredRequired = nil
+            model.askForRequiredFields(waiting)
         }
     }
 
@@ -133,7 +156,7 @@ struct HomeView: View {
                     Button(isEditing ? "Done" : "Reorder") { withAnimation { isEditing.toggle() } }
                         .scaledFont(15, weight: isEditing ? .semibold : .regular, relativeTo: .subheadline)
                         .foregroundStyle(Theme.textSecondary)
-                        .minimumTapTarget()
+                        .buttonStyle(.neutralTextTarget)
                         .accessibilityIdentifier("edit-toggle")
                 }
                 Button { showSettings = true } label: {

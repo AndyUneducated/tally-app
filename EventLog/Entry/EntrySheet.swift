@@ -46,11 +46,13 @@ struct EntrySheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Optional · Saved automatically")
-                        .scaledFont(13, relativeTo: .footnote)
-                        .foregroundStyle(Theme.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("entry-subtitle")
+                    if !fields.isEmpty {   // nothing is optional on a sheet with only the date
+                        Text("Optional · Saved automatically")
+                            .scaledFont(13, relativeTo: .footnote)
+                            .foregroundStyle(Theme.textMuted)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("entry-subtitle")
+                    }
                     ForEach(fields) { field in
                         FieldSection(field: field, value: binding(for: field))
                     }
@@ -72,8 +74,7 @@ struct EntrySheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     // The sheet's one primary action.
                     Button("Done") { endEditing(); dismiss() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(tint)
+                        .buttonStyle(.primary)
                         .accessibilityIdentifier("entry-done")
                 }
                 ToolbarItemGroup(placement: .keyboard) {

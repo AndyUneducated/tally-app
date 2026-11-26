@@ -37,7 +37,7 @@ struct CountControl: View {
             if count != nil {
                 Button("Clear") { value = nil }
                     .scaledFont(15)
-                    .minimumTapTarget()
+                    .buttonStyle(.textTarget)
                     .accessibilityIdentifier("\(field.name)-clear")
             }
         }

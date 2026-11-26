@@ -37,7 +37,7 @@ struct OptionsEditor: View {
                         withAnimation { editMode = editMode.isEditing ? .inactive : .active }
                     }
                     .textCase(nil)
-                    .minimumTapTarget()
+                    .buttonStyle(.textTarget)
                     .accessibilityIdentifier("options-reorder")
                 }
             }

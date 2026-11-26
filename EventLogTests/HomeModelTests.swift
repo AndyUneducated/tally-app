@@ -221,24 +221,27 @@ struct HomeModelTests {
         #expect(model.delete(other)); changed("project deleted")
     }
 
-    /// The widget's link for a project with required fields asks for them (no entry yet); for a
-    /// plain project it logs like a tap; other URLs and archived projects do nothing.
-    @Test func widgetLogLinkAsksForRequiredFields() throws {
+    /// The widget's link asks for required fields only for an active project that still has
+    /// them; otherwise nothing is presented and `pendingRequired` stays nil.
+    @Test func widgetLogLinkAsksForRequiredFieldsOnlyWhenStillNeeded() throws {
         let (model, container) = try makeModel()
         let pain = try makeProject("Pain", in: model)
         let field = try ProjectService(context: container.mainContext).addField(to: pain, name: "Level", type: .rating)
         field.isRequired = true
-        #expect(model.openLogLink(LogLink.url(projectID: pain.id)))
+        let target = try #require(model.requiredFieldsTarget(for: LogLink.url(projectID: pain.id)))
+        #expect(model.askForRequiredFields(target))
         #expect(model.pendingRequired === pain)
         #expect(pain.entries?.isEmpty == true)
+        model.pendingRequired = nil
 
         let cola = try makeProject("Cola", in: model)
-        #expect(model.openLogLink(LogLink.url(projectID: cola.id)))
-        #expect(cola.entries?.count == 1)
+        #expect(model.requiredFieldsTarget(for: LogLink.url(projectID: cola.id)) == nil)
+        #expect(model.requiredFieldsTarget(for: URL(string: "https://example.com")!) == nil)
 
-        #expect(model.openLogLink(URL(string: "https://example.com")!) == false)
-        #expect(model.setArchived(cola, true))
-        #expect(model.openLogLink(LogLink.url(projectID: cola.id)) == false)
-        #expect(cola.entries?.count == 1)
+        #expect(model.setArchived(pain, true))
+        #expect(model.requiredFieldsTarget(for: LogLink.url(projectID: pain.id)) == nil)
+        #expect(model.askForRequiredFields(pain) == false, "re-checked when presenting")
+        #expect(model.pendingRequired == nil)
+        #expect(cola.entries?.isEmpty == true)
     }
 }

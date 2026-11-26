@@ -78,7 +78,9 @@ extension View {
 }
 
 extension View {
-    /// At least 44 × 44 pt of hit area around a small control (text-only buttons like "Set").
+    /// At least 44 × 44 pt of hit area. Apply it to a button's *label* (or inside a
+    /// `ButtonStyle`): applied to the `Button` from outside it only changes the layout, not what
+    /// can be tapped. Text-only buttons use `.buttonStyle(.textTarget)`, which does this.
     func minimumTapTarget() -> some View {
         frame(minWidth: 44, minHeight: 44).contentShape(.rect)
     }
@@ -88,4 +90,53 @@ extension View {
         background(Theme.tile, in: .rect(cornerRadius: Theme.Radius.card))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.tileBorder, lineWidth: 1))
     }
+}
+
+/// A text-only button ("Set", "Clear", "Reorder", "Restore") whose hit area is at least
+/// 44 × 44 pt. Tinted with the accent color by default; `tinted: false` keeps the surrounding
+/// foreground style (for a neutral control).
+struct TextTargetButtonStyle: ButtonStyle {
+    var tinted = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.foreground))
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .minimumTapTarget()
+    }
+}
+
+extension ButtonStyle where Self == TextTargetButtonStyle {
+    static var textTarget: TextTargetButtonStyle { TextTargetButtonStyle() }
+    static var neutralTextTarget: TextTargetButtonStyle { TextTargetButtonStyle(tinted: false) }
+}
+
+/// The one primary action of a sheet ("Done", "Log"): prominent but neutral, the inverse of the
+/// page like the toast. The label is `background` on a `textPrimary` fill: 17.0:1 in light
+/// (#F3F3F5 on #111114) and 17.6:1 in dark (#0B0B0D on #F2F2F7). Never the project color, which
+/// cannot carry white text in every palette entry.
+struct PrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PrimaryButton(configuration: configuration)
+    }
+
+    private struct PrimaryButton: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .fontWeight(.semibold)
+                .foregroundStyle(Theme.background)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 44, minHeight: 36)
+                .background(Theme.textPrimary, in: .capsule)
+                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.35)
+                .contentShape(.capsule)
+        }
+    }
+}
+
+extension ButtonStyle where Self == PrimaryButtonStyle {
+    static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
 }

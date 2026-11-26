@@ -67,8 +67,7 @@ struct RequiredFieldsSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Log", action: finish)
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.projectColor(project.colorIndex))
+                        .buttonStyle(.primary)
                         .disabled(!isComplete)
                         .accessibilityIdentifier("required-done")
                 }

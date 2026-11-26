@@ -113,7 +113,7 @@ struct ProjectEditorView: View {
                         withAnimation { editMode = editMode.isEditing ? .inactive : .active }
                     }
                     .textCase(nil)
-                    .minimumTapTarget()
+                    .buttonStyle(.textTarget)
                     .accessibilityIdentifier("fields-reorder")
                 }
             }

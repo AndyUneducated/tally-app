@@ -51,6 +51,15 @@ public struct EntryService {
         return .logged(try logNow(project, now: now, calendar: calendar))
     }
 
+    /// The project a widget's log link (`LogLink`) should ask required fields for: it must exist,
+    /// be active and still have an enabled required field. nil means the link does nothing.
+    public func requiredFieldsTarget(for url: URL) throws -> Project? {
+        guard let id = LogLink.projectID(from: url) else { return nil }
+        let match = try context.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.id == id && !$0.isArchived }))
+        guard let project = match.first, !requiredFields(of: project).isEmpty else { return nil }
+        return project
+    }
+
     /// Back-fill: no time of day.
     @discardableResult
     public func logPast(_ project: Project, on day: LocalDay) throws -> Entry {

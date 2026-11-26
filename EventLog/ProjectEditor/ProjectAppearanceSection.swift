@@ -6,12 +6,7 @@ struct ProjectAppearanceSection: View {
     @Binding var colorIndex: Int
     @Binding var symbolName: String?
 
-    static let symbols = [
-        "scissors", "cup.and.saucer.fill", "pills.fill", "cross.case.fill", "drop.fill",
-        "figure.run", "bed.double.fill", "fork.knife", "pawprint.fill", "book.fill",
-        "cart.fill", "heart.fill", "bolt.fill", "flame.fill", "leaf.fill",
-        "star.fill", "moon.fill", "sun.max.fill", "car.fill", "house.fill",
-    ]
+    static let symbols = ProjectAppearance.symbols
 
     private let columns = [GridItem(.adaptive(minimum: 44), spacing: 6)]
 
@@ -36,7 +31,7 @@ struct ProjectAppearanceSection: View {
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel(Text(LocalizedStringKey("color.\(index)")))   // "Indigo", "Orange", ...
+                        .accessibilityLabel(Text(LocalizedStringKey(ProjectAppearance.colorNameKey(index))))   // "Indigo", …
                         .accessibilityAddTraits(colorIndex == index ? .isSelected : [])
                         .accessibilityIdentifier("color-\(index)")
                     }
@@ -71,7 +66,7 @@ struct ProjectAppearanceSection: View {
             .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(symbol.map { Text(LocalizedStringKey("icon.\($0)")) } ?? Text("None"))
+        .accessibilityLabel(symbol.map { Text(LocalizedStringKey(ProjectAppearance.iconNameKey($0))) } ?? Text("None"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("icon-\(symbol ?? "none")")
     }

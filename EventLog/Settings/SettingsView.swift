@@ -76,8 +76,7 @@ private struct ArchivedRow: View {
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             Button("Restore", action: onRestore)
-                .buttonStyle(.borderless)
-                .minimumTapTarget()
+                .buttonStyle(.textTarget)   // only the button, not the whole row, restores
                 .accessibilityIdentifier("restore-\(project.name)")
         }
     }

@@ -10,7 +10,7 @@ public enum ProjectServiceError: Error, Equatable {
 
 @MainActor
 public struct ProjectService {
-    public static let paletteCount = 10
+    public nonisolated static let paletteCount = 10
 
     private let context: ModelContext
     /// False while `ProjectDraft` batches a whole editor session into one save.

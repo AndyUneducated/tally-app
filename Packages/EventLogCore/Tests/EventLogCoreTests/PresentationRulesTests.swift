@@ -51,3 +51,28 @@ import Testing
     #expect(LogLink.projectID(from: URL(string: "https://log?project=\(id)")!) == nil)
     #expect(LogLink.projectID(from: URL(string: "SINCE://log?project=\(id)")!) != nil)
 }
+
+// The widget's link opens the required-fields sheet only for an active project that still has
+// required fields; anything else changes nothing in the app.
+@Test @MainActor func logLinkTargetsOnlyAnActiveProjectThatStillNeedsDetails() throws {
+    let context = ModelContext(try Store.container(inMemory: true))
+    let projects = ProjectService(context: context)
+    let entries = EntryService(context: context)
+    let pain = try projects.createProject(name: "Pain")
+    let level = try projects.addField(to: pain, name: "Level", type: .rating)
+    level.isRequired = true
+    let cola = try projects.createProject(name: "Cola")
+    try context.save()
+
+    #expect(try entries.requiredFieldsTarget(for: LogLink.url(projectID: pain.id)) === pain)
+    #expect(try entries.requiredFieldsTarget(for: LogLink.url(projectID: cola.id)) == nil, "no longer needs details")
+    #expect(try entries.requiredFieldsTarget(for: LogLink.url(projectID: UUID())) == nil, "gone")
+    #expect(try entries.requiredFieldsTarget(for: URL(string: "https://example.com")!) == nil)
+
+    level.isDisabled = true
+    #expect(try entries.requiredFieldsTarget(for: LogLink.url(projectID: pain.id)) == nil, "required field hidden")
+    level.isDisabled = false
+    try projects.setArchived(pain, true)
+    #expect(try entries.requiredFieldsTarget(for: LogLink.url(projectID: pain.id)) == nil, "archived")
+    #expect(try context.fetchCount(FetchDescriptor<Entry>()) == 0)
+}

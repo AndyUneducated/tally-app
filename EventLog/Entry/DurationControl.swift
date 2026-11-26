@@ -30,7 +30,7 @@ struct DurationControl: View {
                     if !entry.isRevealed {
                         Button("duration.set") { entry.reveal() }
                             .scaledFont(15)
-                            .minimumTapTarget()
+                            .buttonStyle(.textTarget)
                             .accessibilityIdentifier("\(field.name)-set")
                     }
                 } else {
@@ -41,7 +41,7 @@ struct DurationControl: View {
                     Spacer()
                     Button("Clear") { apply(entry.clear()) }
                         .scaledFont(15)
-                        .minimumTapTarget()
+                        .buttonStyle(.textTarget)
                         .accessibilityIdentifier("\(field.name)-clear")
                 }
             }

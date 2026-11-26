@@ -166,16 +166,21 @@ final class HomeModel {
         widgetsDidChange()
     }
 
-    /// The widget's link for a project it could not log with one tap (`since://log?project=…`):
-    /// logs it like a tile tap, which asks for the required fields first. False for any other URL
-    /// or a project that is gone or archived.
+    /// The project a widget's log link (`since://log?project=…`) should ask required fields for:
+    /// active and still with required fields. nil means the link does nothing, so the caller
+    /// must not close any page for it.
+    func requiredFieldsTarget(for url: URL) -> Project? {
+        try? entryService.requiredFieldsTarget(for: url)
+    }
+
+    /// Presents the required-fields sheet for `project`, if it still needs details and is still
+    /// active (checked again: time may have passed). Never leaves `pendingRequired` set otherwise.
+    /// True when the sheet was asked for.
     @discardableResult
-    func openLogLink(_ url: URL) -> Bool {
-        guard let id = LogLink.projectID(from: url) else { return false }
-        reload()
-        guard let project = projects.first(where: { $0.id == id }) else { return false }
+    func askForRequiredFields(_ project: Project) -> Bool {
+        guard !project.isDeleted, !project.isArchived, hasRequiredFields(project) else { return false }
         dismissToast()
-        tap(project)
+        pendingRequired = project
         return true
     }
 
