@@ -23,6 +23,26 @@ import SwiftData
     #expect(try ctx.fetchCount(FetchDescriptor<FieldValue>()) == 0)
 }
 
+@Test @MainActor func deletingEntryCascadesToItsValues() throws {
+    let ctx = ModelContext(try Store.container(inMemory: true))
+    let p = Project(); let f = FieldDefinition(); let e = Entry(); let v = FieldValue()
+    ctx.insert(p); f.project = p; e.project = p; v.entry = e; v.field = f
+    ctx.insert(f); ctx.insert(e); ctx.insert(v); try ctx.save()
+    ctx.delete(e); try ctx.save()
+    #expect(try ctx.fetchCount(FetchDescriptor<FieldValue>()) == 0)
+    #expect(try ctx.fetchCount(FetchDescriptor<FieldDefinition>()) == 1)
+}
+
+@Test @MainActor func deletingFieldCascadesToItsValues() throws {
+    let ctx = ModelContext(try Store.container(inMemory: true))
+    let p = Project(); let f = FieldDefinition(); let e = Entry(); let v = FieldValue()
+    ctx.insert(p); f.project = p; e.project = p; v.entry = e; v.field = f
+    ctx.insert(f); ctx.insert(e); ctx.insert(v); try ctx.save()
+    ctx.delete(f); try ctx.save()
+    #expect(try ctx.fetchCount(FetchDescriptor<FieldValue>()) == 0)
+    #expect(try ctx.fetchCount(FetchDescriptor<Entry>()) == 1)
+}
+
 @Test func fieldTypeWrapsRawValue() {
     let f = FieldDefinition(); f.type = .multiTag
     #expect(f.typeRaw == "multiTag")

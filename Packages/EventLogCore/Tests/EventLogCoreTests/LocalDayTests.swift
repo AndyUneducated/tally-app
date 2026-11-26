@@ -9,6 +9,11 @@ import Foundation
     #expect(LocalDay(key: 20261341) == nil)
 }
 
+@Test func keyRejectsNonexistentDates() {
+    #expect(LocalDay(key: 20260231) == nil)
+    #expect(LocalDay(key: 20270229) == nil)
+}
+
 @Test func daysAcrossYearAndLeapDay() {
     #expect(LocalDay(year: 2026, month: 12, day: 30).days(until: LocalDay(year: 2027, month: 1, day: 2)) == 3)
     #expect(LocalDay(year: 2028, month: 2, day: 28).days(until: LocalDay(year: 2028, month: 3, day: 1)) == 2)
