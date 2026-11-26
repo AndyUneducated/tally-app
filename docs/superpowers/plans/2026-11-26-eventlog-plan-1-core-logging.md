@@ -684,6 +684,92 @@ func testCreateLogUndoAndOpenDetail() {
 
 ---
 
+### Task 10: 品牌——名称与图标
+
+使用者在执行过程中决定：App 名称为 **多久了 / Since**，图标为"正字"（四道竖线加一道斜杠的计数符号）。
+
+**Files:**
+- Create: `EventLog/Assets.xcassets/AppIcon.appiconset/`（`Contents.json` 与三张 1024×1024 PNG）、`tools/make_icon.swift`（生成这三张 PNG 的脚本，可重复运行）、`EventLog/InfoPlist.xcstrings`、`EventLogWidgets/InfoPlist.xcstrings`
+- Modify: `project.yml`、`Packages/EventLogCore/Sources/EventLogCore/Store.swift`、`EventLog/AppShortcuts.xcstrings`、`EventLog/Settings/SettingsView.swift`、相关测试
+
+**Interfaces:**
+- Produces: 显示名 en `Since` / zh-Hans `多久了`；Bundle ID 前缀 `dev.sinceapp`（App `dev.sinceapp.app`，小组件 `dev.sinceapp.app.widgets`，App Group `group.dev.sinceapp.app`，`Store.appGroupID` 同步修改）。内部名称（target、scheme、`EventLogCore` 包、文件夹）保持不变。
+
+图标规格（三个外观，asset catalog 的 Any / Dark / Tinted）：
+
+| 外观 | 背景 | 四道竖线 | 斜杠 |
+|---|---|---|---|
+| Any（浅色） | 不透明 `#F3F3F5` | `#111114` | `#5856D6` |
+| Dark | 透明（由系统提供深色底） | `#F2F2F7` | `#7D7AFF` |
+| Tinted | 透明，整图为灰度 | `#FFFFFF` | `#B4B4B8` |
+
+几何（在 1024 画布上）：四道竖线 x = 288、437、587、736，自 y = 320 到 y = 704；斜杠自 (192, 640) 到 (832, 384)；线宽 64，圆头。不要自行加圆角或内边距——系统会裁切。
+
+- [ ] **Step 1:** 写 `tools/make_icon.swift`（CoreGraphics，无第三方依赖），运行后在 appiconset 里生成 `icon-any.png`、`icon-dark.png`、`icon-tinted.png`；写 `Contents.json` 声明三个外观。删除 `project.yml` 里的 `ASSETCATALOG_COMPILER_APPICON_NAME: ""` 权宜设置。
+- [ ] **Step 2:** 用 `InfoPlist.xcstrings` 本地化 `CFBundleDisplayName`（App 与小组件）：en `Since`，zh-Hans `多久了`。设置页"关于"里显示的 App 名称取自 bundle 的本地化显示名，不写死字符串。
+- [ ] **Step 3:** Siri：`INAlternativeAppNames` 去掉临时的"留痕"和"Event Log"，改为 `多久了`（发音提示 `duo jiu le`）与 `Since`，使两种系统语言下都能用任一名称唤起。中文口令保持 `用\(.applicationName)记\(\.$project)` 等三句不变。
+- [ ] **Step 4:** `project.yml` 的 `PRODUCT_BUNDLE_IDENTIFIER_PREFIX` 改为 `dev.sinceapp`，`Store.appGroupID` 改为 `group.dev.sinceapp.app`；全仓库搜索 `eventlog`（不分大小写）确认没有遗漏的标识符或用户可见文字（内部 target/包/类型名除外）。
+- [ ] **Step 5:** 加一个 Core 测试断言 `Store.appGroupID == "group.dev.sinceapp.app"`；更新受影响的测试。运行 `swift test`、构建命令、以及一次完整 `xcodebuild test`，全部通过。
+- [ ] **Step 6:** 模拟器验证并截图（保存到工作区 `screens/task-10/`）：主屏上的图标在浅色、深色、着色三种外观下各一张；主屏图标下方的名称在英文与中文系统下各一张；设置页"关于"。逐张查看并如实报告。
+- [ ] **Step 7:** 提交：`feat: brand as Since / 多久了 with tally app icon`。
+
+---
+
+### Task 11: 英文界面优化
+
+使用者说明未来英文用户居多。本任务让英文界面与中文界面同样自然。
+
+**Files:**
+- Modify: `EventLog/Theme/Theme.swift`、`EventLog/Home/ProjectTile.swift`、`EventLog/Home/HomeView.swift`、`EventLog/Detail/*.swift`、`EventLog/Entry/FieldControls.swift`、`EventLog/Localizable.xcstrings`、`EventLogWidgets/Localizable.xcstrings`、`Packages/EventLogCore/Sources/EventLogCore/EntrySummaryText.swift` 及测试
+- Create: `Packages/EventLogCore/Sources/EventLogCore/StatusText.swift`、`Tests/EventLogCoreTests/StatusTextTests.swift`
+
+**Interfaces:**
+- Produces:
+
+```swift
+/// 把方块/详情卡片的大字状态拆成"数字部分"和"文字部分"，供界面分别用等宽与比例字体渲染。
+public struct StatusText: Equatable, Sendable {
+    public enum Part: Equatable, Sendable { case number(String), word(String) }
+    public let parts: [Part]
+    /// number 为 nil 表示纯文字状态（Today / Not yet）
+    public init(relativeDay: RelativeDay, todayWord: String, notYetWord: String, daysAgoFormat: (Int) -> String)
+}
+```
+
+要求：
+1. **只有数字用等宽字体。** "3 days ago" 中的 "3"、"×2" 中的数字保持等宽；"Today"、"Not yet"、"days ago" 用比例字体，不得出现被拉开的字距。中文同理（"今天""未记录""天前"）。
+2. **英文下逐页检查并修复**（默认字号与最大辅助功能字号）：主界面、提示条、补充面板、必填面板、项目编辑、字段编辑、项目详情及其菜单、设置页。不得有截断成省略号的按钮文字、挤压重叠、孤立折行（如日期折成 "Thu," / "Nov 26"）。主界面头部在辅助功能字号下改为上下堆叠。方块最小高度在辅助功能字号下的放大幅度要有上限，使一屏至少能看到两个方块。
+3. **未填状态要看得懂。** 计数和时长控件的未填状态不再只是一个"—"：计数显示占位文字（en `None` / zh-Hans `未填`）加"＋"；时长显示占位文字加一个"Set"/"设置"按钮。数字输入框的占位符为 `e.g. 37.5 °C` 形式（数值取该字段小数位数下的示例，单位随后），不再只有单位。
+4. **单复数与格式。** 所有带数量的英文字符串有正确的单复数（`1 day ago / 3 days ago`、`1 entry / 4 entries`、`Today ×2`）；时长在摘要与控件中用同一种写法（en `1h 30m`，zh-Hans `1小时30分`）；日期用系统的本地化格式模板而非手写格式串。
+5. **英文文案通读。** 句首大写（sentence case），按钮动词开头，无直译腔，无 "please"/"successfully"，错误信息说明发生了什么和怎么做。列出你改动的每一条及原因。
+6. **小组件文字** `"%lld days since last"` 补英文单复数。
+
+- [ ] **Step 1: 写失败的测试** `StatusTextTests.swift`
+
+```swift
+@Test func daysAgoSplitsNumberFromWords() {
+    let s = StatusText(relativeDay: .daysAgo(3), todayWord: "Today", notYetWord: "Not yet") { n in n == 1 ? "day ago" : "days ago" }
+    #expect(s.parts == [.number("3"), .word("days ago")])
+}
+@Test func todayWithCountKeepsCountAsNumber() {
+    let s = StatusText(relativeDay: .today(count: 2), todayWord: "Today", notYetWord: "Not yet") { _ in "" }
+    #expect(s.parts == [.word("Today"), .number("×2")])
+}
+@Test func todayOnceAndNeverAreWordsOnly() {
+    #expect(StatusText(relativeDay: .today(count: 1), todayWord: "Today", notYetWord: "Not yet") { _ in "" }.parts == [.word("Today")])
+    #expect(StatusText(relativeDay: .never, todayWord: "Today", notYetWord: "Not yet") { _ in "" }.parts == [.word("Not yet")])
+}
+```
+
+- [ ] **Step 2:** 运行测试，预期失败；实现 `StatusText`；再运行，预期通过。
+- [ ] **Step 3:** 在 `ProjectTile` 与详情页的"距上次"卡片中用 `StatusText` 渲染，数字用 `Theme` 的等宽字体，文字用比例字体。
+- [ ] **Step 4:** 完成要求 2–6，并为时长格式、数字占位符示例各加 Core 测试。
+- [ ] **Step 5:** 运行 `swift test`、构建命令、一次完整 `xcodebuild test`，全部通过。
+- [ ] **Step 6:** 用 `SCREENSHOTS=1` 重新生成英文与中文、浅色与深色、默认与最大字号下各主要页面的截图到工作区 `screens/task-11/`，逐张查看，报告每一页修改前后的差异和仍存在的问题。
+- [ ] **Step 7:** 提交：`feat(app): polish English layout and copy, number-only monospacing, clearer unset states`。
+
+---
+
 ## 本计划完成后的状态
 
 使用者可以在 iPhone 上日常使用核心记录功能。尚未包含：统计图表、导入导出、正式的 Siri 与小组件、高级功能。由于此时还没有导出功能而本机是唯一一份数据，下一份计划应优先做导入导出（设计文档阶段 4），再做基础分析（阶段 3）——这个顺序调整需在开始下一份计划前与使用者确认。
