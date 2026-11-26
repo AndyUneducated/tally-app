@@ -617,7 +617,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要名称"
+            "value": "请输入名称"
           }
         }
       }

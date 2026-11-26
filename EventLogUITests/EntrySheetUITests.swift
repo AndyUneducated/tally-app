@@ -129,6 +129,13 @@ final class EntrySheetUITests: XCTestCase {
         XCTAssertFalse(app.buttons["\(n.pills)-minus"].isEnabled)
         app.buttons["\(n.pills)-clear"].tap(); XCTAssertEqual(count.label, "None")
 
+        // Duration: unset shows no wheels; "Set" reveals them and writes nothing (no Clear button appears).
+        let hours = app.descendants(matching: .any)["\(n.lasted)-hours"]
+        XCTAssertFalse(hours.exists)
+        app.buttons["\(n.lasted)-set"].tap()
+        XCTAssertTrue(hours.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["\(n.lasted)-clear"].exists, "revealing the wheels stores nothing")
+
         // Number: a good value is kept (formatted), junk is not.
         let temperature = app.textFields["\(n.temperature)-number"]
         temperature.tap(); temperature.typeText("38.5")

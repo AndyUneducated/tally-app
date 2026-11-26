@@ -56,21 +56,23 @@ final class Task11ScreenshotUITests: XCTestCase {
         if largestText {
             app.swipeUp(); app.swipeUp()
             shoot(app, "entry-unset-bottom-\(tag)")
-        }
-
-        if !largestText {
-            // Fill some fields.
-            // Tapping scrolls the control into view, so no manual scroll back up.
+        } else {
+            // Fill some fields (tapping scrolls the control into view).
             app.buttons["\(n.severity)-\(n.severe)"].tap()
             app.buttons["\(n.medicine)-yes"].tap()
             app.buttons["\(n.pain)-7"].tap()
+            sleep(1)
             shoot(app, "entry-set-\(tag)")
-            app.swipeUp()
             app.buttons["\(n.pills)-plus"].tap()
             app.buttons["\(n.pills)-plus"].tap()
-            app.buttons["\(n.lasted)-set"].tap()
-            shoot(app, "entry-set-lower-\(tag)")
         }
+        // Duration: tapping Set reveals the wheels (nothing written), then a wheel moves.
+        app.buttons["\(n.lasted)-set"].tap()
+        sleep(1)
+        shoot(app, "entry-duration-revealed-\(tag)")
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: chinese ? "30分" : "30m")
+        sleep(1)
+        shoot(app, "entry-set-lower-\(tag)")
         app.buttons["entry-done"].tap()
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
 
@@ -133,5 +135,6 @@ final class Task11ScreenshotUITests: XCTestCase {
     func testScreensZhLight() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: false, largestText: false) }
     func testScreensZhDark() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: true, largestText: false) }
     func testScreensLargestTextEnLight() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: false, largestText: true) }
+    func testScreensLargestTextZhDark() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: true, largestText: true) }
     func testScreensLargestTextEnDark() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: true, largestText: true) }
 }

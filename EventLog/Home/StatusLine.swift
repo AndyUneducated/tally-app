@@ -15,6 +15,12 @@ extension StatusText {
 /// A project's status on a tile or the detail card. Only digits are monospaced; words use the
 /// normal font. The first part is large, what follows it is small. Reads as one phrase
 /// ("3 days ago") to VoiceOver and UI tests: the caller puts `StatusText.plainText` on its own element.
+extension RelativeDay {
+    fileprivate var isDaysAgo: Bool {
+        if case .daysAgo = self { true } else { false }
+    }
+}
+
 struct StatusLine: View {
     let relative: RelativeDay
     /// Point size of the first part at the default text size.
@@ -23,11 +29,33 @@ struct StatusLine: View {
 
     var body: some View {
         let parts = StatusText(relative).parts
-        // The parts wrap onto two lines rather than shrink or truncate.
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) { partViews(parts) }
-            VStack(alignment: .leading, spacing: 0) { partViews(parts) }
+        // Chinese writes the digit and its unit together ("3天前"); English keeps a space.
+        let gap: CGFloat = Self.isChinese && relative.isDaysAgo ? 0 : 4
+        // Every status is at least as tall as the tallest one-line variant (the hidden reference),
+        // so the project names above it line up across a row of tiles.
+        ZStack(alignment: .topLeading) {
+            tallestLine
+            // The parts wrap onto two lines rather than shrink or truncate.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: gap) { partViews(parts) }
+                VStack(alignment: .leading, spacing: 0) { partViews(parts) }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static var isChinese: Bool {
+        Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true
+    }
+
+    /// Invisible: a proportional and a monospaced line at the large size, which sets the minimum height.
+    private var tallestLine: some View {
+        ZStack(alignment: .topLeading) {
+            Text(verbatim: "Ag").scaledFont(bigSize, weight: .semibold, relativeTo: .title)
+            Text(verbatim: "0").scaledFont(bigSize, weight: .semibold, design: .monospaced, relativeTo: .title)
+        }
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private func partViews(_ parts: [StatusText.Part]) -> some View {

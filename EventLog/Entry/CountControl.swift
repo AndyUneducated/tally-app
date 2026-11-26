@@ -6,6 +6,12 @@ struct CountControl: View {
     let field: FieldDefinition
     @Binding var value: FieldInput?
 
+    /// The stepper circle and its glyph grow with text, up to a limit.
+    @ScaledMetric(relativeTo: .body) private var scaledCircle: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) private var scaledGlyph: CGFloat = 16
+    private var circle: CGFloat { min(scaledCircle, 64) }
+    private var glyph: CGFloat { min(scaledGlyph, 24) }
+
     private var count: Int? {
         if case .number(let number)? = value { Int(number) } else { nil }
     }
@@ -39,9 +45,9 @@ struct CountControl: View {
     private func stepper(_ symbol: String, label: LocalizedStringKey, id: String, disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: glyph, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
-                .frame(width: 44, height: 44)
+                .frame(width: circle, height: circle)
                 .background(Theme.background, in: .circle)
                 .overlay(Circle().stroke(Theme.tileBorder, lineWidth: 1))
         }
