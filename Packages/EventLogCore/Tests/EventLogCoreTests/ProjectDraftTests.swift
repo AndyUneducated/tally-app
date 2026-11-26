@@ -539,3 +539,66 @@ private struct Injected: Error {}
     existing.removeField(id: f.id)
     #expect(existing.isDirty)
 }
+
+// MARK: - Rating maximum (locked by data, like the type)
+
+@Test @MainActor func ratingMaximumIsLockedOnceTheFieldHasData() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "Pain")
+    let rating = try fx.service.addField(to: project, name: "Level", type: .rating)
+    let entry = try fx.entries.logNow(project)
+    try fx.entries.setValue(.number(4), for: rating, in: entry)
+
+    var draft = fx.draft(of: project)
+    var field = try #require(draft.fields.first)
+    #expect(field.canChangeRatingMax == false)
+    let changed = field.setRatingMax(10)
+    #expect(changed == false)
+    #expect(field.ratingMax == 5)
+    draft.update(field)
+    try draft.apply(in: fx.context)
+    #expect(rating.ratingMax == 5)
+
+    #expect(throws: ProjectServiceError.ratingMaxLockedByData) {
+        try fx.service.changeRatingMax(of: rating, to: 10)
+    }
+    #expect(rating.ratingMax == 5)
+}
+
+@Test @MainActor func ratingMaximumChangesFreelyWithoutData() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "Pain")
+    let rating = try fx.service.addField(to: project, name: "Level", type: .rating)
+
+    var draft = fx.draft(of: project)
+    var field = try #require(draft.fields.first)
+    #expect(field.canChangeRatingMax)
+    let changed = field.setRatingMax(10)
+    #expect(changed)
+    draft.update(field)
+    try draft.apply(in: fx.context)
+    #expect(rating.ratingMax == 10)
+
+    try fx.service.changeRatingMax(of: rating, to: 5)
+    #expect(rating.ratingMax == 5)
+}
+
+@Test @MainActor func staleRatingMaximumChangeFailsWithoutTouchingTheStore() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "Pain")
+    let rating = try fx.service.addField(to: project, name: "Level", type: .rating)
+    var draft = fx.draft(of: project)
+    var field = try #require(draft.fields.first)
+    let changed = field.setRatingMax(10)
+    #expect(changed)
+    draft.name = "Pain level"
+    draft.update(field)
+
+    // Data arrives after the editor opened (Siri, the widget).
+    let entry = try fx.entries.logNow(project)
+    try fx.entries.setValue(.number(4), for: rating, in: entry)
+
+    #expect(throws: ProjectServiceError.ratingMaxLockedByData) { try draft.apply(in: fx.context) }
+    #expect(rating.ratingMax == 5)
+    #expect(project.name == "Pain")
+}

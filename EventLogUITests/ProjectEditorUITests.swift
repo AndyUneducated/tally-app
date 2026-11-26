@@ -50,7 +50,7 @@ final class ProjectEditorUITests: XCTestCase {
 
     func testNameOnlyCreatesAProjectOneTapLogsAndDoneNeedsAName() {
         let app = launch()
-        app.buttons["tile-new"].tap()
+        app.buttons["tile-new"].tapWhenHittable()
         let name = app.textFields["editor-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the name box has focus")
@@ -70,7 +70,7 @@ final class ProjectEditorUITests: XCTestCase {
 
     func testCancelWithNothingChangedClosesAtOnce() {
         let app = launch()
-        app.buttons["tile-new"].tap()
+        app.buttons["tile-new"].tapWhenHittable()
         XCTAssertTrue(app.buttons["editor-cancel"].waitForExistence(timeout: 5))
         app.buttons["editor-cancel"].tap()
         XCTAssertTrue(app.buttons["tile-new"].waitForExistence(timeout: 5))
@@ -79,7 +79,7 @@ final class ProjectEditorUITests: XCTestCase {
 
     func testCancelLeavesNoTileBehind() {
         let app = launch()
-        app.buttons["tile-new"].tap()
+        app.buttons["tile-new"].tapWhenHittable()
         let name = app.textFields["editor-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.typeText("Halfway")
@@ -109,7 +109,7 @@ final class ProjectEditorUITests: XCTestCase {
         let tag = "\(chinese ? "zh" : "en")-\(dark ? "dark" : "light")"
         let app = launch(chinese: chinese, dark: dark)
 
-        app.buttons["tile-new"].tap()
+        app.buttons["tile-new"].tapWhenHittable()
         let name = app.textFields["editor-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         closeKeyboard(app)
@@ -157,7 +157,7 @@ final class ProjectEditorUITests: XCTestCase {
         let price = app.textFields["\(n.price)-number"]
         XCTAssertTrue(price.waitForExistence(timeout: 5))
         price.tap(); price.typeText("20")
-        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["keyboard-done"].tap()
         app.buttons["\(n.shop)-\(n.optionA)"].tap()
         app.buttons["entry-done"].tap()
 
@@ -181,7 +181,7 @@ final class ProjectEditorUITests: XCTestCase {
     func testFieldWithDataIsLockedAndFieldWithoutDataCanBeDeleted() {
         let n = Names.en
         let app = launch(seed: true)
-        app.buttons["tile-Headache"].tap()
+        app.buttons["tile-Headache"].tapWhenHittable()
         let details = app.buttons["toast-details"]
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         details.tap()

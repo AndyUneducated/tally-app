@@ -60,6 +60,7 @@ struct EntrySheet: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Done") { endEditing() }
+                        .accessibilityIdentifier("keyboard-done")
                 }
             }
         }
@@ -102,7 +103,7 @@ struct EntrySheet: View {
                 .frame(minHeight: 44)
             }
         }
-        .font(.system(size: 15))
+        .scaledFont(15)
         .foregroundStyle(Theme.textPrimary)
         .padding(.horizontal, 12)
         .background(Theme.tile, in: .rect(cornerRadius: 14))

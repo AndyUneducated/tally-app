@@ -25,15 +25,34 @@ struct EntrySheetTests {
         let window = try #require(Self.makeWindow())
         window.rootViewController = UIHostingController(rootView: EntrySheet(entry: entry))
         window.makeKeyAndVisible()
-        try await Task.sleep(for: .milliseconds(500))
+        // The number box must actually be on screen, showing the rounded value, or the test proves nothing.
+        let rendered = try await Self.eventually { Self.textFields(in: window).contains { $0.text == "38.6" } }
+        #expect(rendered, "the number control rendered with the stored value rounded to one decimal")
+
         window.rootViewController = UIViewController()   // the sheet disappears, as on "Done"
-        try await Task.sleep(for: .milliseconds(500))
+        let gone = try await Self.eventually { Self.textFields(in: window).isEmpty }
+        #expect(gone)
+        await Task.yield()   // let the controls' onDisappear commits run
         window.isHidden = true
 
         #expect(entries.input(for: temperature, in: entry) == .number(38.55))
         #expect(entries.input(for: notes, in: entry) == nil)
         #expect(Set((entry.values ?? []).map(\.id)) == rowIDs)
         #expect(entry.values?.count == 1)
+    }
+
+    private static func textFields(in view: UIView) -> [UITextField] {
+        (view as? UITextField).map { [$0] } ?? view.subviews.flatMap { textFields(in: $0) }
+    }
+
+    /// Polls until `condition` holds (or 10 s pass) instead of sleeping a fixed time.
+    private static func eventually(_ condition: () -> Bool) async throws -> Bool {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while ContinuousClock.now < deadline {
+            if condition() { return true }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
     }
 
     private static func makeWindow() -> UIWindow? {

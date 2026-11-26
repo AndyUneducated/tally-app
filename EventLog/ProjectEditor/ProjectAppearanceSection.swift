@@ -18,7 +18,7 @@ struct ProjectAppearanceSection: View {
     var body: some View {
         Section("More") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Color").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                Text("Color").scaledFont(13, relativeTo: .footnote).foregroundStyle(Theme.textSecondary)
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(0..<ProjectService.paletteCount, id: \.self) { index in
                         Button { colorIndex = index } label: {
@@ -26,14 +26,14 @@ struct ProjectAppearanceSection: View {
                                 .frame(width: 28, height: 28)
                                 .overlay {
                                     if colorIndex == index {
-                                        Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.onSelected)
+                                        Image(systemName: "checkmark").scaledFont(12, weight: .bold, relativeTo: .caption).foregroundStyle(Theme.onSelected)
                                     }
                                 }
                                 .frame(width: 40, height: 40)
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("Color \(index + 1)"))
+                        .accessibilityLabel(Text(LocalizedStringKey("color.\(index)")))   // "Indigo", "Orange", ...
                         .accessibilityAddTraits(colorIndex == index ? .isSelected : [])
                         .accessibilityIdentifier("color-\(index)")
                     }
@@ -42,7 +42,7 @@ struct ProjectAppearanceSection: View {
             .listRowBackground(Theme.tile)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Icon").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                Text("Icon").scaledFont(13, relativeTo: .footnote).foregroundStyle(Theme.textSecondary)
                 LazyVGrid(columns: columns, spacing: 8) {
                     iconButton(symbol: nil)
                     ForEach(Self.symbols, id: \.self) { iconButton(symbol: $0) }
@@ -56,9 +56,9 @@ struct ProjectAppearanceSection: View {
         let selected = symbolName == symbol
         return Button { symbolName = symbol } label: {
             Group {
-                if let symbol { Image(systemName: symbol) } else { Text("None").font(.system(size: 11)) }
+                if let symbol { Image(systemName: symbol) } else { Text("None").scaledFont(11, relativeTo: .caption2) }
             }
-            .font(.system(size: 16))
+            .scaledFont(16)
             .foregroundStyle(selected ? Theme.onSelected : Theme.textPrimary)
             .frame(width: 40, height: 40)
             .background(selected ? Theme.selected : Theme.background, in: .rect(cornerRadius: 10))

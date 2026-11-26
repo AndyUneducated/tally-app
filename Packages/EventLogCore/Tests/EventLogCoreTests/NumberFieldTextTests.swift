@@ -69,4 +69,38 @@ import Testing
         #expect(state.text == "2.0")
         #expect(state.isDirty == false)
     }
+
+    // MARK: - Sign toggle (the decimal pad has no minus key)
+
+    @Test func toggleSignNegatesAndCountsAsAnEdit() {
+        var state = NumberFieldText(stored: 5, decimals: 1, locale: en)
+        #expect(state.text == "5.0")
+        #expect(state.toggleSign() == .set(-5))
+        #expect(state.text == "-5.0")
+        #expect(state.isDirty)
+        #expect(state.toggleSign() == .set(5))
+        #expect(state.text == "5.0")
+        #expect(state.commit(stored: 5) == .set(5))
+    }
+
+    @Test func toggleSignOnAnEmptyBoxStartsANegativeNumber() {
+        var state = NumberFieldText(stored: nil, decimals: 0, locale: en)
+        #expect(state.toggleSign() == .none)   // "-" alone is not a number yet
+        #expect(state.text == "-")
+        #expect(state.hasInvalidText)
+        #expect(state.userEdited("-3") == .set(-3))
+        #expect(state.hasInvalidText == false)
+        #expect(state.toggleSign() == .set(3))
+        #expect(state.text == "3")
+        _ = state.userEdited("-")
+        #expect(state.toggleSign() == .clear)   // "-" toggles back to an empty box
+        #expect(state.text == "")
+    }
+
+    @Test func toggleSignKeepsSurroundingSpaceOut() {
+        var state = NumberFieldText(stored: nil, decimals: 1, locale: en)
+        _ = state.userEdited("  2.5 ")
+        #expect(state.toggleSign() == .set(-2.5))
+        #expect(state.text == "-2.5")
+    }
 }

@@ -11,7 +11,7 @@ final class LaunchTests: XCTestCase {
     }
 
     private func createProject(_ name: String, in app: XCUIApplication) {
-        app.buttons["tile-new"].tap()
+        app.buttons["tile-new"].tapWhenHittable()
         let field = app.textFields["editor-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText(name)

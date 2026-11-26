@@ -33,7 +33,7 @@ final class Task11ScreenshotUITests: XCTestCase {
     }
 
     private func openEntrySheet(_ app: XCUIApplication, _ n: Names) {
-        app.buttons["tile-\(n.headache)"].tap()
+        app.buttons["tile-\(n.headache)"].tapWhenHittable()
         XCTAssertTrue(app.buttons["toast-details"].waitForExistence(timeout: 5))
         app.buttons["toast-details"].tap()
         XCTAssertTrue(app.buttons["entry-done"].waitForExistence(timeout: 5))

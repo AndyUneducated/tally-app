@@ -4,6 +4,7 @@ import SwiftData
 public enum ProjectServiceError: Error, Equatable {
     case emptyName
     case typeLockedByData
+    case ratingMaxLockedByData
     case fieldHasData
 }
 
@@ -125,6 +126,14 @@ public struct ProjectService {
     public func changeType(of field: FieldDefinition, to type: FieldType) throws {
         guard !hasData(field) else { throw ProjectServiceError.typeLockedByData }
         field.type = type
+        try commit()
+    }
+
+    /// 5 or 10 (anything from 10 up is 10). Locked once the field has data: stored ratings would
+    /// change meaning.
+    public func changeRatingMax(of field: FieldDefinition, to max: Int) throws {
+        guard !hasData(field) else { throw ProjectServiceError.ratingMaxLockedByData }
+        field.ratingMax = max >= 10 ? 10 : 5
         try commit()
     }
 

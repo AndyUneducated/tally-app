@@ -95,7 +95,7 @@ struct FieldEditorView: View {
                     HStack {
                         Text("Decimal places")
                         Spacer()
-                        Text("\(field.decimals)").font(.system(size: 17, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                        Text("\(field.decimals)").scaledFont(17, design: .monospaced).foregroundStyle(Theme.textSecondary)
                             .accessibilityIdentifier("field-decimals")
                     }
                 }
@@ -104,13 +104,29 @@ struct FieldEditorView: View {
             }
         case .rating:
             Section {
-                Picker("Maximum", selection: $field.ratingMax) {
-                    Text("5").tag(5)
-                    Text("10").tag(10)
+                if field.canChangeRatingMax {
+                    Picker("Maximum", selection: Binding(get: { field.ratingMax }, set: { field.setRatingMax($0) })) {
+                        Text(verbatim: "5").tag(5)
+                        Text(verbatim: "10").tag(10)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("field-rating-max")
+                    .listRowBackground(Theme.tile)
+                } else {
+                    LabeledContent {
+                        Text(verbatim: "\(field.ratingMax)").monospacedDigit().foregroundStyle(Theme.textMuted)
+                    } label: {
+                        Label {
+                            Text("Maximum")
+                        } icon: {
+                            Image(systemName: "lock.fill").foregroundStyle(Theme.textMuted)
+                        }
+                    }
+                    .accessibilityIdentifier("field-rating-max-locked")
+                    .listRowBackground(Theme.tile)
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("field-rating-max")
-                .listRowBackground(Theme.tile)
+            } footer: {
+                if !field.canChangeRatingMax { Text("Entries exist, so the maximum is locked.") }
             }
         case .scale, .singleChoice, .multiTag:
             OptionsEditor(field: $field, editMode: $editMode)

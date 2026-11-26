@@ -147,7 +147,7 @@ private struct FieldRow: View {
             }
             Spacer()
             Text(detail)
-                .font(.system(size: 14))
+                .scaledFont(14, relativeTo: .subheadline)
                 .foregroundStyle(Theme.textMuted)
                 .lineLimit(1)
         }

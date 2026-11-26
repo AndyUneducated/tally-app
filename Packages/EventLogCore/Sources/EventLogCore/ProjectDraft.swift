@@ -22,7 +22,8 @@ public struct DraftField: Identifiable, Equatable {
     public var isDisabled = false
     public var unit = ""
     public var decimals = 2
-    public var ratingMax = 5
+    /// 5 or 10. Locked once the field has data, like the type: changing it would rescale history.
+    public private(set) var ratingMax = 5
     public private(set) var options: [DraftOption] = []
 
     /// A new field, not yet in the store.
@@ -49,6 +50,7 @@ public struct DraftField: Identifiable, Equatable {
     }
 
     public var canChangeType: Bool { !hasData }
+    public var canChangeRatingMax: Bool { !hasData }
     public var canDelete: Bool { !hasData }
     public var usesOptions: Bool { type == .scale || type == .singleChoice || type == .multiTag }
     /// Only a scale's order means something, and only until history refers to its levels.
@@ -60,6 +62,14 @@ public struct DraftField: Identifiable, Equatable {
     public mutating func setType(_ new: FieldType) -> Bool {
         guard canChangeType else { return false }
         type = new
+        return true
+    }
+
+    /// False (and no change) when the field has data.
+    @discardableResult
+    public mutating func setRatingMax(_ new: Int) -> Bool {
+        guard canChangeRatingMax else { return false }
+        ratingMax = new
         return true
     }
 
@@ -245,6 +255,7 @@ public struct ProjectDraft {
         for draft in fields {
             guard let field = stored[draft.id], service.hasData(field) else { continue }
             if field.type != draft.type { throw ProjectServiceError.typeLockedByData }
+            if field.type == .rating, field.ratingMax != draft.ratingMax { throw ProjectServiceError.ratingMaxLockedByData }
             if field.type == .scale {
                 let kept = Set(draft.options.map(\.id))
                 let storedOrder = field.options.map(\.id).filter(kept.contains)
@@ -292,7 +303,9 @@ public struct ProjectDraft {
             if unit != (field.unit ?? "") { field.unit = unit.isEmpty ? nil : unit }
             if draft.decimals != field.decimals { field.decimals = min(max(draft.decimals, 0), 3) }
         }
-        if draft.type == .rating, draft.ratingMax != field.ratingMax { field.ratingMax = draft.ratingMax >= 10 ? 10 : 5 }
+        if draft.type == .rating, draft.ratingMax != field.ratingMax {
+            try service.changeRatingMax(of: field, to: draft.ratingMax)
+        }
         if draft.usesOptions { try writeOptions(of: draft, to: field, service: service) }
         return field
     }

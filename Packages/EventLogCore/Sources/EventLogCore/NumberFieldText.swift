@@ -35,6 +35,17 @@ public struct NumberFieldText: Equatable, Sendable {
         return pendingChange()
     }
 
+    /// The "±" key: adds or removes a leading minus sign. It is a user edit like any keystroke
+    /// (the box becomes dirty and the result is written the same way).
+    public mutating func toggleSign() -> Change {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let minus = locale.minusSign
+        let toggled = trimmed.hasPrefix(minus) ? String(trimmed.dropFirst(minus.count))
+            : trimmed.hasPrefix("-") ? String(trimmed.dropFirst())
+            : minus + trimmed
+        return userEdited(toggled)
+    }
+
     /// Focus left or the view went away. Does nothing for text the user did not touch.
     public mutating func commit(stored: Double?) -> Change {
         guard isDirty else { return .none }
@@ -66,5 +77,15 @@ public struct NumberFieldText: Equatable, Sendable {
 
     private static func display(_ stored: Double?, decimals: Int, locale: Locale) -> String {
         stored.map { NumberParsing.format($0, decimals: decimals, locale: locale) } ?? ""
+    }
+}
+
+private extension Locale {
+    /// The minus sign `NumberParsing` reads for this locale ("-" in most).
+    var minusSign: String {
+        let formatter = NumberFormatter()
+        formatter.locale = self
+        formatter.numberStyle = .decimal
+        return formatter.minusSign ?? "-"
     }
 }

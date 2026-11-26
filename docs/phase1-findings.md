@@ -1,6 +1,8 @@
 # Phase 1 capability spike: findings
 
 Scope: Siri / Shortcuts action (App Intents), interactive widget, and App Group shared storage.
+
+Identifiers (current): app `dev.sinceapp.app`, widget `dev.sinceapp.app.widgets`, App Group `group.dev.sinceapp.app`, set once in `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER_PREFIX`) and mirrored in `Store.appGroupID`. The app's public name is "Since" (zh-Hans "多久了"); the code name stays EventLog. Simulator rows below were recorded under the earlier name "EventLog" and the earlier `dev.eventlog.*` identifiers; the mechanisms are unchanged.
 Simulator results below were observed on the iPhone 17 simulator (iOS 27.2 runtime, Xcode toolchain on the dev Mac), unsigned build.
 "Verified" means it was observed; anything not observed is marked "not verified".
 
@@ -28,26 +30,20 @@ Notes from the simulator:
 - Two bugs found and fixed while testing: a `ModelContext` only holds its container weakly, so creating `Store.container().mainContext` and dropping the container crashes (fixed with a long-lived per-process container, `SharedStore`).
 - On macOS (`swift test`) `containerURL(forSecurityApplicationGroupIdentifier:)` returns a path that cannot be created (permission error), so a default-argument `storeURL()` test is not portable; the tests inject the directory instead.
 
-## Device (free Apple account): pending
+## Device (free Apple account)
 
-First device attempt (owner): signing, App Group entitlement and install succeeded; Siri did NOT work. Code review found three defects, fixed in a follow-up (not yet re-tested on device):
-- `updateAppShortcutParameters()` was never called, so Siri had no registered `project` values for the parameterized phrase. Now called at app launch after seeding (later tasks must call it whenever the project list changes).
-- Only one phrase existed and it required the parameter. Added parameterless phrases ("Log in ...", "Log an entry in ...", zh-Hans "用...记录", "用...记一笔"); the `project` parameter now prompts ("Which project?" / "记哪个项目？") when missing.
-- "EventLog" is hard to recognise as a spoken word. Added `INAlternativeAppNames` ("Event Log"; temporary Chinese alias "留痕" with hint "liu hen"; final app name undecided).
-- The seed now ensures two projects, "Test" and "头疼", and the spike screen lists each with its entry count.
-Simulator re-checks after this change: build and compiled outputs only (Info.plist alias entries, zh-Hans phrases); Siri behaviour itself is not verified.
+Results from the owner's real iPhone (and an iPad build), signed with a free personal team.
 
-To be filled in by the owner together with the controller. Leave blank until run.
-
-| # | Check | Result | Error text / notes |
-|---|-------|--------|--------------------|
-| D1 | Signing succeeds; App Group entitlement accepted under a personal team | | |
-| D2 | Siri recognises "Log Test in EventLog" (English system) | | |
-| D3 | Siri recognises "用 EventLog 记 Test" (Chinese system) | | |
-| D4 | Phrase without the app name works (expected: not available) | | |
-| D5 | Home-screen widget button logs directly | | |
-| D6 | Lock-screen widget button logs directly (widget now declares `accessoryRectangular`) | | |
+| # | Check | Result | Notes |
+|---|-------|--------|-------|
+| D1 | Signing succeeds; App Group entitlement accepted under a personal team | Works | Built, installed and launched on a real iPhone; an iPad build was installed too |
+| D2 | Siri with the app-name phrase (English) | Worked on the real iPhone | Only after `updateAppShortcutParameters()` registered the project parameter and parameterless phrases were added. Verified under the previous name "EventLog" and its alias; NOT yet re-verified under the new name "Since / 多久了" |
+| D3 | Siri with the app-name phrase (Chinese) | Not yet re-verified under the new name | The zh-Hans phrases (`用${applicationName}记录` etc.) compile into `AppShortcuts.strings` |
+| D4 | Phrase without the app name | Not available | Needs a shortcut the user creates; App Shortcuts phrases must contain the app name |
+| D5 | Home-screen widget button logs directly | NOT yet verified on a device | Worked in the simulator (S7) |
+| D6 | Lock-screen widget button logs directly | NOT yet verified on a device | Builds; worked in the simulator only as a build (S15) |
+| D7 | Widget sees rows written by the app | NOT yet verified on a device | The app now reloads the widget timelines after every change it shows, and the widget reads through a fresh context per timeline |
 
 ## Decision
 
-Pending the device results.
+Proceed; no capability is blocked by the free account so far.

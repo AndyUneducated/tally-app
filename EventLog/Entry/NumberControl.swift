@@ -26,6 +26,18 @@ struct NumberControl: View {
                 Text(verbatim: unit).foregroundStyle(Theme.textMuted)
             }
         }
+        .toolbar {
+            // The decimal pad has no minus key.
+            if focused {
+                ToolbarItem(placement: .keyboard) {
+                    Button { apply(state.toggleSign()) } label: {
+                        Text(verbatim: "±").scaledFont(20, weight: .medium)
+                    }
+                    .accessibilityLabel(Text("Toggle sign"))
+                    .accessibilityIdentifier("keyboard-sign")
+                }
+            }
+        }
         .preference(key: InvalidNumberFields.self, value: state.hasInvalidText ? [field.id] : [])
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !focused { state.reset(to: Self.number(new)) } }

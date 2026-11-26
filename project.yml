@@ -12,6 +12,9 @@ settings:
     # Single place to change the identifiers. Targets and entitlements derive from it. If you
     # change it, also change `Store.appGroupID` in Packages/EventLogCore (Swift cannot read it).
     PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.sinceapp
+    # App and widget share one version; the Info.plists read these.
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
 packages:
   EventLogCore:
     path: Packages/EventLogCore
@@ -31,6 +34,8 @@ targets:
       path: EventLog/Info.plist
       properties:
         CFBundleDisplayName: Since
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         CFBundleLocalizations: [en, zh-Hans]
         # Spoken names for Siri: either name works under either system language.
@@ -58,6 +63,8 @@ targets:
       path: EventLogWidgets/Info.plist
       properties:
         CFBundleDisplayName: Since
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

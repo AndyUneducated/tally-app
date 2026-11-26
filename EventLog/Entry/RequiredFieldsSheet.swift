@@ -58,6 +58,7 @@ struct RequiredFieldsSheet: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Done") { endEditing() }
+                        .accessibilityIdentifier("keyboard-done")
                 }
             }
         }

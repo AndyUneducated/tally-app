@@ -23,7 +23,7 @@ final class EntrySheetUITests: XCTestCase {
     }
 
     private func openDetails(_ app: XCUIApplication, project: String) {
-        app.buttons["tile-\(project)"].tap()
+        app.buttons["tile-\(project)"].tapWhenHittable()
         let details = app.buttons["toast-details"]
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         details.tap()
@@ -59,7 +59,7 @@ final class EntrySheetUITests: XCTestCase {
         let temperature = app.textFields["\(n.temperature)-number"]
         temperature.tap()
         temperature.typeText("38.5")
-        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["keyboard-done"].tap()
         app.buttons["\(n.pills)-plus"].tap()
         app.buttons["\(n.pills)-plus"].tap()
         let wheels = app.pickerWheels
@@ -69,7 +69,7 @@ final class EntrySheetUITests: XCTestCase {
         let notes = app.textViews["\(n.notes)-text"]
         notes.tap()
         notes.typeText(n == Names.zh ? "左眼后方" : "Behind the left eye")
-        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["keyboard-done"].tap()
     }
 
     // MARK: - Screenshots (en/zh, light/dark)
@@ -139,10 +139,10 @@ final class EntrySheetUITests: XCTestCase {
         // Number: a good value is kept (formatted), junk is not.
         let temperature = app.textFields["\(n.temperature)-number"]
         temperature.tap(); temperature.typeText("38.5")
-        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["keyboard-done"].tap()
         XCTAssertEqual(temperature.value as? String, "38.5")
         temperature.tap(); temperature.typeText("..")
-        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["keyboard-done"].tap()
         XCTAssertEqual(temperature.value as? String, "38.5", "unparseable text snaps back to the stored value")
 
         // Multi tag: add on the spot selects the new tag.
@@ -176,7 +176,7 @@ final class EntrySheetUITests: XCTestCase {
     /// Typing a number and then emptying (or breaking) the box must not leave "Done" enabled.
     func testRequiredNumberBoxEmptiedOrBrokenKeepsDoneDisabled() {
         let app = launch()
-        app.buttons["tile-Fever"].tap()
+        app.buttons["tile-Fever"].tapWhenHittable()
         let done = app.buttons["required-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         XCTAssertFalse(done.isEnabled)
@@ -198,9 +198,10 @@ final class EntrySheetUITests: XCTestCase {
         let n = Names.en
         let app = launch()
         let tile = app.buttons["tile-Dizzy"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 10))
         XCTAssertEqual(tile.value as? String, "Not yet")
 
-        tile.tap()
+        tile.tapWhenHittable()
         XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["required-done"].isEnabled)
         XCTAssertFalse(app.buttons["toast-undo"].exists)

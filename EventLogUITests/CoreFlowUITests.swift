@@ -13,15 +13,9 @@ final class CoreFlowUITests: XCTestCase {
     }
 
     private func createProject(_ name: String, in app: XCUIApplication) {
-        // Right after launch the first tap can land before the app is ready; tap again if the editor did not open.
-        let newTile = app.buttons["tile-new"]
-        XCTAssertTrue(newTile.waitForExistence(timeout: 5))
+        app.buttons["tile-new"].tapWhenHittable()
         let field = app.textFields["editor-name"]
-        for _ in 0..<3 where !field.exists {
-            if newTile.isHittable { newTile.tap() }
-            _ = field.waitForExistence(timeout: 3)
-        }
-        XCTAssertTrue(field.exists)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText(name)
         app.buttons["editor-done"].tap()
         XCTAssertTrue(app.buttons["tile-\(name)"].waitForExistence(timeout: 5))

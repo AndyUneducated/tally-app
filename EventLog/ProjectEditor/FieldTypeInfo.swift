@@ -42,10 +42,10 @@ struct FieldTypePicker: View {
                 Button { onPick(type) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(type.title)
-                            .font(.system(size: 16, weight: .medium))
+                            .scaledFont(16, weight: .medium)
                             .foregroundStyle(Theme.textPrimary)
                         Text(type.summary)
-                            .font(.system(size: 13))
+                            .scaledFont(13, relativeTo: .footnote)
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
