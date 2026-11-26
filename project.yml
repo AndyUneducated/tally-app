@@ -8,7 +8,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "2N3PPB7FPD"
     # Single place to change the identifiers. Targets and entitlements derive from it. If you
     # change it, also change `Store.appGroupID` in Packages/EventLogCore (Swift cannot read it).
     PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.eventlog
