@@ -12,10 +12,10 @@ final class LaunchTests: XCTestCase {
 
     private func createProject(_ name: String, in app: XCUIApplication) {
         app.buttons["tile-new"].tap()
-        let field = app.alerts.textFields.firstMatch
+        let field = app.textFields["editor-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText(name)
-        app.alerts.buttons["Create"].tap()
+        app.buttons["editor-done"].tap()
     }
 
 

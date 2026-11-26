@@ -19,6 +19,7 @@ final class HomeModel {
     /// True after a failed store operation; the UI shows an alert and clears it.
     var saveFailed = false
 
+    @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let projectService: ProjectService
     @ObservationIgnored private let entryService: EntryService
     @ObservationIgnored private let toastDuration: Duration
@@ -32,6 +33,7 @@ final class HomeModel {
         toastDuration: Duration = .seconds(5),
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() }
     ) {
+        self.context = context
         projectService = ProjectService(context: context)
         entryService = EntryService(context: context)
         self.toastDuration = toastDuration
@@ -97,6 +99,24 @@ final class HomeModel {
         if project == nil { saveFailed = true }
         projectListChanged()
         return project
+    }
+
+    /// An empty draft for the new-project editor, with the color a new project would get.
+    func newDraft() -> ProjectDraft {
+        ProjectDraft(suggestedColorIndex: (try? projectService.suggestedColorIndex()) ?? 0)
+    }
+
+    func draft(for project: Project) -> ProjectDraft {
+        ProjectDraft(project: project, service: projectService)
+    }
+
+    /// Writes the editor's draft (creating the project or updating it) and refreshes the grid and
+    /// Siri's project names. False if the store refused; the editor stays open and says so.
+    @discardableResult
+    func save(_ draft: ProjectDraft) -> Bool {
+        let saved = (try? draft.apply(in: context)) != nil
+        projectListChanged()
+        return saved
     }
 
     /// Drag-to-reorder: puts `moved` where `target` is.

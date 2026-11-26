@@ -114,4 +114,47 @@ struct HomeModelTests {
         #expect(model.projects.map(\.name) == ["C", "A", "B"])
         _ = container
     }
+
+    @Test func savingAnEditorDraftCreatesTheProjectAndRefreshesHomeAndSiri() throws {
+        var notified = 0
+        let (model, container) = try makeModel { notified += 1 }
+        var draft = model.newDraft()
+        draft.name = "理发"
+        #expect(model.save(draft))
+        #expect(model.projects.map(\.name) == ["理发"])
+        #expect(notified == 1)
+        _ = container
+    }
+
+    @Test func aDraftThatIsNeverSavedLeavesNothingAndNotifiesNobody() throws {
+        var notified = 0
+        let (model, container) = try makeModel { notified += 1 }
+        var draft = model.newDraft()
+        draft.name = "半途"
+        draft.addField(name: "x", type: .text)
+        #expect(model.projects.isEmpty)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<Project>()) == 0)
+        #expect(notified == 0)
+    }
+
+    @Test func savingARenameOfAnExistingProjectRefreshesTheList() throws {
+        var notified = 0
+        let (model, container) = try makeModel { notified += 1 }
+        let project = try #require(model.createProject(name: "Cola"))
+        var draft = model.draft(for: project)
+        draft.name = "Soda"
+        #expect(model.save(draft))
+        #expect(model.projects.map(\.name) == ["Soda"])
+        #expect(notified == 2)   // create + rename
+        _ = container
+    }
+
+    @Test func savingADraftWithABlankNameFailsAndChangesNothing() throws {
+        let (model, container) = try makeModel()
+        var draft = model.newDraft()
+        draft.name = " "
+        #expect(!model.save(draft))
+        #expect(model.projects.isEmpty)
+        _ = container
+    }
 }

@@ -57,7 +57,7 @@ struct ProjectTile: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(relative.bigText)
                     .font(relative.isNever ? .system(size: 14) : Theme.numberFont)
-                    .foregroundStyle(relative.isNever ? Theme.textMuted : Theme.textPrimary)
+                    .foregroundStyle(relative.isNever ? Theme.textSecondary : Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if !relative.unitText.isEmpty {

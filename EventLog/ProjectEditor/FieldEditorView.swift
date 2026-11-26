@@ -1,0 +1,117 @@
+import EventLogCore
+import SwiftUI
+
+/// One field of the project editor. Edits the draft only; the project editor's "Done" writes it.
+struct FieldEditorView: View {
+    @Binding var field: DraftField
+    /// Called after this page has closed, when the user confirms "Delete field".
+    let onDelete: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var editMode: EditMode = .inactive
+    @State private var confirmingDelete = false
+    @State private var deleteRequested = false
+
+    var body: some View {
+        List {
+            Section {
+                TextField("Name", text: $field.name)
+                    .accessibilityIdentifier("field-name")
+                    .listRowBackground(Theme.tile)
+                Toggle("Required", isOn: $field.isRequired)
+                    .accessibilityIdentifier("field-required")
+                    .listRowBackground(Theme.tile)
+            }
+            typeSection
+            configuration
+            Section {
+                Toggle("Disable this field", isOn: $field.isDisabled)
+                    .accessibilityIdentifier("field-disabled")
+                    .listRowBackground(Theme.tile)
+            } footer: {
+                Text("A disabled field is hidden when you log. Its entries are kept.")
+            }
+            if field.canDelete {
+                Section {
+                    Button("Delete field", role: .destructive) { confirmingDelete = true }
+                        .foregroundStyle(Theme.danger)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("field-delete")
+                        .listRowBackground(Theme.tile)
+                }
+            }
+        }
+        .environment(\.editMode, $editMode)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Theme.background)
+        .navigationTitle(Text(verbatim: field.name))
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Delete this field?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) { deleteRequested = true; dismiss() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This can't be undone.")
+        }
+        .onDisappear { if deleteRequested { onDelete() } }
+    }
+
+    // MARK: - Sections
+
+    private var typeSection: some View {
+        Section {
+            if field.canChangeType {
+                Picker("Type", selection: Binding(get: { field.type }, set: { field.setType($0) })) {
+                    ForEach(FieldType.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .accessibilityIdentifier("field-type")
+                .listRowBackground(Theme.tile)
+            } else {
+                LabeledContent {
+                    Text(field.type.title).foregroundStyle(Theme.textMuted)
+                } label: {
+                    Label("Type", systemImage: "lock.fill")
+                }
+                .accessibilityIdentifier("field-type-locked")
+                .listRowBackground(Theme.tile)
+            }
+        } footer: {
+            if !field.canChangeType { Text("Has entries, so the type can't be changed.") }
+        }
+    }
+
+    @ViewBuilder private var configuration: some View {
+        switch field.type {
+        case .number:
+            Section {
+                TextField("Unit", text: $field.unit, prompt: Text("Optional"))
+                    .accessibilityIdentifier("field-unit")
+                    .listRowBackground(Theme.tile)
+                Stepper(value: $field.decimals, in: 0...3) {
+                    HStack {
+                        Text("Decimal places")
+                        Spacer()
+                        Text("\(field.decimals)").font(.system(size: 17, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .accessibilityIdentifier("field-decimals")
+                    }
+                }
+                .accessibilityIdentifier("field-decimals-stepper")
+                .listRowBackground(Theme.tile)
+            }
+        case .rating:
+            Section {
+                Picker("Maximum", selection: $field.ratingMax) {
+                    Text("5").tag(5)
+                    Text("10").tag(10)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("field-rating-max")
+                .listRowBackground(Theme.tile)
+            }
+        case .scale, .singleChoice, .multiTag:
+            OptionsEditor(field: $field, editMode: $editMode)
+        case .count, .boolean, .duration, .text:
+            EmptyView()
+        }
+    }
+}

@@ -1,0 +1,148 @@
+import EventLogCore
+import SwiftUI
+
+/// New project (`project == nil`) or edit an existing one. Everything is edited in a
+/// `ProjectDraft` and written only when "Done" is tapped; "Cancel" just closes, for a new project
+/// and an existing one alike.
+struct ProjectEditorView: View {
+    let project: Project?
+    let model: HomeModel
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: ProjectDraft
+    @State private var editMode: EditMode = .inactive
+    @State private var choosingType = false
+    @State private var newFieldType: FieldType?
+    @State private var isNamingField = false
+    @State private var newFieldName = ""
+    @State private var saveFailed = false
+    @FocusState private var nameFocused: Bool
+
+    init(project: Project?, model: HomeModel) {
+        self.project = project
+        self.model = model
+        _draft = State(initialValue: project.map { model.draft(for: $0) } ?? model.newDraft())
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Name") {
+                    TextField("Name", text: $draft.name)
+                        .focused($nameFocused)
+                        .submitLabel(.done)
+                        .accessibilityIdentifier("editor-name")
+                        .listRowBackground(Theme.tile)
+                }
+                fieldsSection
+                ProjectAppearanceSection(colorIndex: $draft.colorIndex, symbolName: $draft.symbolName)
+            }
+            .environment(\.editMode, $editMode)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
+            .navigationTitle(Text(project == nil ? "New Project" : "Edit Project"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("editor-cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: save)
+                        .disabled(!draft.canSave)
+                        .accessibilityIdentifier("editor-done")
+                }
+            }
+            .navigationDestination(for: UUID.self) { id in
+                if let field = draft.fields.first(where: { $0.id == id }) {
+                    FieldEditorView(
+                        field: Binding(get: { draft.fields.first { $0.id == id } ?? field }, set: { draft.update($0) }),
+                        onDelete: { draft.removeField(id: id) })
+                }
+            }
+        }
+        .sheet(isPresented: $choosingType, onDismiss: askForFieldName) {
+            FieldTypePicker { type in newFieldType = type; choosingType = false }
+        }
+        .alert("New Field", isPresented: $isNamingField) {
+            TextField("Field name", text: $newFieldName)
+            Button("Add") { if let type = newFieldType { draft.addField(name: newFieldName, type: type) } }
+                .disabled(newFieldName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Couldn't save", isPresented: $saveFailed) { Button("OK", role: .cancel) {} }
+        .task { if project == nil { nameFocused = true } }
+    }
+
+    // MARK: - Fields
+
+    private var fieldsSection: some View {
+        Section {
+            ForEach(draft.fields) { field in
+                NavigationLink(value: field.id) { FieldRow(field: field) }
+                    .listRowBackground(Theme.tile)
+                    .swipeActions {
+                        if field.canDelete {
+                            Button("Delete", role: .destructive) { draft.removeField(id: field.id) }
+                        }
+                    }
+                    .accessibilityIdentifier("field-\(field.name)")
+            }
+            .onMove { draft.moveFields(fromOffsets: $0, toOffset: $1) }
+            Button { choosingType = true } label: {
+                Label("Add field", systemImage: "plus")
+            }
+            .accessibilityIdentifier("add-field")
+            .listRowBackground(Theme.tile)
+        } header: {
+            HStack {
+                Text("Fields (optional)")
+                Spacer()
+                if draft.fields.count > 1 {
+                    Button(editMode.isEditing ? "Done" : "Reorder") {
+                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                    }
+                    .textCase(nil)
+                    .accessibilityIdentifier("fields-reorder")
+                }
+            }
+        }
+    }
+
+    /// Runs when the type sheet has closed: a chosen type leads to the name prompt.
+    private func askForFieldName() {
+        guard newFieldType != nil else { return }
+        newFieldName = ""
+        isNamingField = true
+    }
+
+    private func save() {
+        if model.save(draft) { dismiss() } else { saveFailed = true }
+    }
+}
+
+private struct FieldRow: View {
+    let field: DraftField
+
+    var body: some View {
+        HStack {
+            if field.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("Name required").foregroundStyle(Theme.danger)
+            } else {
+                Text(verbatim: field.name).foregroundStyle(field.isDisabled ? Theme.textMuted : Theme.textPrimary)
+            }
+            Spacer()
+            Text(detail)
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.textMuted)
+                .lineLimit(1)
+        }
+    }
+
+    private var detail: String {
+        var parts = [String(localized: field.type.title)]
+        if field.type == .number, !field.unit.isEmpty { parts.append(field.unit) }
+        if field.isDisabled { parts.append(String(localized: "Disabled")) }
+        return parts.joined(separator: " · ")
+    }
+}

@@ -11,8 +11,7 @@ struct HomeView: View {
     @State private var editingEntry: Entry?
     @State private var showSettings = false
     @State private var isEditing = false
-    @State private var isNaming = false
-    @State private var newName = ""
+    @State private var editorTarget: EditorTarget?
 
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
@@ -27,7 +26,7 @@ struct HomeView: View {
                         }
                         if !isEditing {
                             NewProjectTile()
-                                .onTapGesture { newName = ""; isNaming = true }
+                                .onTapGesture { editorTarget = .new }
                                 .accessibilityIdentifier("tile-new")
                         }
                     }
@@ -57,11 +56,11 @@ struct HomeView: View {
             RequiredFieldsSheet(project: project) { model.completeRequired($0) }
         }
         .sheet(item: $editingEntry, onDismiss: { model.reload() }) { EntrySheet(entry: $0) }
-        .alert("New Project", isPresented: $isNaming) {
-            TextField("Name", text: $newName)
-            Button("Create") { model.createProject(name: newName) }
-                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("Cancel", role: .cancel) {}
+        .sheet(item: $editorTarget) { target in
+            switch target {
+            case .new: ProjectEditorView(project: nil, model: model)
+            case .edit(let project): ProjectEditorView(project: project, model: model)
+            }
         }
         .alert("Couldn't save", isPresented: Binding(get: { model.saveFailed }, set: { model.saveFailed = $0 })) {
             Button("OK", role: .cancel) {}
@@ -126,6 +125,7 @@ struct HomeView: View {
             .accessibilityIdentifier("tile-\(project.name)")
         if isEditing {
             base
+                .onTapGesture { editorTarget = .edit(project) }
                 .draggable(project.id.uuidString)
                 .dropDestination(for: String.self) { items, _ in
                     guard let id = items.first,
@@ -142,6 +142,20 @@ struct HomeView: View {
                     detailProject = project
                 }
                 .accessibilityAction(named: Text("Details")) { detailProject = project }
+        }
+    }
+}
+
+/// What the project editor sheet is for. Tapping a tile while the grid is being edited opens it;
+/// the project detail screen will offer the same editor.
+private enum EditorTarget: Identifiable {
+    case new
+    case edit(Project)
+
+    var id: String {
+        switch self {
+        case .new: "new"
+        case .edit(let project): project.id.uuidString
         }
     }
 }

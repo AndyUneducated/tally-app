@@ -34,6 +34,11 @@ public struct ProjectService {
         return project
     }
 
+    /// The color a new project would get: the smallest unused palette index, then the least used.
+    public func suggestedColorIndex() throws -> Int {
+        Self.nextColorIndex(try context.fetch(FetchDescriptor<Project>()).map(\.colorIndex))
+    }
+
     public func rename(_ project: Project, to name: String) throws {
         project.name = try Self.trimmed(name)
         try context.save()
@@ -134,8 +139,11 @@ public struct ProjectService {
     }
 
     /// Soft-deletes an option an entry still references (history keeps its label); otherwise removes it.
+    /// A scale's level is the option's position, so once a scale has data every removal is soft:
+    /// dropping an unused level would shift the levels of the ones after it.
     public func removeOption(_ optionID: UUID, from field: FieldDefinition) throws {
         let referenced = (field.values ?? []).contains { $0.optionIDs.contains(optionID) }
+            || (field.type == .scale && hasData(field))
         var options = field.options
         if referenced {
             guard let index = options.firstIndex(where: { $0.id == optionID }) else { return }
@@ -144,6 +152,25 @@ public struct ProjectService {
             options.removeAll { $0.id == optionID }
         }
         field.options = options
+        try context.save()
+    }
+
+    public func renameOption(_ optionID: UUID, in field: FieldDefinition, to label: String) throws {
+        let trimmed = try Self.trimmed(label)
+        var options = field.options
+        guard let index = options.firstIndex(where: { $0.id == optionID }) else { return }
+        options[index].label = trimmed
+        field.options = options
+        try context.save()
+    }
+
+    /// Puts the options in the order of `ids`; options not listed keep their relative order after
+    /// the listed ones. A scale's order is its levels, so it is locked once the field has data.
+    public func reorderOptions(of field: FieldDefinition, to ids: [UUID]) throws {
+        guard !(field.type == .scale && hasData(field)) else { throw ProjectServiceError.fieldHasData }
+        let byID = Dictionary(field.options.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let listed = Set(ids)
+        field.options = ids.compactMap { byID[$0] } + field.options.filter { !listed.contains($0.id) }
         try context.save()
     }
 

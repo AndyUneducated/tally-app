@@ -1,0 +1,202 @@
+import XCTest
+
+@MainActor
+final class ProjectEditorUITests: XCTestCase {
+    private struct Names {
+        let project, price, unit, shop, optionA, optionB, add, severity, medium, pills: String
+        static let en = Names(project: "Haircut", price: "Price", unit: "$", shop: "Barber", optionA: "Joe", optionB: "Sam",
+                              add: "Add", severity: "Severity", medium: "Medium", pills: "Pills")
+        static let zh = Names(project: "理发", price: "价格", unit: "元", shop: "理发店", optionA: "A店", optionB: "B店",
+                              add: "添加", severity: "程度", medium: "中", pills: "药量")
+    }
+
+    private func launch(chinese: Bool = false, dark: Bool = false, seed: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-inMemoryStore"] + (seed ? ["-seedDemo"] : [])
+        app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        XCUIDevice.shared.appearance = dark ? .dark : .light
+        app.launch()
+        return app
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        let png = app.screenshot().pngRepresentation
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(".superpowers/sdd/2026-11-26-eventlog-plan-1-core-logging/screens/task-8")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? png.write(to: dir.appendingPathComponent("\(name).png"))
+        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func addField(_ app: XCUIApplication, type: String, name: String, _ n: Names) {
+        app.buttons["add-field"].tap()
+        let row = app.buttons["type-\(type)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(name)
+        app.alerts.buttons[n.add].tap()
+        XCTAssertTrue(app.buttons["field-\(name)"].waitForExistence(timeout: 5))
+    }
+
+    private func closeKeyboard(_ app: XCUIApplication) {
+        guard app.keyboards.count > 0 else { return }
+        app.typeText("\n")
+        if app.keyboards.count > 0 { app.swipeDown() }
+    }
+
+    // MARK: - New project
+
+    func testNameOnlyCreatesAProjectOneTapLogsAndDoneNeedsAName() {
+        let app = launch()
+        app.buttons["tile-new"].tap()
+        let name = app.textFields["editor-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the name box has focus")
+        XCTAssertFalse(app.buttons["editor-done"].isEnabled)
+        name.typeText("   ")
+        XCTAssertFalse(app.buttons["editor-done"].isEnabled, "blank is not a name")
+        name.typeText("Haircut")
+        XCTAssertTrue(app.buttons["editor-done"].isEnabled)
+        app.buttons["editor-done"].tap()
+
+        let tile = app.buttons["tile-Haircut"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5), "no fields, so one tap logs")
+        XCTAssertEqual(tile.value as? String, "Today")
+    }
+
+    func testCancelLeavesNoTileBehind() {
+        let app = launch()
+        app.buttons["tile-new"].tap()
+        let name = app.textFields["editor-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Halfway")
+        app.buttons["add-field"].tap()
+        app.buttons["type-text"].tap()
+        let alertField = app.alerts.textFields.firstMatch
+        XCTAssertTrue(alertField.waitForExistence(timeout: 5))
+        alertField.typeText("Note")
+        app.alerts.buttons["Add"].tap()
+        XCTAssertTrue(app.buttons["field-Note"].waitForExistence(timeout: 5))
+        app.buttons["editor-cancel"].tap()
+        XCTAssertTrue(app.buttons["tile-new"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tile-Halfway"].exists)
+        XCTAssertTrue(app.staticTexts["Tap + to create your first project"].exists)
+    }
+
+    // MARK: - The whole story, with screenshots
+
+    private func story(chinese: Bool, dark: Bool) {
+        let n = chinese ? Names.zh : Names.en
+        let tag = "\(chinese ? "zh" : "en")-\(dark ? "dark" : "light")"
+        let app = launch(chinese: chinese, dark: dark)
+
+        app.buttons["tile-new"].tap()
+        let name = app.textFields["editor-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        closeKeyboard(app)
+        shoot(app, "new-empty-\(tag)")
+        name.tap()
+        name.typeText(n.project)
+        closeKeyboard(app)
+
+        // Price: a number with a unit and no decimals.
+        addField(app, type: "number", name: n.price, n)
+        app.buttons["field-\(n.price)"].tap()
+        let unit = app.textFields["field-unit"]
+        XCTAssertTrue(unit.waitForExistence(timeout: 5))
+        unit.tap(); unit.typeText(n.unit)
+        closeKeyboard(app)
+        let stepper = app.steppers["field-decimals-stepper"]
+        stepper.buttons.element(boundBy: 0).tap()
+        stepper.buttons.element(boundBy: 0).tap()
+        XCTAssertEqual(app.staticTexts["field-decimals"].label, "0")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Shop: single choice with two options.
+        addField(app, type: "singleChoice", name: n.shop, n)
+        app.buttons["field-\(n.shop)"].tap()
+        let option = app.textFields["option-input"]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+        option.typeText("\(n.optionA)\n")
+        option.typeText("\(n.optionB)\n")
+        XCTAssertTrue(app.textFields["option-\(n.optionA)"].exists)
+        XCTAssertTrue(app.textFields["option-\(n.optionB)"].exists)
+        shoot(app, "field-single-choice-\(tag)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        closeKeyboard(app)
+        shoot(app, "new-two-fields-\(tag)")
+        app.buttons["editor-done"].tap()
+
+        // The tile logs on one tap (no required fields); the toast leads to the two new fields.
+        let tile = app.buttons["tile-\(n.project)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        let details = app.buttons["toast-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        let price = app.textFields["\(n.price)-number"]
+        XCTAssertTrue(price.waitForExistence(timeout: 5))
+        price.tap(); price.typeText("20")
+        app.toolbars.buttons.firstMatch.tap()
+        app.buttons["\(n.shop)-\(n.optionA)"].tap()
+        app.buttons["entry-done"].tap()
+
+        // Back in the editor, the field that now has data is locked.
+        app.buttons["edit-toggle"].tap()
+        tile.tap()
+        XCTAssertTrue(app.buttons["field-\(n.price)"].waitForExistence(timeout: 5))
+        app.buttons["field-\(n.price)"].tap()
+        XCTAssertTrue(app.otherElements["field-type-locked"].waitForExistence(timeout: 5) || app.staticTexts["field-type-locked"].exists
+                      || app.descendants(matching: .any)["field-type-locked"].exists)
+        XCTAssertFalse(app.buttons["field-delete"].exists, "a field with data can only be disabled")
+        XCTAssertFalse(app.buttons["field-type"].exists)
+        shoot(app, "field-locked-type-\(tag)")
+    }
+
+    func testStoryEnLight() { story(chinese: false, dark: false) }
+    func testStoryZhDark() { story(chinese: true, dark: true) }
+
+    // MARK: - Fields with and without data
+
+    func testFieldWithDataIsLockedAndFieldWithoutDataCanBeDeleted() {
+        let n = Names.en
+        let app = launch(seed: true)
+        app.buttons["tile-Headache"].tap()
+        let details = app.buttons["toast-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        app.buttons["\(n.severity)-\(n.medium)"].tap()
+        app.buttons["entry-done"].tap()
+
+        app.buttons["edit-toggle"].tap()
+        app.buttons["tile-Headache"].tap()
+        let severity = app.buttons["field-\(n.severity)"]
+        XCTAssertTrue(severity.waitForExistence(timeout: 5))
+        severity.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["field-type-locked"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["field-delete"].exists)
+        XCTAssertFalse(app.buttons["options-reorder"].exists, "levels with entries cannot be reordered")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let pills = app.buttons["field-\(n.pills)"]
+        pills.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["field-type"].waitForExistence(timeout: 5))
+        app.buttons["field-delete"].tap()
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertTrue(app.buttons["field-\(n.severity)"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["field-\(n.pills)"].exists)
+        app.buttons["editor-cancel"].tap()
+
+        // Cancel discarded the deletion.
+        app.buttons["tile-Headache"].tap()
+        XCTAssertTrue(app.buttons["field-\(n.pills)"].waitForExistence(timeout: 5))
+    }
+}
