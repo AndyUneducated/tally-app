@@ -16,6 +16,7 @@ struct ProjectEditorView: View {
     @State private var isNamingField = false
     @State private var newFieldName = ""
     @State private var saveFailed = false
+    @State private var confirmingDiscard = false
     @FocusState private var nameFocused: Bool
 
     init(project: Project?, model: HomeModel) {
@@ -45,7 +46,7 @@ struct ProjectEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.accessibilityIdentifier("editor-cancel")
+                    Button("Cancel", action: cancel).accessibilityIdentifier("editor-cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: save)
@@ -69,6 +70,11 @@ struct ProjectEditorView: View {
             Button("Add") { if let type = newFieldType { draft.addField(name: newFieldName, type: type) } }
                 .disabled(newFieldName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
+        }
+        .interactiveDismissDisabled(draft.isDirty)
+        .alert("Discard changes?", isPresented: $confirmingDiscard) {
+            Button("Discard", role: .destructive) { dismiss() }
+            Button("Keep Editing", role: .cancel) {}
         }
         .alert("Couldn't save", isPresented: $saveFailed) { Button("OK", role: .cancel) {} }
         .task { if project == nil { nameFocused = true } }
@@ -114,6 +120,10 @@ struct ProjectEditorView: View {
         guard newFieldType != nil else { return }
         newFieldName = ""
         isNamingField = true
+    }
+
+    private func cancel() {
+        if draft.isDirty { confirmingDiscard = true } else { dismiss() }
     }
 
     private func save() {

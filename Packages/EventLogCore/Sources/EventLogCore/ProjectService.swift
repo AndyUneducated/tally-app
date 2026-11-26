@@ -12,9 +12,22 @@ public struct ProjectService {
     public static let paletteCount = 10
 
     private let context: ModelContext
+    /// False while `ProjectDraft` batches a whole editor session into one save.
+    private let savesImmediately: Bool
 
     public init(context: ModelContext) {
         self.context = context
+        savesImmediately = true
+    }
+
+    /// A service whose mutations stay pending until the caller saves (or rolls back).
+    init(context: ModelContext, savesImmediately: Bool) {
+        self.context = context
+        self.savesImmediately = savesImmediately
+    }
+
+    private func commit() throws {
+        if savesImmediately { try context.save() }
     }
 
     // MARK: - Projects
@@ -30,7 +43,7 @@ public struct ProjectService {
         project.sortIndex = (existing.map(\.sortIndex).max() ?? -1) + 1
         project.colorIndex = Self.nextColorIndex(existing.map(\.colorIndex))
         context.insert(project)
-        try context.save()
+        try commit()
         return project
     }
 
@@ -41,7 +54,7 @@ public struct ProjectService {
 
     public func rename(_ project: Project, to name: String) throws {
         project.name = try Self.trimmed(name)
-        try context.save()
+        try commit()
     }
 
     public func activeProjects() throws -> [Project] {
@@ -57,18 +70,18 @@ public struct ProjectService {
     /// Rewrites `sortIndex` to follow the array order.
     public func reorder(_ projects: [Project]) throws {
         for (index, project) in projects.enumerated() { project.sortIndex = index }
-        try context.save()
+        try commit()
     }
 
     public func setArchived(_ project: Project, _ archived: Bool) throws {
         project.isArchived = archived
-        try context.save()
+        try commit()
     }
 
     /// Cascades to the project's fields, entries and values.
     public func delete(_ project: Project) throws {
         context.delete(project)
-        try context.save()
+        try commit()
     }
 
     // MARK: - Fields
@@ -82,7 +95,7 @@ public struct ProjectService {
         field.sortIndex = ((project.fields ?? []).map(\.sortIndex).max() ?? -1) + 1
         context.insert(field)
         field.project = project
-        try context.save()
+        try commit()
         return field
     }
 
@@ -93,19 +106,19 @@ public struct ProjectService {
     public func changeType(of field: FieldDefinition, to type: FieldType) throws {
         guard !hasData(field) else { throw ProjectServiceError.typeLockedByData }
         field.type = type
-        try context.save()
+        try commit()
     }
 
     /// A field with data must be disabled instead (`isDisabled = true`), which keeps its history.
     public func deleteField(_ field: FieldDefinition) throws {
         guard !hasData(field) else { throw ProjectServiceError.fieldHasData }
         context.delete(field)
-        try context.save()
+        try commit()
     }
 
     public func reorderFields(_ fields: [FieldDefinition]) throws {
         for (index, field) in fields.enumerated() { field.sortIndex = index }
-        try context.save()
+        try commit()
     }
 
     public func activeFields(of project: Project) -> [FieldDefinition] {
@@ -134,7 +147,7 @@ public struct ProjectService {
             options.append(option)
         }
         field.options = options   // reassign: in-place mutation of a Codable attribute may not be tracked
-        try context.save()
+        try commit()
         return option
     }
 
@@ -152,7 +165,7 @@ public struct ProjectService {
             options.removeAll { $0.id == optionID }
         }
         field.options = options
-        try context.save()
+        try commit()
     }
 
     public func renameOption(_ optionID: UUID, in field: FieldDefinition, to label: String) throws {
@@ -161,7 +174,7 @@ public struct ProjectService {
         guard let index = options.firstIndex(where: { $0.id == optionID }) else { return }
         options[index].label = trimmed
         field.options = options
-        try context.save()
+        try commit()
     }
 
     /// Puts the options in the order of `ids`; options not listed keep their relative order after
@@ -171,7 +184,7 @@ public struct ProjectService {
         let byID = Dictionary(field.options.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let listed = Set(ids)
         field.options = ids.compactMap { byID[$0] } + field.options.filter { !listed.contains($0.id) }
-        try context.save()
+        try commit()
     }
 
     public func activeOptions(of field: FieldDefinition) -> [FieldOption] {

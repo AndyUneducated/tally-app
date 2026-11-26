@@ -128,11 +128,28 @@ public struct ProjectDraft {
     /// nil for a new project.
     public let project: Project?
     private var removedFieldIDs: [UUID] = []
+    private var baseline: State!
+
+    private struct State: Equatable {
+        var name: String
+        var colorIndex: Int
+        var symbolName: String?
+        var fields: [DraftField]
+        var removedFieldIDs: [UUID]
+    }
+
+    private var state: State {
+        State(name: name, colorIndex: colorIndex, symbolName: symbolName, fields: fields, removedFieldIDs: removedFieldIDs)
+    }
+
+    /// True once anything differs from what the editor opened with.
+    public var isDirty: Bool { state != baseline }
 
     /// A new project. `suggestedColorIndex` is what `ProjectService.suggestedColorIndex()` returns.
     public init(suggestedColorIndex: Int) {
         colorIndex = suggestedColorIndex
         project = nil
+        baseline = state
     }
 
     /// Edits `project`; fields stay in their stored order, disabled ones included.
@@ -144,6 +161,7 @@ public struct ProjectDraft {
         fields = (project.fields ?? [])
             .sorted { $0.sortIndex < $1.sortIndex }
             .map { DraftField($0, hasData: service.hasData($0)) }
+        baseline = state
     }
 
     /// A name, and a name on every field.
@@ -183,30 +201,62 @@ public struct ProjectDraft {
 
     // MARK: - Apply
 
-    /// Writes the draft: creates the project or updates the existing one. A new project that fails
-    /// half-way is deleted again, so a failed Done leaves nothing behind.
+    /// Writes the draft: creates the project or updates the existing one. All or nothing: the
+    /// current store is checked first, everything is written with a single save, and any error
+    /// rolls the context back, so a failed Done leaves the store as it was and a retry cannot
+    /// duplicate anything.
     @discardableResult
     public func apply(in context: ModelContext) throws -> Project {
-        guard canSave else { throw ProjectServiceError.emptyName }
-        let service = ProjectService(context: context)
-        if let project {
-            try write(to: project, service: service, context: context)
-            return project
-        }
-        let created = try service.createProject(name: name)
+        try apply(in: context, beforeSave: {})
+    }
+
+    func apply(in context: ModelContext, beforeSave: () throws -> Void) throws -> Project {
         do {
-            try write(to: created, service: service, context: context)
-            return created
+            let project = try stage(in: context)
+            try beforeSave()
+            if context.hasChanges { try context.save() }
+            return project
         } catch {
-            try? service.delete(created)
+            context.rollback()
             throw error
         }
     }
 
-    private func write(to project: Project, service: ProjectService, context: ModelContext) throws {
-        try service.rename(project, to: name)
-        project.colorIndex = colorIndex
-        project.symbolName = symbolName
+    /// Makes every change in `context` without saving. Writes only what differs from the store.
+    func stage(in context: ModelContext) throws -> Project {
+        guard canSave else { throw ProjectServiceError.emptyName }
+        let service = ProjectService(context: context, savesImmediately: false)
+        if let project {
+            try validate(against: project, service: service)
+            try write(to: project, service: service)
+            return project
+        }
+        let created = try service.createProject(name: name)
+        try write(to: created, service: service)
+        return created
+    }
+
+    /// Re-reads the store (the draft's `hasData` may be stale) and throws before anything changes.
+    private func validate(against project: Project, service: ProjectService) throws {
+        let stored = Dictionary((project.fields ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for id in removedFieldIDs {
+            if let field = stored[id], service.hasData(field) { throw ProjectServiceError.fieldHasData }
+        }
+        for draft in fields {
+            guard let field = stored[draft.id], service.hasData(field) else { continue }
+            if field.type != draft.type { throw ProjectServiceError.typeLockedByData }
+            if field.type == .scale {
+                let kept = Set(draft.options.map(\.id))
+                let storedOrder = field.options.map(\.id).filter(kept.contains)
+                if storedOrder != draft.options.filter(\.isPersisted).map(\.id) { throw ProjectServiceError.fieldHasData }
+            }
+        }
+    }
+
+    private func write(to project: Project, service: ProjectService) throws {
+        if name.trimmingCharacters(in: .whitespacesAndNewlines) != project.name { try service.rename(project, to: name) }
+        if project.colorIndex != colorIndex { project.colorIndex = colorIndex }
+        if project.symbolName != symbolName { project.symbolName = symbolName }
 
         let stored = Dictionary((project.fields ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for id in removedFieldIDs {
@@ -214,10 +264,13 @@ public struct ProjectDraft {
         }
         var ordered: [FieldDefinition] = []
         for draft in fields {
+            if draft.isPersisted && stored[draft.id] == nil { continue }   // deleted elsewhere meanwhile
             ordered.append(try write(draft, to: project, existing: stored[draft.id], service: service))
         }
-        try service.reorderFields(ordered)
-        try context.save()
+        let storedOrder = (project.fields ?? []).filter { !removedFieldIDs.contains($0.id) }
+            .sorted { $0.sortIndex < $1.sortIndex }.map(\.id)
+        // New fields are appended by `addField`; only a changed order of stored fields needs rewriting.
+        if Array(ordered.map(\.id).prefix(storedOrder.count)) != storedOrder { try service.reorderFields(ordered) }
     }
 
     private func write(
@@ -230,13 +283,16 @@ public struct ProjectDraft {
         } else {
             field = try service.addField(to: project, name: draft.name, type: draft.type)
         }
-        field.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        field.isRequired = draft.isRequired
-        field.isDisabled = draft.isDisabled
-        let unit = draft.unit.trimmingCharacters(in: .whitespacesAndNewlines)
-        field.unit = unit.isEmpty ? nil : unit
-        field.decimals = min(max(draft.decimals, 0), 3)
-        field.ratingMax = draft.ratingMax >= 10 ? 10 : 5
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if field.name != name { field.name = name }
+        if field.isRequired != draft.isRequired { field.isRequired = draft.isRequired }
+        if field.isDisabled != draft.isDisabled { field.isDisabled = draft.isDisabled }
+        if draft.type == .number {
+            let unit = draft.unit.trimmingCharacters(in: .whitespacesAndNewlines)
+            if unit != (field.unit ?? "") { field.unit = unit.isEmpty ? nil : unit }
+            if draft.decimals != field.decimals { field.decimals = min(max(draft.decimals, 0), 3) }
+        }
+        if draft.type == .rating, draft.ratingMax != field.ratingMax { field.ratingMax = draft.ratingMax >= 10 ? 10 : 5 }
         if draft.usesOptions { try writeOptions(of: draft, to: field, service: service) }
         return field
     }

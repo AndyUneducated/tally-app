@@ -71,6 +71,15 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertEqual(tile.value as? String, "Today")
     }
 
+    func testCancelWithNothingChangedClosesAtOnce() {
+        let app = launch()
+        app.buttons["tile-new"].tap()
+        XCTAssertTrue(app.buttons["editor-cancel"].waitForExistence(timeout: 5))
+        app.buttons["editor-cancel"].tap()
+        XCTAssertTrue(app.buttons["tile-new"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Discard"].exists)
+    }
+
     func testCancelLeavesNoTileBehind() {
         let app = launch()
         app.buttons["tile-new"].tap()
@@ -85,6 +94,12 @@ final class ProjectEditorUITests: XCTestCase {
         app.alerts.buttons["Add"].tap()
         XCTAssertTrue(app.buttons["field-Note"].waitForExistence(timeout: 5))
         app.buttons["editor-cancel"].tap()
+        let keep = app.buttons["Keep Editing"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 5), "unsaved changes ask before they are thrown away")
+        keep.tap()
+        XCTAssertTrue(app.buttons["field-Note"].waitForExistence(timeout: 5))
+        app.buttons["editor-cancel"].tap()
+        app.buttons["Discard"].tap()
         XCTAssertTrue(app.buttons["tile-new"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["tile-Halfway"].exists)
         XCTAssertTrue(app.staticTexts["Tap + to create your first project"].exists)
@@ -194,6 +209,8 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["field-\(n.severity)"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["field-\(n.pills)"].exists)
         app.buttons["editor-cancel"].tap()
+        app.buttons["Discard"].tap()
+        XCTAssertTrue(app.buttons["editor-cancel"].waitForNonExistence(timeout: 5))
 
         // Cancel discarded the deletion.
         app.buttons["tile-Headache"].tap()

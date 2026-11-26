@@ -368,3 +368,174 @@ import SwiftData
     #expect(scale.options.map(\.id) == options.map(\.id))
     #expect(scale.options[0].isRemoved)
 }
+
+// MARK: - All-or-nothing apply, no-op apply, dirtiness
+
+private struct Snapshot: Equatable {
+    var projects: [String]
+    var fields: [String]
+    var options: [String]
+
+    @MainActor init(_ context: ModelContext) throws {
+        let projects = try context.fetch(FetchDescriptor<Project>())
+        self.projects = projects.map { "\($0.id)|\($0.name)|\($0.colorIndex)|\($0.symbolName ?? "-")" }.sorted()
+        let fields = try context.fetch(FetchDescriptor<FieldDefinition>())
+        self.fields = fields.map {
+            "\($0.id)|\($0.name)|\($0.type)|\($0.sortIndex)|\($0.isRequired)|\($0.isDisabled)|\($0.unit ?? "nil")|\($0.decimals)|\($0.ratingMax)|\($0.project?.id.uuidString ?? "-")"
+        }.sorted()
+        self.options = fields.flatMap { f in f.options.map { "\(f.id)|\($0.id)|\($0.label)|\($0.isRemoved)" } }
+    }
+}
+
+private struct Injected: Error {}
+
+@Test @MainActor func unchangedDraftWritesNothingAndNormalisesNothing() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "A")
+    let number = try fx.service.addField(to: project, name: "n", type: .number)
+    number.unit = ""
+    number.decimals = 7
+    let rating = try fx.service.addField(to: project, name: "r", type: .rating)
+    rating.ratingMax = 8
+    let choice = try fx.service.addField(to: project, name: "c", type: .singleChoice)
+    try fx.service.addOption(to: choice, label: "x")
+    let text = try fx.service.addField(to: project, name: "t", type: .text)
+    text.unit = "ignored"
+    text.decimals = 9
+    try fx.context.save()
+    let before = try Snapshot(fx.context)
+
+    let draft = fx.draft(of: project)
+    #expect(!draft.isDirty)
+    _ = try draft.stage(in: fx.context)
+    #expect(!fx.context.hasChanges)
+    try draft.apply(in: fx.context)
+    #expect(try Snapshot(fx.context) == before)
+    #expect(number.unit == "")
+    #expect(number.decimals == 7)
+    #expect(rating.ratingMax == 8)
+}
+
+@Test @MainActor func staleDataMakesApplyFailWithoutTouchingTheStore() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "A")
+    let a = try fx.service.addField(to: project, name: "a", type: .text)
+    try fx.service.addField(to: project, name: "b", type: .text)
+    var draft = fx.draft(of: project)
+    let before = try Snapshot(fx.context)
+
+    // The field gets data after the editor opened (widget, Siri), then the draft makes legal-looking edits.
+    try fx.entries.setValue(.text("hello"), for: a, in: try fx.entries.logNow(project))
+    let withData = try Snapshot(fx.context)
+    draft.name = "Renamed"
+    var edited = try #require(draft.fields.first { $0.id == a.id })
+    edited.name = "a2"
+    let changedType = edited.setType(.number)
+    #expect(changedType)
+    draft.update(edited)
+    let added = draft.addField(name: "new", type: .singleChoice)
+    var newField = try #require(added)
+    newField.addOption(label: "opt")
+    draft.update(newField)
+
+    #expect(throws: ProjectServiceError.typeLockedByData) { try draft.apply(in: fx.context) }
+    #expect(try Snapshot(fx.context) == withData)
+    _ = before
+
+    // Retry without the illegal edit: exactly one copy of everything new.
+    var fixed = try #require(draft.fields.first { $0.id == a.id })
+    #expect(fixed.type == .number)
+    // The draft cannot set the type back (it believes there is no data), so rebuild only that edit.
+    fixed = DraftField(a, hasData: true)
+    draft.update(fixed)
+    try draft.apply(in: fx.context)
+    #expect(project.name == "Renamed")
+    #expect(try fx.count(FieldDefinition.self) == 3)
+    let created = (project.fields ?? []).filter { $0.name == "new" }
+    #expect(created.count == 1)
+    #expect(created[0].options.map(\.label) == ["opt"])
+    #expect(a.type == .text)
+}
+
+@Test @MainActor func staleDataStopsDeletingAFieldBeforeAnythingChanges() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "A")
+    let a = try fx.service.addField(to: project, name: "a", type: .text)
+    var draft = fx.draft(of: project)
+    try fx.entries.setValue(.text("x"), for: a, in: try fx.entries.logNow(project))
+    let before = try Snapshot(fx.context)
+    draft.name = "B"
+    let removed = draft.removeField(id: a.id)
+    #expect(removed)
+    #expect(throws: ProjectServiceError.fieldHasData) { try draft.apply(in: fx.context) }
+    #expect(try Snapshot(fx.context) == before)
+}
+
+@Test @MainActor func failureAfterWritingRollsBackEverythingAndRetryDoesNotDuplicate() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "A")
+    let tags = try fx.service.addField(to: project, name: "tags", type: .multiTag)
+    try fx.service.addOption(to: tags, label: "keep")
+    let before = try Snapshot(fx.context)
+
+    var draft = fx.draft(of: project)
+    draft.name = "Renamed"
+    draft.colorIndex = 5
+    var field = try #require(draft.fields.first)
+    field.addOption(label: "added")
+    draft.update(field)
+    let added = draft.addField(name: "new", type: .count)
+    #expect(added != nil)
+
+    #expect(throws: Injected.self) { try draft.apply(in: fx.context, beforeSave: { throw Injected() }) }
+    #expect(try Snapshot(fx.context) == before)
+    #expect(!fx.context.hasChanges)
+
+    try draft.apply(in: fx.context)
+    #expect(try fx.count(FieldDefinition.self) == 2)
+    #expect(tags.options.map(\.label) == ["keep", "added"])
+    #expect(project.name == "Renamed")
+}
+
+@Test @MainActor func failedApplyOfANewProjectLeavesNothing() throws {
+    let fx = try Fixture()
+    var draft = try fx.newDraft()
+    draft.name = "New"
+    let addedField = draft.addField(name: "f", type: .singleChoice)
+    var field = try #require(addedField)
+    field.addOption(label: "o")
+    draft.update(field)
+    #expect(throws: Injected.self) { try draft.apply(in: fx.context, beforeSave: { throw Injected() }) }
+    #expect(try fx.count(Project.self) == 0)
+    #expect(try fx.count(FieldDefinition.self) == 0)
+    #expect(!fx.context.hasChanges)
+    // Retrying gives one project with one field.
+    try draft.apply(in: fx.context)
+    #expect(try fx.count(Project.self) == 1)
+    #expect(try fx.count(FieldDefinition.self) == 1)
+}
+
+@Test @MainActor func draftKnowsWhenItDiffersFromItsStart() throws {
+    let fx = try Fixture()
+    var fresh = try fx.newDraft()
+    #expect(!fresh.isDirty)
+    fresh.name = "x"
+    #expect(fresh.isDirty)
+    fresh.name = ""
+    #expect(!fresh.isDirty)
+    let added = fresh.addField(name: "f", type: .text)
+    #expect(fresh.isDirty)
+    fresh.removeField(id: try #require(added).id)
+    #expect(!fresh.isDirty)
+
+    let project = try fx.service.createProject(name: "A")
+    let f = try fx.service.addField(to: project, name: "f", type: .text)
+    var existing = fx.draft(of: project)
+    #expect(!existing.isDirty)
+    existing.colorIndex += 1
+    #expect(existing.isDirty)
+    existing.colorIndex -= 1
+    #expect(!existing.isDirty)
+    existing.removeField(id: f.id)
+    #expect(existing.isDirty)
+}
