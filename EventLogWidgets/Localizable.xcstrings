@@ -141,6 +141,46 @@
           }
         }
       }
+    },
+    "Log entry": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录"
+          }
+        }
+      }
+    },
+    "Log an entry for a project, right now.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即为某个项目记录一次。"
+          }
+        }
+      }
+    },
+    "Which project?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记哪个项目？"
+          }
+        }
+      }
+    },
+    "Opens the app to fill in the details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 App 填写详情"
+          }
+        }
+      }
     }
   }
 }

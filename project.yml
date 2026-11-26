@@ -37,6 +37,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # The widget opens `since://log?project=<uuid>` for a project with required fields.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [since]
         CFBundleLocalizations: [en, zh-Hans]
         # Spoken names for Siri: either name works under either system language.
         INAlternativeAppNames:

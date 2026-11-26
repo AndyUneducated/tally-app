@@ -9,6 +9,8 @@ struct ProjectWidgetEntry: TimelineEntry {
     /// nil when there is no unarchived project.
     let project: ProjectEntity?
     let daysSinceLast: Int?
+    /// The project has required fields: one tap cannot log it, so the widget opens the app instead.
+    var needsDetails = false
 }
 
 struct ProjectWidgetProvider: TimelineProvider {
@@ -30,13 +32,17 @@ struct ProjectWidgetProvider: TimelineProvider {
     /// before the app's latest writes.
     @MainActor
     private static func currentEntry() -> ProjectWidgetEntry {
-        guard let container = try? SharedStore.container(),
-              let project = try? ProjectService(context: ModelContext(container)).activeProjects().first
+        guard let container = try? SharedStore.container() else {
+            return ProjectWidgetEntry(date: .now, project: nil, daysSinceLast: nil)
+        }
+        let context = ModelContext(container)
+        guard let project = try? ProjectService(context: context).activeProjects().first
         else { return ProjectWidgetEntry(date: .now, project: nil, daysSinceLast: nil) }
         let summary = ProjectSummary(project: project, today: .today())
         return ProjectWidgetEntry(
             date: .now, project: ProjectEntity(id: project.id, name: project.name),
-            daysSinceLast: summary.daysSinceLast)
+            daysSinceLast: summary.daysSinceLast,
+            needsDetails: !EntryService(context: context).requiredFields(of: project).isEmpty)
     }
 }
 
@@ -69,10 +75,9 @@ struct ProjectWidgetView: View {
                     Text("Not logged yet")
                         .font(.caption2)
                 }
-                Button(intent: LogEntryIntent(project: project)) {
-                    Label("Log", systemImage: "plus.circle.fill")
-                }
+                logControl(for: project, fillsWidth: false)
             }
+            .widgetURL(entry.needsDetails ? LogLink.url(projectID: project.id) : nil)
         } else {
             Text("No projects yet")
                 .font(.caption)
@@ -99,16 +104,38 @@ struct ProjectWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                Button(intent: LogEntryIntent(project: project)) {
-                    Label("Log", systemImage: "plus.circle.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
+                logControl(for: project, fillsWidth: true)
             }
+            .widgetURL(entry.needsDetails ? LogLink.url(projectID: project.id) : nil)
         } else {
             Text("No projects yet")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension ProjectWidgetView {
+    /// One tap logs through the intent; a project with required fields cannot be logged that way,
+    /// so its "Log" is a plain label and the whole widget opens the app (`widgetURL`), which asks
+    /// for the required fields.
+    @ViewBuilder func logControl(for project: ProjectEntity, fillsWidth: Bool) -> some View {
+        if entry.needsDetails {
+            Label("Log", systemImage: "plus.circle.fill")
+                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: fillsWidth ? 34 : nil)
+                .foregroundStyle(.tint)
+                .overlay { if fillsWidth { Capsule().stroke(.tint, lineWidth: 1) } }
+                .accessibilityHint(Text("Opens the app to fill in the details"))
+        } else if fillsWidth {
+            Button(intent: LogEntryIntent(project: project)) {
+                Label("Log", systemImage: "plus.circle.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+        } else {
+            Button(intent: LogEntryIntent(project: project)) {
+                Label("Log", systemImage: "plus.circle.fill")
+            }
         }
     }
 }
