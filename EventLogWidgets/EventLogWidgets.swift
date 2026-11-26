@@ -1,28 +1,84 @@
-import WidgetKit
+import AppIntents
+import EventLogCore
+import SwiftData
 import SwiftUI
+import WidgetKit
 
-struct PlaceholderEntry: TimelineEntry {
+struct ProjectWidgetEntry: TimelineEntry {
     let date: Date
+    /// nil when there is no unarchived project.
+    let project: ProjectEntity?
+    let daysSinceLast: Int?
 }
 
-struct PlaceholderProvider: TimelineProvider {
-    func placeholder(in context: Context) -> PlaceholderEntry { PlaceholderEntry(date: .now) }
-    func getSnapshot(in context: Context, completion: @escaping (PlaceholderEntry) -> Void) {
-        completion(PlaceholderEntry(date: .now))
+struct ProjectWidgetProvider: TimelineProvider {
+    func placeholder(in context: Context) -> ProjectWidgetEntry {
+        ProjectWidgetEntry(date: .now, project: ProjectEntity(id: UUID(), name: "Test"), daysSinceLast: 0)
     }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PlaceholderEntry>) -> Void) {
-        completion(Timeline(entries: [PlaceholderEntry(date: .now)], policy: .never))
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (ProjectWidgetEntry) -> Void) {
+        Task { @MainActor in completion(Self.currentEntry()) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<ProjectWidgetEntry>) -> Void) {
+        Task { @MainActor in
+            completion(Timeline(entries: [Self.currentEntry()], policy: .after(Calendar.current.startOfDay(for: .now).addingTimeInterval(86_400))))
+        }
+    }
+
+    @MainActor
+    private static func currentEntry() -> ProjectWidgetEntry {
+        guard let context = try? SharedStore.context(),
+              let project = try? ProjectService(context: context).activeProjects().first
+        else { return ProjectWidgetEntry(date: .now, project: nil, daysSinceLast: nil) }
+        let summary = ProjectSummary(project: project, today: .today())
+        return ProjectWidgetEntry(
+            date: .now, project: ProjectEntity(id: project.id, name: project.name),
+            daysSinceLast: summary.daysSinceLast)
+    }
+}
+
+struct ProjectWidgetView: View {
+    let entry: ProjectWidgetEntry
+
+    var body: some View {
+        if let project = entry.project {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(project.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                if let days = entry.daysSinceLast {
+                    Text("\(days) days since last")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Not logged yet")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Button(intent: LogEntryIntent(project: project)) {
+                    Label("Log", systemImage: "plus.circle.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        } else {
+            Text("No project yet")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
 struct EventLogWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "EventLogWidget", provider: PlaceholderProvider()) { _ in
-            Text("EventLog")
+        StaticConfiguration(kind: "EventLogWidget", provider: ProjectWidgetProvider()) { entry in
+            ProjectWidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("EventLog")
-        .description("Placeholder widget.")
+        .configurationDisplayName("Quick Log")
+        .description("Log your first project with one tap.")
         .supportedFamilies([.systemSmall])
     }
 }

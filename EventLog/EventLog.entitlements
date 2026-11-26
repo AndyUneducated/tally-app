@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.dev.eventlog.app</string>
+		<string>group.$(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app</string>
 	</array>
 </dict>
 </plist>

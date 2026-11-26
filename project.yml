@@ -9,6 +9,8 @@ settings:
     SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
+    # Single place to change the identifiers. Targets and entitlements derive from it. If you
+    # change it, also change `Store.appGroupID` in Packages/EventLogCore (Swift cannot read it).
     PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.eventlog
 packages:
   EventLogCore:
@@ -24,7 +26,7 @@ targets:
     entitlements:
       path: EventLog/EventLog.entitlements
       properties:
-        com.apple.security.application-groups: [group.dev.eventlog.app]
+        com.apple.security.application-groups: [group.$(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app]
     info:
       path: EventLog/Info.plist
       properties:
@@ -33,18 +35,20 @@ targets:
         CFBundleLocalizations: [en, zh-Hans]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.eventlog.app
+        PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app
         GENERATE_INFOPLIST_FILE: NO
   EventLogWidgets:
     type: app-extension
     platform: iOS
-    sources: [EventLogWidgets]
+    sources:
+      - EventLogWidgets
+      - EventLog/Intents/LogEntryIntent.swift   # shared with the app: the widget button runs it
     dependencies:
       - package: EventLogCore
     entitlements:
       path: EventLogWidgets/EventLogWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.dev.eventlog.app]
+        com.apple.security.application-groups: [group.$(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app]
     info:
       path: EventLogWidgets/Info.plist
       properties:
@@ -53,8 +57,20 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.eventlog.app.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app.widgets
         GENERATE_INFOPLIST_FILE: NO
+  EventLogTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [EventLogTests]
+    dependencies:
+      - target: EventLog
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/EventLog.app/EventLog
+        BUNDLE_LOADER: $(TEST_HOST)
   EventLogUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -63,7 +79,7 @@ targets:
       - target: EventLog
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.eventlog.app.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app.uitests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   EventLog:
@@ -71,7 +87,7 @@ schemes:
       targets:
         EventLog: all
     test:
-      targets: [EventLogUITests]
+      targets: [EventLogTests, EventLogUITests]
   EventLogWidgets:
     build:
       targets:

@@ -14,15 +14,24 @@ public enum Store {
             let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             return try ModelContainer(for: schema, configurations: [configuration])
         }
-        let configuration = ModelConfiguration(schema: schema, url: try storeURL())
+        return try container(at: try storeURL())
+    }
+
+    static func container(at url: URL) throws -> ModelContainer {
+        let schema = Schema(models)
+        let configuration = ModelConfiguration(schema: schema, url: url)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
     /// `EventLog.store` inside the App Group container; falls back to Application Support
     /// when the group container is unavailable (e.g. unsigned simulator builds).
-    static func storeURL() throws -> URL {
+    /// The app and the widget extension both call this with the default argument, so they resolve
+    /// the same file as long as both carry the App Group entitlement.
+    static func storeURL(
+        groupContainer: URL? = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+    ) throws -> URL {
         let directory: URL
-        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
+        if let group = groupContainer {
             directory = group
         } else {
             directory = try FileManager.default.url(
