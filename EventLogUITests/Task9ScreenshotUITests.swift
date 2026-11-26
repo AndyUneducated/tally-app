@@ -16,10 +16,7 @@ final class Task9ScreenshotUITests: XCTestCase {
 
     private func shoot(_ app: XCUIApplication, _ name: String) {
         let png = app.screenshot().pngRepresentation
-        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent(".superpowers/sdd/2026-11-26-eventlog-plan-1-core-logging/screens/task-9")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? png.write(to: dir.appendingPathComponent("\(name).png"))
+        Screenshots.write(png, named: name, folder: "task-9")
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -88,10 +85,30 @@ final class Task9ScreenshotUITests: XCTestCase {
         }
     }
 
-    func testScreensEnLight() { capture(chinese: false, dark: false) }
-    func testScreensEnDark() { capture(chinese: false, dark: true) }
-    func testScreensZhLight() { capture(chinese: true, dark: false) }
-    func testScreensZhDark() { capture(chinese: true, dark: true) }
-    func testScreensLargestTextEn() { capture(chinese: false, dark: false, largestText: true) }
-    func testScreensLargestTextZhDark() { capture(chinese: true, dark: true, largestText: true) }
+    func testScreensEnLight() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: false) }
+    func testScreensEnDark() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: true) }
+    func testScreensZhLight() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: false) }
+    func testScreensZhDark() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: true) }
+    func testScreensLargestTextEn() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: false, largestText: true) }
+    func testScreensLargestTextZhDark() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: true, largestText: true) }
+
+    /// The project editor scrolled to the bottom (color row, icon grid) and the editor of a field
+    /// that already has data (locked type row), dark zh-Hans.
+    func testEditorBottomAndLockedFieldZhDark() throws {
+        try Screenshots.requireEnabled()
+        let n = zh
+        let app = launch(chinese: true, dark: true)
+        XCTAssertTrue(app.buttons["tile-\(n.headache)"].waitForExistence(timeout: 5))
+        logFilled(app, n, level: n.medium, medicine: true, trigger: n.stress)
+        app.buttons["edit-toggle"].tap()
+        app.buttons["tile-\(n.headache)"].tap()
+        XCTAssertTrue(app.textFields["editor-name"].waitForExistence(timeout: 5))
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        shoot(app, "editor-bottom-zh-dark")
+        let row = app.descendants(matching: .any)["field-\(n.severity)"].firstMatch
+        for _ in 0..<8 where !row.isHittable { app.swipeDown(velocity: .fast) }
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["field-type-locked"].waitForExistence(timeout: 5))
+        shoot(app, "field-locked-type-zh-dark")
+    }
 }

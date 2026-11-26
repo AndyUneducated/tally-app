@@ -41,6 +41,7 @@ struct SettingsView: View {
         .projectDeleteAlert($projectToDelete) { project in
             if model.delete(project) { reload() }
         }
+        .saveFailedAlert(model)
         .onAppear(perform: reload)
     }
 

@@ -21,10 +21,7 @@ final class ProjectEditorUITests: XCTestCase {
 
     private func shoot(_ app: XCUIApplication, _ name: String) {
         let png = app.screenshot().pngRepresentation
-        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent(".superpowers/sdd/2026-11-26-eventlog-plan-1-core-logging/screens/task-8")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? png.write(to: dir.appendingPathComponent("\(name).png"))
+        Screenshots.write(png, named: name, folder: "task-8")
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -176,8 +173,8 @@ final class ProjectEditorUITests: XCTestCase {
         shoot(app, "field-locked-type-\(tag)")
     }
 
-    func testStoryEnLight() { story(chinese: false, dark: false) }
-    func testStoryZhDark() { story(chinese: true, dark: true) }
+    func testStoryEnLight() throws { try Screenshots.requireEnabled(); story(chinese: false, dark: false) }
+    func testStoryZhDark() throws { try Screenshots.requireEnabled(); story(chinese: true, dark: true) }
 
     // MARK: - Fields with and without data
 

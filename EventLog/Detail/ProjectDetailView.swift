@@ -1,4 +1,5 @@
 import EventLogCore
+import Observation
 import SwiftData
 import SwiftUI
 
@@ -15,8 +16,7 @@ struct ProjectDetailView: View {
     @State private var entryToDelete: Entry?
     @State private var projectToDelete: Project?
     @State private var confirmingArchive = false
-    /// Set just before the project is deleted so nothing reads the dead model while the page pops.
-    @State private var isGone = false
+    @State private var page = ProjectDetailPage()
     /// Bumped after anything that changes entries, so the list and the card are read afresh.
     @State private var refresh = 0
 
@@ -41,7 +41,7 @@ struct ProjectDetailView: View {
     }
 
     var body: some View {
-        if isGone {
+        if page.isGone {
             Theme.background.ignoresSafeArea()
         } else {
             content
@@ -111,6 +111,7 @@ struct ProjectDetailView: View {
             Text("It leaves the home screen. You can restore it in Settings.")
         }
         .projectDeleteAlert($projectToDelete) { delete($0) }
+        .saveFailedAlert(model)
         .onAppear { didLongPress = true }
     }
 
@@ -156,12 +157,29 @@ struct ProjectDetailView: View {
     }
 
     private func archive() {
-        if model.setArchived(project, true) { dismiss() }
+        if page.archive(project, in: model) { dismiss() }
     }
 
     private func delete(_ target: Project) {
+        if page.delete(target, in: model) { dismiss() }
+    }
+}
+
+/// What the detail page remembers about archiving and deleting, apart from the view so it can be
+/// tested. A failed write leaves the page as it was; the model's `saveFailed` raises the alert.
+@MainActor @Observable
+final class ProjectDetailPage {
+    /// True once the project is deleted, so nothing reads the dead model while the page pops.
+    private(set) var isGone = false
+
+    func archive(_ project: Project, in model: HomeModel) -> Bool {
+        model.setArchived(project, true)
+    }
+
+    func delete(_ project: Project, in model: HomeModel) -> Bool {
+        guard model.delete(project) else { return false }
         isGone = true
-        if model.delete(target) { dismiss() } else { isGone = false }
+        return true
     }
 }
 

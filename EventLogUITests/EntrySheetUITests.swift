@@ -32,10 +32,7 @@ final class EntrySheetUITests: XCTestCase {
 
     private func shoot(_ app: XCUIApplication, _ name: String) {
         let png = app.screenshot().pngRepresentation
-        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent(".superpowers/sdd/2026-11-26-eventlog-plan-1-core-logging/screens/task-7")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? png.write(to: dir.appendingPathComponent("\(name).png"))
+        Screenshots.write(png, named: name, folder: "task-7")
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -94,10 +91,10 @@ final class EntrySheetUITests: XCTestCase {
         shoot(app, "required-set-\(tag)")
     }
 
-    func testScreensEnLight() { capture(chinese: false, dark: false) }
-    func testScreensEnDark() { capture(chinese: false, dark: true) }
-    func testScreensZhLight() { capture(chinese: true, dark: false) }
-    func testScreensZhDark() { capture(chinese: true, dark: true) }
+    func testScreensEnLight() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: false) }
+    func testScreensEnDark() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: true) }
+    func testScreensZhLight() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: false) }
+    func testScreensZhDark() throws { try Screenshots.requireEnabled(); capture(chinese: true, dark: true) }
 
     // MARK: - Behavior
 

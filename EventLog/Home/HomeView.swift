@@ -67,9 +67,7 @@ struct HomeView: View {
             case .edit(let project): ProjectEditorView(project: project, model: model)
             }
         }
-        .alert("Couldn't save", isPresented: Binding(get: { model.saveFailed }, set: { model.saveFailed = $0 })) {
-            Button("OK", role: .cancel) {}
-        }
+        .saveFailedAlert(model, isActive: detailProject == nil && !showSettings)
         .onAppear { model.reload() }
         // The toast belongs to the home screen; it must not float over the pages pushed from it.
         .onChange(of: detailProject?.id) { _, id in if id != nil { model.dismissToast() } }

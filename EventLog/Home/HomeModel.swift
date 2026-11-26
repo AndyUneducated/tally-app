@@ -2,6 +2,7 @@ import EventLogCore
 import Foundation
 import Observation
 import SwiftData
+import SwiftUI
 import UIKit
 
 struct LoggedToast {
@@ -24,20 +25,26 @@ final class HomeModel {
     @ObservationIgnored private let entryService: EntryService
     @ObservationIgnored private let toastDuration: Duration
     @ObservationIgnored private let projectListDidChange: () -> Void
+    @ObservationIgnored private let beforeWrite: () throws -> Void
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
 
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
     ///   default re-registers project names with Siri.
+    /// - Parameter beforeWrite: runs before each write the detail and Settings pages start
+    ///   (archive, restore, delete, back-fill); a throw counts as a failed save. Tests use it to
+    ///   force a failure.
     init(
         context: ModelContext,
         toastDuration: Duration = .seconds(5),
-        projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() }
+        projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
+        beforeWrite: @escaping () throws -> Void = {}
     ) {
         self.context = context
         projectService = ProjectService(context: context)
         entryService = EntryService(context: context)
         self.toastDuration = toastDuration
         self.projectListDidChange = projectListDidChange
+        self.beforeWrite = beforeWrite
         reload()
     }
 
@@ -126,8 +133,8 @@ final class HomeModel {
     /// Archives or restores a project. False if the store refused (the UI shows its alert).
     @discardableResult
     func setArchived(_ project: Project, _ archived: Bool) -> Bool {
-        let done = (try? projectService.setArchived(project, archived)) != nil
-        if !done { saveFailed = true }
+        var done = true
+        do { try beforeWrite(); try projectService.setArchived(project, archived) } catch { done = false; saveFailed = true }
         projectListChanged()
         return done
     }
@@ -135,15 +142,15 @@ final class HomeModel {
     /// Deletes the project and all its entries for good.
     @discardableResult
     func delete(_ project: Project) -> Bool {
-        let done = (try? projectService.delete(project)) != nil
-        if !done { saveFailed = true }
+        var done = true
+        do { try beforeWrite(); try projectService.delete(project) } catch { done = false; saveFailed = true }
         projectListChanged()
         return done
     }
 
     /// Deletes one history entry (the detail page's swipe action).
     func delete(_ entry: Entry) {
-        do { try entryService.delete(entry) } catch { saveFailed = true }
+        do { try beforeWrite(); try entryService.delete(entry) } catch { saveFailed = true }
         reload()
     }
 
@@ -153,8 +160,8 @@ final class HomeModel {
 
     /// Back-fills an entry on `day` and returns it so the caller can open its sheet.
     func logPast(_ project: Project, on day: LocalDay) -> Entry? {
-        let entry = try? entryService.logPast(project, on: day)
-        if entry == nil { saveFailed = true }
+        var entry: Entry?
+        do { try beforeWrite(); entry = try entryService.logPast(project, on: day) } catch { saveFailed = true }
         reload()
         return entry
     }
@@ -181,6 +188,20 @@ final class HomeModel {
             try? await Task.sleep(for: duration)
             guard !Task.isCancelled else { return }
             self?.toast = nil
+        }
+    }
+}
+
+extension View {
+    /// The "Couldn't save" alert for `HomeModel.saveFailed`. Exactly one screen should present
+    /// it: the home screen passes `isActive: false` while a detail or Settings page covers it,
+    /// and those pages attach their own. "OK" clears the flag, so it shows once.
+    func saveFailedAlert(_ model: HomeModel, isActive: Bool = true) -> some View {
+        alert("Couldn't save", isPresented: Binding(
+            get: { isActive && model.saveFailed },
+            set: { if !$0 { model.saveFailed = false } })
+        ) {
+            Button("OK", role: .cancel) {}
         }
     }
 }
