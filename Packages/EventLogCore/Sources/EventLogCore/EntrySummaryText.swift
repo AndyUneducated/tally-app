@@ -2,20 +2,29 @@ import Foundation
 
 /// The one-line summary on the right of a history row.
 public enum EntrySummaryText {
-    /// Filled values in field order, joined with " · ". Text fields and unset fields are left out.
-    /// Examples: "Medium · Medicine · Late night", "68 元", "1h 30m", "7/10". A boolean shows the
-    /// field name when true and "name: `noWord`" when false (the caller passes the localized word).
-    /// Option labels are looked up by id, so a soft-removed option still shows its label. Fields
-    /// that were disabled later still show: the entry did record them.
+    /// " · " with no-break spaces: a separator stays glued to the values on both sides, so a
+    /// wrapped summary never starts or ends a line with "·". Lines break only inside a value.
+    public static let separator = "\u{00A0}·\u{00A0}"
+
+    /// Filled values in field order. Text fields and unset fields are left out.
+    /// Examples: "Medium", "68 元", "1h 30m", "7/10". A boolean shows the field name when true and
+    /// "name: `noWord`" when false (the caller passes the localized word). Option labels are looked
+    /// up by id, so a soft-removed option still shows its label. Fields that were disabled later
+    /// still show: the entry did record them. Empty when the entry has no displayable value.
     @MainActor
-    public static func summary(for entry: Entry, noWord: String, locale: Locale = .current) -> String {
+    public static func parts(for entry: Entry, noWord: String, locale: Locale = .current) -> [String] {
         let values = entry.values ?? []
         let fields = (entry.project?.fields ?? []).sorted { $0.sortIndex < $1.sortIndex }
         return fields.compactMap { field -> String? in
             guard let value = values.first(where: { $0.field?.id == field.id }) else { return nil }
             return part(for: value, field: field, noWord: noWord, locale: locale)
         }
-        .joined(separator: " · ")
+    }
+
+    /// `parts` joined with `separator`.
+    @MainActor
+    public static func summary(for entry: Entry, noWord: String, locale: Locale = .current) -> String {
+        parts(for: entry, noWord: noWord, locale: locale).joined(separator: separator)
     }
 
     @MainActor
@@ -30,7 +39,7 @@ public enum EntrySummaryText {
             guard let number = value.number else { return nil }
             let text = NumberParsing.format(number, decimals: field.decimals, locale: locale)
             guard let unit = field.unit, !unit.isEmpty else { return text }
-            return "\(text) \(unit)"
+            return "\(text)\u{00A0}\(unit)"   // the unit stays with its number
         case .count:
             return value.number.map { NumberParsing.format($0, decimals: 0, locale: locale) }
         case .rating:

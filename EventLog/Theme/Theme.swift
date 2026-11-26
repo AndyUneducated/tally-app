@@ -9,15 +9,34 @@ enum Theme {
     static let tileDash = Color("TileDash")
     static let textPrimary = Color("TextPrimary")
     static let textSecondary = Color("TextSecondary")
+    /// At least 4.5:1 on the tile and the page background in both appearances.
     static let textMuted = Color("TextMuted")
+    /// Placeholder text in empty boxes.
+    static let textPlaceholder = Color("TextPlaceholder")
+    /// An empty day in a tile's week strip: about 3:1 against the tile.
     static let dotOff = Color("DotOff")
+    /// An unselected chip inside a card, and its 1 pt border.
+    static let chipFill = Color("ChipFill")
+    static let chipBorder = Color("ChipBorder")
     static let toastBackground = Color("ToastBackground")
     static let toastForeground = Color("ToastForeground")
     static let toastAccent = Color("ToastAccent")
-    /// A chosen chip or button in the entry sheets, and the text on it.
-    static let selected = Color("Selected")
+    /// The checkmark on a chosen color swatch.
     static let onSelected = Color("OnSelected")
     static let danger = Color("Danger")
+
+    /// Corner radii, one system for every screen: tiles and cards moderately rounded, chips smaller.
+    /// (System `List` sections keep the system's own radius.)
+    enum Radius {
+        static let tile: CGFloat = 18
+        static let card: CGFloat = 14
+        static let toast: CGFloat = 14
+        static let chip: CGFloat = 10
+    }
+
+    /// The fill of a chosen chip: the project's identity color at low opacity, under a 1 pt border
+    /// and text in the identity color itself.
+    static let selectedFillOpacity: Double = 0.18
 
     /// Ten project colors (`Project0`...`Project9`), matching `ProjectService.paletteCount`.
     static func projectColor(_ index: Int) -> Color {
@@ -55,5 +74,18 @@ extension View {
     /// The big monospaced number (26 pt at the default text size), scaling with Dynamic Type.
     func scaledNumberFont(_ size: CGFloat = 26) -> some View {
         scaledFont(size, weight: .semibold, design: .monospaced, relativeTo: .title)
+    }
+}
+
+extension View {
+    /// At least 44 × 44 pt of hit area around a small control (text-only buttons like "Set").
+    func minimumTapTarget() -> some View {
+        frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+    }
+
+    /// A card: tile fill, card radius, 1 pt border.
+    func cardBackground() -> some View {
+        background(Theme.tile, in: .rect(cornerRadius: Theme.Radius.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.tileBorder, lineWidth: 1))
     }
 }

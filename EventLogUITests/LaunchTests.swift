@@ -31,7 +31,7 @@ final class LaunchTests: XCTestCase {
         createProject("Cola", in: app)
         let tile = app.buttons["tile-Cola"]
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
-        XCTAssertEqual(tile.value as? String, "Not yet")
+        XCTAssertEqual(tile.value as? String, "Never")
 
         tile.tap()
         XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))

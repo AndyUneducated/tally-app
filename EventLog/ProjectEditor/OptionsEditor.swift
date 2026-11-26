@@ -37,13 +37,14 @@ struct OptionsEditor: View {
                         withAnimation { editMode = editMode.isEditing ? .inactive : .active }
                     }
                     .textCase(nil)
+                    .minimumTapTarget()
                     .accessibilityIdentifier("options-reorder")
                 }
             }
         } footer: {
             if isScale {
                 Text(field.hasData
-                     ? "Levels can't be reordered once there are entries. A removed level is hidden when you log but still shows in history."
+                     ? "Removed levels stay visible in history."
                      : "The order is the level: the first is the lowest.")
             }
         }

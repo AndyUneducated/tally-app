@@ -133,6 +133,13 @@ public struct EntryService {
             .sorted { $0.sortIndex < $1.sortIndex }
     }
 
+    /// The field the required-fields sheet focuses on opening: the first required field, when it
+    /// is typed into (number or text). nil means no keyboard at first.
+    public func autofocusField(of project: Project) -> FieldDefinition? {
+        guard let first = requiredFields(of: project).first, first.type.takesKeyboardInput else { return nil }
+        return first
+    }
+
     /// Changes the day; the time of day no longer applies.
     public func move(_ entry: Entry, to day: LocalDay) throws {
         entry.dayKey = day.key

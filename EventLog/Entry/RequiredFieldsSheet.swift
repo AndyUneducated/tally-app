@@ -4,7 +4,8 @@ import SwiftUI
 import UIKit
 
 /// Shown before logging a project that has required fields. Nothing is created until every
-/// required field is filled and "Done" is tapped; cancelling creates nothing.
+/// required field is filled and "Log" is tapped; cancelling creates nothing. The sheet is as tall
+/// as its fields, and a first field that is typed into gets the keyboard at once.
 /// With a `day` the entry is a back-filled one on that day (no time of day); without, it is now.
 struct RequiredFieldsSheet: View {
     let project: Project
@@ -14,6 +15,8 @@ struct RequiredFieldsSheet: View {
     @State private var inputs: [UUID: FieldInput] = [:]
     @State private var saveFailed = false
     @State private var invalidNumbers: Set<UUID> = []
+    /// Height of the fields, measured; the sheet's detent follows it.
+    @State private var contentHeight: CGFloat?
 
     init(project: Project, day: LocalDay? = nil, onDone: @escaping (Entry) -> Void) {
         self.project = project
@@ -26,6 +29,16 @@ struct RequiredFieldsSheet: View {
         return EntryService(context: context).requiredFields(of: project)
     }
 
+    private var autofocusID: UUID? {
+        guard let context = project.modelContext else { return nil }
+        return EntryService(context: context).autofocusField(of: project)?.id
+    }
+
+    /// The fields plus room for the navigation bar and the grabber.
+    private var fittedDetent: PresentationDetent {
+        contentHeight.map { .height($0 + 72) } ?? .medium
+    }
+
     private var isComplete: Bool {
         invalidNumbers.isEmpty && requiredFields.allSatisfy { inputs[$0.id] != nil }
     }
@@ -35,15 +48,17 @@ struct RequiredFieldsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ForEach(requiredFields) { field in
-                        FieldSection(field: field, value: binding(for: field))
+                        FieldSection(field: field, value: binding(for: field), autofocus: field.id == autofocusID)
                     }
                 }
                 .padding(14)
+                .environment(\.projectTint, Theme.projectColor(project.colorIndex))
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollDismissesKeyboard(.interactively)
             .onPreferenceChange(InvalidNumberFields.self) { invalidNumbers = $0 }
             .background(Theme.background)
-            .navigationTitle(Text(verbatim: project.name))
+            .navigationTitle(Text("Log \(project.name)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -51,7 +66,9 @@ struct RequiredFieldsSheet: View {
                         .accessibilityIdentifier("required-cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: finish)
+                    Button("Log", action: finish)
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.projectColor(project.colorIndex))
                         .disabled(!isComplete)
                         .accessibilityIdentifier("required-done")
                 }
@@ -67,7 +84,7 @@ struct RequiredFieldsSheet: View {
         } message: {
             Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([fittedDetent, .large])
         .presentationDragIndicator(.visible)
     }
 

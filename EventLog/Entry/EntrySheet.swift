@@ -13,6 +13,8 @@ struct EntrySheet: View {
     @State private var saveFailed = false
     /// Set before deleting so late writes from disappearing controls never touch a dead model.
     @State private var isDeleted = false
+    @State private var detent: PresentationDetent
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(entry: Entry) {
         self.entry = entry
@@ -24,7 +26,16 @@ struct EntrySheet: View {
             }
         }
         _inputs = State(initialValue: initial)
+        let medium = EntrySheetSizing.startsAtMedium(activeFieldCount: Self.activeFieldCount(entry))
+        _detent = State(initialValue: medium ? .medium : .large)
     }
+
+    private static func activeFieldCount(_ entry: Entry) -> Int {
+        guard let context = entry.modelContext, let project = entry.project else { return 0 }
+        return ProjectService(context: context).activeFields(of: project).count
+    }
+
+    private var tint: Color { Theme.projectColor(entry.project?.colorIndex ?? 0) }
 
     private var fields: [FieldDefinition] {
         guard let context = entry.modelContext, let project = entry.project else { return [] }
@@ -35,6 +46,11 @@ struct EntrySheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    Text("Optional · Saved automatically")
+                        .scaledFont(13, relativeTo: .footnote)
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("entry-subtitle")
                     ForEach(fields) { field in
                         FieldSection(field: field, value: binding(for: field))
                     }
@@ -42,11 +58,11 @@ struct EntrySheet: View {
                     Button("Delete entry", role: .destructive) { confirmingDelete = true }
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Theme.tile, in: .rect(cornerRadius: 14))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.tileBorder, lineWidth: 1))
+                        .cardBackground()
                         .accessibilityIdentifier("entry-delete")
                 }
                 .padding(14)
+                .environment(\.projectTint, tint)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
@@ -54,7 +70,10 @@ struct EntrySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
+                    // The sheet's one primary action.
                     Button("Done") { endEditing(); dismiss() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(tint)
                         .accessibilityIdentifier("entry-done")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -75,39 +94,48 @@ struct EntrySheet: View {
         } message: {
             Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
     }
 
+    /// Date (and time of day when the project tracks it). At accessibility text sizes each label
+    /// sits above its value, and the date control's text is capped so it stays a control.
     private var dateBox: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Date")
-                Spacer()
+            labeledRow("Date") {
                 DatePicker("Date", selection: dateBinding, in: ...Date.now, displayedComponents: .date)
                     .labelsHidden()
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityIdentifier("entry-date")
             }
-            .frame(minHeight: 44)
             if entry.project?.tracksTime == true {
                 Divider()
-                HStack {
-                    Text("Time")
-                    Spacer()
+                labeledRow("Time") {
                     if let time = entry.occurredAt {
                         Text(time, format: .dateTime.hour().minute()).monospacedDigit()
                     } else {
-                        Text("–").foregroundStyle(Theme.textMuted)
+                        Text(verbatim: "–").foregroundStyle(Theme.textMuted)
                     }
                 }
-                .frame(minHeight: 44)
             }
         }
         .scaledFont(15)
         .foregroundStyle(Theme.textPrimary)
         .padding(.horizontal, 12)
-        .background(Theme.tile, in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.tileBorder, lineWidth: 1))
+        .cardBackground()
+    }
+
+    private func labeledRow<Value: View>(_ label: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout())
+        return layout {
+            Text(label)
+            if !typeSize.isAccessibilitySize { Spacer() }
+            value()
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
     }
 
     // MARK: - Saving

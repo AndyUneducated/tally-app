@@ -13,7 +13,10 @@ struct ProjectAppearanceSection: View {
         "star.fill", "moon.fill", "sun.max.fill", "car.fill", "house.fill",
     ]
 
-    private let columns = [GridItem(.adaptive(minimum: 40), spacing: 8)]
+    private let columns = [GridItem(.adaptive(minimum: 44), spacing: 6)]
+
+    /// The project's identity color: the chosen icon wears it, like chosen chips.
+    private var tint: Color { Theme.projectColor(colorIndex) }
 
     var body: some View {
         Section("More") {
@@ -29,7 +32,7 @@ struct ProjectAppearanceSection: View {
                                         Image(systemName: "checkmark").scaledFont(12, weight: .bold, relativeTo: .caption).foregroundStyle(Theme.onSelected)
                                     }
                                 }
-                                .frame(width: 40, height: 40)
+                                .frame(width: 44, height: 44)
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.borderless)
@@ -59,9 +62,12 @@ struct ProjectAppearanceSection: View {
                 if let symbol { Image(systemName: symbol) } else { Text("None").scaledFont(11, relativeTo: .caption2) }
             }
             .scaledFont(16)
-            .foregroundStyle(selected ? Theme.onSelected : Theme.textPrimary)
+            .foregroundStyle(selected ? tint : Theme.textPrimary)
             .frame(width: 40, height: 40)
-            .background(selected ? Theme.selected : Theme.background, in: .rect(cornerRadius: 10))
+            .background(selected ? AnyShapeStyle(tint.opacity(Theme.selectedFillOpacity)) : AnyShapeStyle(Theme.chipFill),
+                        in: .rect(cornerRadius: Theme.Radius.chip))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.chip).strokeBorder(selected ? tint : Theme.chipBorder, lineWidth: 1))
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(.rect)
         }
         .buttonStyle(.borderless)

@@ -39,25 +39,15 @@ struct HomeView: View {
                     footnote
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, typeSize.isAccessibilitySize ? 180 : 90)   // room for the toast, which is taller at large sizes
+                .padding(.bottom, 24)
             }
+            // The toast takes its own room above the bottom safe area, so the last tile can always
+            // scroll clear of it, whatever the text size.
+            .safeAreaInset(edge: .bottom, spacing: 0) { toastBar }
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $detailProject) { ProjectDetailView(project: $0, model: model) }
             .navigationDestination(isPresented: $showSettings) { SettingsView(model: model) }
-        }
-        .overlay(alignment: .bottom) {
-            if let toast = model.toast {
-                LogToast(
-                    projectName: toast.projectName,
-                    onUndo: { withAnimation { model.undo() } },
-                    onDetails: { editingEntry = toast.entry; model.dismissToast() })
-                    // Capped so the toast stays a strip and does not cover most of the screen.
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 16)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
         .animation(.easeOut(duration: 0.2), value: model.toast?.entry.id)
         .sheet(item: Binding(get: { model.pendingRequired }, set: { model.pendingRequired = $0 })) { project in
@@ -79,12 +69,33 @@ struct HomeView: View {
             // Siri, the widget or a new day may have changed what the tiles show.
             if phase == .active { model.reload() }
         }
+        // The widget opens the app for a project with required fields.
+        .onOpenURL { url in
+            guard LogLink.projectID(from: url) != nil else { return }
+            detailProject = nil   // back to the grid, where the required-fields sheet belongs
+            showSettings = false
+            model.openLogLink(url)
+        }
         // A new day (midnight, a time zone or clock change) while the app stays in the foreground.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             model.reload()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             model.reload()
+        }
+    }
+
+    @ViewBuilder private var toastBar: some View {
+        if let toast = model.toast {
+            LogToast(
+                projectName: toast.projectName,
+                onUndo: { withAnimation { model.undo() } },
+                onDetails: { editingEntry = toast.entry; model.dismissToast() })
+                // Capped so the toast stays a strip and does not cover most of the screen.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -98,7 +109,7 @@ struct HomeView: View {
     /// The gear grows with text but stays a sensible button.
     private var gearSize: CGFloat { min(scaledGearSize, 52) }
 
-    /// Date and title on the left, "Edit" and the gear on the right; at accessibility sizes the
+    /// Date and title on the left, "Reorder" and the gear on the right; at accessibility sizes the
     /// controls drop below the title instead of squeezing it.
     private var header: some View {
         let layout = typeSize.isAccessibilitySize
@@ -119,8 +130,10 @@ struct HomeView: View {
             if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             HStack(spacing: 12) {
                 if !model.projects.isEmpty {
-                    Button(isEditing ? "Done" : "Edit") { withAnimation { isEditing.toggle() } }
-                        .scaledFont(15, relativeTo: .subheadline)
+                    Button(isEditing ? "Done" : "Reorder") { withAnimation { isEditing.toggle() } }
+                        .scaledFont(15, weight: isEditing ? .semibold : .regular, relativeTo: .subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                        .minimumTapTarget()
                         .accessibilityIdentifier("edit-toggle")
                 }
                 Button { showSettings = true } label: {
@@ -136,7 +149,9 @@ struct HomeView: View {
             }
         }
         .padding(.top, 12)
-        .padding(.bottom, 16)
+        // At accessibility sizes the controls sit on their own line under the title; keep the
+        // (larger) gear well clear of the first tile.
+        .padding(.bottom, typeSize.isAccessibilitySize ? 24 : 16)
     }
 
     @ViewBuilder private var footnote: some View {
@@ -147,7 +162,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 20)
         } else if !didLongPress {
-            Text("Touch and hold a tile for details")
+            Text("Tap to log. Touch and hold for details.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)

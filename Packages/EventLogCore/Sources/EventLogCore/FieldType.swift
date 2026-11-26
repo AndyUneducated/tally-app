@@ -2,6 +2,9 @@ import Foundation
 
 public enum FieldType: String, Codable, CaseIterable, Sendable {
     case number, count, scale, rating, boolean, singleChoice, multiTag, duration, text
+
+    /// Filled by typing: a sheet that opens on such a field can put the keyboard up at once.
+    public var takesKeyboardInput: Bool { self == .number || self == .text }
 }
 
 public struct FieldOption: Codable, Hashable, Identifiable, Sendable {

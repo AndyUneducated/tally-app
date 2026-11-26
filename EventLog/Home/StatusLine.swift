@@ -2,12 +2,12 @@ import EventLogCore
 import SwiftUI
 
 extension StatusText {
-    /// The localized status for a relative day: "Today", "Not yet", "3" + "days ago".
+    /// The localized status for a relative day: "Today", "Never", "3" + "days ago".
     init(_ relative: RelativeDay) {
         self.init(
             relativeDay: relative,
             todayWord: String(localized: "Today"),
-            notYetWord: String(localized: "Not yet"),
+            notYetWord: String(localized: "Never"),
             daysAgoFormat: { $0 == 1 ? String(localized: "relative.dayAgo") : String(localized: "relative.daysAgo") })
     }
 }

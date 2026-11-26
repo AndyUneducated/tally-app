@@ -36,13 +36,20 @@ struct EntryHistoryRow: View {
         .contentShape(.rect)
     }
 
-    private var summary: some View {
-        // A no-break space before each "·" keeps it on the same line as the value before it.
-        Text(verbatim: EntrySummaryText.summary(for: entry, noWord: String(localized: "No"))
-            .replacingOccurrences(of: " · ", with: "\u{00A0}· "))
-            .font(.subheadline)
-            .foregroundStyle(Theme.textSecondary)
-            .lineLimit(4)
+    /// The filled values ("Severe · 7/10"), joined in Core so a "·" never starts or ends a line;
+    /// a muted "No details" when the entry has none.
+    @ViewBuilder private var summary: some View {
+        let text = EntrySummaryText.summary(for: entry, noWord: String(localized: "No"))
+        if text.isEmpty {
+            Text("No details")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textMuted)
+        } else {
+            Text(verbatim: text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(4)
+        }
     }
 
     /// "Nov 23" this year, "Nov 23, 2025" otherwise (in the user's language and order).

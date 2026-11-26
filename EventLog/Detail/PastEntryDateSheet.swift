@@ -18,7 +18,7 @@ struct PastEntryDateSheet: View {
                     .accessibilityIdentifier("past-date-picker")
             }
             .background(Theme.background)
-            .navigationTitle("Add a past entry")
+            .navigationTitle("Log a past entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

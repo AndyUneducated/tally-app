@@ -7,22 +7,24 @@ import SwiftUI
 struct FieldControl: View {
     let field: FieldDefinition
     @Binding var value: FieldInput?
+    var autofocus = false
 
-    init(field: FieldDefinition, value: Binding<FieldInput?>) {
+    init(field: FieldDefinition, value: Binding<FieldInput?>, autofocus: Bool = false) {
         self.field = field
         _value = value
+        self.autofocus = autofocus
     }
 
     var body: some View {
         switch field.type {
-        case .number: NumberControl(field: field, value: $value)
+        case .number: NumberControl(field: field, value: $value, autofocus: autofocus)
         case .count: CountControl(field: field, value: $value)
         case .scale, .singleChoice: OptionsControl(field: field, value: $value, allowsMany: false)
         case .multiTag: OptionsControl(field: field, value: $value, allowsMany: true)
         case .rating: RatingControl(field: field, value: $value)
         case .boolean: BooleanControl(field: field, value: $value)
         case .duration: DurationControl(field: field, value: $value)
-        case .text: TextControl(field: field, value: $value)
+        case .text: TextControl(field: field, value: $value, autofocus: autofocus)
         }
     }
 }
@@ -31,26 +33,26 @@ struct FieldControl: View {
 struct FieldSection: View {
     let field: FieldDefinition
     @Binding var value: FieldInput?
+    /// Put the keyboard up for this field when it appears (number and text only).
+    var autofocus = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: field.name)
+                    .scaledFont(12, weight: .semibold, relativeTo: .caption)
                 if field.isRequired {
+                    // Plain muted words, not a badge.
                     Text("Required")
-                        .scaledFont(10, weight: .semibold, relativeTo: .caption2)
-                        .padding(.horizontal, 6).padding(.vertical, 1)
-                        .overlay(Capsule().stroke(Theme.textMuted, lineWidth: 1))
+                        .scaledFont(12, relativeTo: .caption)
                 }
             }
-            .scaledFont(12, weight: .semibold, relativeTo: .caption)
             .foregroundStyle(Theme.textMuted)
             .padding(.leading, 4)
-            FieldControl(field: field, value: $value)
+            FieldControl(field: field, value: $value, autofocus: autofocus)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.tile, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.tileBorder, lineWidth: 1))
+                .cardBackground()
         }
     }
 }

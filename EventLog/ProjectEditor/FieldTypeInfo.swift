@@ -6,7 +6,7 @@ extension FieldType {
         switch self {
         case .number: "Number"
         case .count: "Count"
-        case .scale: "Scale"
+        case .scale: "Levels"
         case .rating: "Rating"
         case .boolean: "Yes / No"
         case .singleChoice: "Single choice"

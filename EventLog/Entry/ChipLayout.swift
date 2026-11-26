@@ -2,6 +2,8 @@ import EventLogCore
 import SwiftData
 import SwiftUI
 
+/// A choice in the field controls. Chosen: the project's identity color as a light tint, a 1 pt
+/// border and the text, all in that color. Not chosen: the chip fill and a visible 1 pt border.
 struct Chip: View {
     let label: String
     let isSelected: Bool
@@ -11,25 +13,33 @@ struct Chip: View {
     var fillsWidth = false
     let action: () -> Void
 
+    @Environment(\.projectTint) private var tint
+
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip)
         Button(action: action) {
             Text(verbatim: label)
                 .scaledFont(15, weight: isSelected ? .semibold : .regular, design: isMonospaced ? .monospaced : .default)
                 .italic(isDimmed)
-                .foregroundStyle(isSelected ? Theme.onSelected : isDimmed ? Theme.textMuted : Theme.textPrimary)
+                .foregroundStyle(isSelected ? tint : isDimmed ? Theme.textMuted : Theme.textPrimary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 4)
                 .frame(minWidth: 44, maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
-                .background(isSelected ? Theme.selected : Theme.background, in: .rect(cornerRadius: 12))
+                .background(isSelected ? AnyShapeStyle(tint.opacity(Theme.selectedFillOpacity)) : AnyShapeStyle(Theme.chipFill), in: shape)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(isSelected ? Color.clear : Theme.tileBorder,
-                                      style: StrokeStyle(lineWidth: 1, dash: isDashed || isDimmed ? [4, 3] : []))
+                    shape.strokeBorder(isSelected ? tint : Theme.chipBorder,
+                                       style: StrokeStyle(lineWidth: 1, dash: isDashed || isDimmed ? [4, 3] : []))
                 )
+                .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
+}
+
+extension EnvironmentValues {
+    /// The identity color of the project whose fields are being edited; chosen chips use it.
+    @Entry var projectTint: Color = Theme.textPrimary
 }
 
 /// Left-to-right, wrapping to the next row when the line is full.

@@ -25,13 +25,11 @@ struct SettingsView: View {
                         }
                 }
             } header: {
-                Text("Archived projects")
+                Text("Archived")
             } footer: {
                 if !archived.isEmpty { Text("Archived projects keep their entries. Swipe left to delete one permanently.") }
             }
             Section("About") {
-                LabeledContent("Name", value: Self.appName)
-                    .listRowBackground(Theme.tile)
                 LabeledContent("Version", value: Self.versionText)
                     .listRowBackground(Theme.tile)
             }
@@ -51,11 +49,6 @@ struct SettingsView: View {
 
     private func restore(_ project: Project) {
         if model.setArchived(project, false) { reload() }
-    }
-
-    /// The bundle's localized display name (from InfoPlist.xcstrings), not a hard-coded string.
-    private static var appName: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "?"
     }
 
     private static var versionText: String {
@@ -84,8 +77,8 @@ private struct ArchivedRow: View {
             if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             Button("Restore", action: onRestore)
                 .buttonStyle(.borderless)
+                .minimumTapTarget()
                 .accessibilityIdentifier("restore-\(project.name)")
         }
-        .frame(minHeight: 44)
     }
 }

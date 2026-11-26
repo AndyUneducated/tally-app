@@ -65,8 +65,8 @@ struct ProjectEditorView: View {
         .sheet(isPresented: $choosingType, onDismiss: askForFieldName) {
             FieldTypePicker { type in newFieldType = type; choosingType = false }
         }
-        .alert("New field", isPresented: $isNamingField) {
-            TextField("Field name", text: $newFieldName)
+        .alert("New detail", isPresented: $isNamingField) {
+            TextField("Detail name", text: $newFieldName)
             Button("Add") { if let type = newFieldType { draft.addField(name: newFieldName, type: type) } }
                 .disabled(newFieldName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
@@ -100,19 +100,20 @@ struct ProjectEditorView: View {
             }
             .onMove { draft.moveFields(fromOffsets: $0, toOffset: $1) }
             Button { choosingType = true } label: {
-                Label("Add field", systemImage: "plus")
+                Label("Add detail", systemImage: "plus")
             }
             .accessibilityIdentifier("add-field")
             .listRowBackground(Theme.tile)
         } header: {
             HStack {
-                Text("Fields (optional)")
+                Text("Details (optional)")
                 Spacer()
                 if draft.fields.count > 1 {
                     Button(editMode.isEditing ? "Done" : "Reorder") {
                         withAnimation { editMode = editMode.isEditing ? .inactive : .active }
                     }
                     .textCase(nil)
+                    .minimumTapTarget()
                     .accessibilityIdentifier("fields-reorder")
                 }
             }
@@ -137,26 +138,31 @@ struct ProjectEditorView: View {
 
 private struct FieldRow: View {
     let field: DraftField
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack {
+        // At accessibility text sizes the type sits under the name instead of squeezing it.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout())
+        layout {
             if field.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("Add a name").foregroundStyle(Theme.danger)
             } else {
                 Text(verbatim: field.name).foregroundStyle(field.isDisabled ? Theme.textMuted : Theme.textPrimary)
             }
-            Spacer()
+            if !typeSize.isAccessibilitySize { Spacer() }
             Text(detail)
                 .scaledFont(14, relativeTo: .subheadline)
                 .foregroundStyle(Theme.textMuted)
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         }
     }
 
     private var detail: String {
         var parts = [String(localized: field.type.title)]
         if field.type == .number, !field.unit.isEmpty { parts.append(field.unit) }
-        if field.isDisabled { parts.append(String(localized: "Disabled")) }
+        if field.isDisabled { parts.append(String(localized: "Hidden")) }
         return parts.joined(separator: " · ")
     }
 }

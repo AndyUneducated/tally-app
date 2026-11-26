@@ -2,16 +2,6 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
-    "A disabled field is hidden when you log. Its entries are kept.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停用后记录时不再显示该字段，已有记录会保留。"
-          }
-        }
-      }
-    },
     "A free-form note": {
       "localizations": {
         "zh-Hans": {
@@ -72,32 +62,12 @@
         }
       }
     },
-    "Add a past entry": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "补记一条"
-          }
-        }
-      }
-    },
     "Add details": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "补充"
-          }
-        }
-      }
-    },
-    "Add field": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加字段"
+            "value": "添加详情"
           }
         }
       }
@@ -128,16 +98,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "归档“%@”？"
-          }
-        }
-      }
-    },
-    "Archived projects": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已归档的项目"
           }
         }
       }
@@ -262,16 +222,6 @@
         }
       }
     },
-    "Delete field": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除字段"
-          }
-        }
-      }
-    },
     "Delete project": {
       "localizations": {
         "zh-Hans": {
@@ -302,16 +252,6 @@
         }
       }
     },
-    "Delete this field?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除这个字段？"
-          }
-        }
-      }
-    },
     "Delete “%@”?": {
       "localizations": {
         "zh-Hans": {
@@ -328,26 +268,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "详情"
-          }
-        }
-      }
-    },
-    "Disable this field": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停用此字段"
-          }
-        }
-      }
-    },
-    "Disabled": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已停用"
           }
         }
       }
@@ -392,52 +312,12 @@
         }
       }
     },
-    "Edit": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑"
-          }
-        }
-      }
-    },
     "Edit project": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "编辑项目"
-          }
-        }
-      }
-    },
-    "Field name": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字段名称"
-          }
-        }
-      }
-    },
-    "Fields (optional)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字段（可选）"
-          }
-        }
-      }
-    },
-    "This field has entries, so its type can't be changed.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已有记录，不能更改类型"
           }
         }
       }
@@ -522,16 +402,6 @@
         }
       }
     },
-    "Levels can't be reordered once there are entries. A removed level is hidden when you log but still shows in history.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已有记录后不能调整档位顺序。删除的档位不再出现在选项里，但历史记录中仍会显示。"
-          }
-        }
-      }
-    },
     "Log entry": {
       "localizations": {
         "zh-Hans": {
@@ -612,26 +482,6 @@
         }
       }
     },
-    "New": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新建"
-          }
-        }
-      }
-    },
-    "New field": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新建字段"
-          }
-        }
-      }
-    },
     "New project": {
       "localizations": {
         "zh-Hans": {
@@ -688,16 +538,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无"
-          }
-        }
-      }
-    },
-    "Not yet": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未记录"
           }
         }
       }
@@ -852,32 +692,12 @@
         }
       }
     },
-    "Scale": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "档位"
-          }
-        }
-      }
-    },
     "Settings": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "设置"
-          }
-        }
-      }
-    },
-    "Since last": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "距上次"
           }
         }
       }
@@ -992,16 +812,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天"
-          }
-        }
-      }
-    },
-    "Touch and hold a tile for details": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "长按方块查看详情"
           }
         }
       }
@@ -1682,6 +1492,216 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brown"
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未记录"
+          }
+        }
+      }
+    },
+    "Last logged": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次记录"
+          }
+        }
+      }
+    },
+    "Details (optional)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字段（可选）"
+          }
+        }
+      }
+    },
+    "Add detail": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加字段"
+          }
+        }
+      }
+    },
+    "Hide this detail": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏此字段"
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已隐藏"
+          }
+        }
+      }
+    },
+    "A hidden detail isn't shown when you log. Its entries are kept.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏后记录时不再显示该字段，已有记录会保留。"
+          }
+        }
+      }
+    },
+    "Delete detail": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除字段"
+          }
+        }
+      }
+    },
+    "Delete this detail?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这个字段？"
+          }
+        }
+      }
+    },
+    "New detail": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建字段"
+          }
+        }
+      }
+    },
+    "Detail name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字段名称"
+          }
+        }
+      }
+    },
+    "Log a past entry": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补记一条"
+          }
+        }
+      }
+    },
+    "Tap to log. Touch and hold for details.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点记录，长按查看详情。"
+          }
+        }
+      }
+    },
+    "Entries exist, so the type is locked.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有记录，类型已锁定。"
+          }
+        }
+      }
+    },
+    "Removed levels stay visible in history.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除的档位仍会显示在历史中。"
+          }
+        }
+      }
+    },
+    "Archived": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已归档"
+          }
+        }
+      }
+    },
+    "Optional · Saved automatically": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "均为选填 · 自动保存"
+          }
+        }
+      }
+    },
+    "Log %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录%@"
+          }
+        }
+      }
+    },
+    "Log": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录"
+          }
+        }
+      }
+    },
+    "No details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无详情"
+          }
+        }
+      }
+    },
+    "Changes are saved when you tap Done.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点“完成”后保存修改。"
           }
         }
       }

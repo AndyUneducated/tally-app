@@ -106,6 +106,7 @@ struct ProjectDetailView: View {
         }
         .alert("Archive “\(project.name)”?", isPresented: $confirmingArchive) {
             Button("Archive") { archive() }
+                .keyboardShortcut(.defaultAction)   // the preferred (bold) action
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It will leave the home screen. You can restore it in Settings.")
@@ -119,7 +120,7 @@ struct ProjectDetailView: View {
         Menu {
             Button { sheet = .editor } label: { Label("Edit project", systemImage: "pencil") }
                 .accessibilityIdentifier("detail-edit")
-            Button { sheet = .pickDate } label: { Label("Add a past entry", systemImage: "calendar.badge.plus") }
+            Button { sheet = .pickDate } label: { Label("Log a past entry", systemImage: "calendar.badge.plus") }
                 .accessibilityIdentifier("detail-add-past")
             Divider()
             Button { confirmingArchive = true } label: { Label("Archive", systemImage: "archivebox") }
@@ -184,24 +185,23 @@ final class ProjectDetailPage {
     }
 }
 
-/// The one number at the top: how long since the last entry.
+/// The one number at the top: when the project was last logged.
 private struct SinceLastCard: View {
     let summary: ProjectSummary
 
     var body: some View {
         let relative = RelativeDay(summary: summary)
         VStack(alignment: .leading, spacing: 2) {
-            Text("Since last")
+            Text("Last logged")
                 .font(.caption)
                 .foregroundStyle(Theme.textMuted)
             StatusLine(relative: relative, bigSize: 30, smallSize: 13)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.tile, in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.tileBorder, lineWidth: 1))
+        .cardBackground()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Since last"))
+        .accessibilityLabel(Text("Last logged"))
         .accessibilityValue(StatusText(relative).plainText)
         .accessibilityIdentifier("detail-since-last")
     }

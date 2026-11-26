@@ -4,7 +4,7 @@ import SwiftUI
 /// One field of the project editor. Edits the draft only; the project editor's "Done" writes it.
 struct FieldEditorView: View {
     @Binding var field: DraftField
-    /// Called after this page has closed, when the user confirms "Delete field".
+    /// Called after this page has closed, when the user confirms "Delete detail".
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -14,10 +14,12 @@ struct FieldEditorView: View {
 
     var body: some View {
         List {
-            Section {
+            Section("Name") {
                 TextField("Name", text: $field.name)
                     .accessibilityIdentifier("field-name")
                     .listRowBackground(Theme.tile)
+            }
+            Section {
                 Toggle("Required", isOn: $field.isRequired)
                     .accessibilityIdentifier("field-required")
                     .listRowBackground(Theme.tile)
@@ -25,20 +27,26 @@ struct FieldEditorView: View {
             typeSection
             configuration
             Section {
-                Toggle("Disable this field", isOn: $field.isDisabled)
+                Toggle("Hide this detail", isOn: $field.isDisabled)
                     .accessibilityIdentifier("field-disabled")
                     .listRowBackground(Theme.tile)
             } footer: {
-                Text("A disabled field is hidden when you log. Its entries are kept.")
+                Text("A hidden detail isn't shown when you log. Its entries are kept.")
             }
             if field.canDelete {
                 Section {
-                    Button("Delete field", role: .destructive) { confirmingDelete = true }
+                    Button("Delete detail", role: .destructive) { confirmingDelete = true }
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("field-delete")
                         .listRowBackground(Theme.tile)
                 }
+            }
+            Section {
+            } footer: {
+                // Edits here belong to the project's draft; the editor's Done writes them.
+                Text("Changes are saved when you tap Done.")
+                    .accessibilityIdentifier("field-editor-footer")
             }
         }
         .environment(\.editMode, $editMode)
@@ -47,7 +55,7 @@ struct FieldEditorView: View {
         .background(Theme.background)
         .navigationTitle(Text(verbatim: field.name))
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Delete this field?", isPresented: $confirmingDelete) {
+        .alert("Delete this detail?", isPresented: $confirmingDelete) {
             Button("Delete", role: .destructive) { deleteRequested = true; dismiss() }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -80,7 +88,7 @@ struct FieldEditorView: View {
                 .listRowBackground(Theme.tile)
             }
         } footer: {
-            if !field.canChangeType { Text("This field has entries, so its type can't be changed.") }
+            if !field.canChangeType { Text("Entries exist, so the type is locked.") }
         }
     }
 

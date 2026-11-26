@@ -35,9 +35,9 @@ struct ProjectTile: View {
         .padding(12)
         .frame(minHeight: minHeight)
         .frame(maxWidth: .infinity)
-        .background(Theme.tile, in: .rect(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.tileBorder, lineWidth: 1))
-        .contentShape(.rect(cornerRadius: 18))
+        .background(Theme.tile, in: .rect(cornerRadius: Theme.Radius.tile))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.tile).stroke(Theme.tileBorder, lineWidth: 1))
+        .contentShape(.rect(cornerRadius: Theme.Radius.tile))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(project.name)
         .accessibilityValue(StatusText(relative).plainText)
@@ -45,7 +45,7 @@ struct ProjectTile: View {
     }
 }
 
-/// The dashed "New" tile.
+/// The dashed "New project" tile.
 struct NewProjectTile: View {
     @ScaledMetric(relativeTo: .body) private var scaledMinHeight: CGFloat = 112
     private var minHeight: CGFloat { min(scaledMinHeight, 150) }
@@ -53,17 +53,21 @@ struct NewProjectTile: View {
     var body: some View {
         VStack(spacing: 2) {
             Image(systemName: "plus").scaledFont(22, weight: .light, relativeTo: .title2)
-            Text("New").scaledFont(12, relativeTo: .caption)
+            Text("New project")
+                .scaledFont(12, relativeTo: .caption)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
         }
+        .padding(.horizontal, 8)
         .foregroundStyle(Theme.textMuted)
         .frame(minHeight: minHeight)
         .frame(maxWidth: .infinity)
         .overlay(
-            RoundedRectangle(cornerRadius: 18)
+            RoundedRectangle(cornerRadius: Theme.Radius.tile)
                 .strokeBorder(Theme.tileDash, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-        .contentShape(.rect(cornerRadius: 18))
+        .contentShape(.rect(cornerRadius: Theme.Radius.tile))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("New"))
+        .accessibilityLabel(Text("New project"))
         .accessibilityAddTraits(.isButton)
     }
 }

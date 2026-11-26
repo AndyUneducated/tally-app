@@ -84,7 +84,7 @@ final class CoreFlowUITests: XCTestCase {
         app.buttons["Delete"].tap()
         app.alerts.buttons["Delete"].tap()
         XCTAssertTrue(app.staticTexts["No entries yet"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.otherElements["detail-since-last"].value as? String, "Not yet")
+        XCTAssertEqual(app.otherElements["detail-since-last"].value as? String, "Never")
     }
 
     func testArchiveFromDetailThenRestoreInSettings() {

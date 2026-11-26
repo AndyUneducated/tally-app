@@ -166,6 +166,19 @@ final class HomeModel {
         widgetsDidChange()
     }
 
+    /// The widget's link for a project it could not log with one tap (`since://log?project=…`):
+    /// logs it like a tile tap, which asks for the required fields first. False for any other URL
+    /// or a project that is gone or archived.
+    @discardableResult
+    func openLogLink(_ url: URL) -> Bool {
+        guard let id = LogLink.projectID(from: url) else { return false }
+        reload()
+        guard let project = projects.first(where: { $0.id == id }) else { return false }
+        dismissToast()
+        tap(project)
+        return true
+    }
+
     func hasRequiredFields(_ project: Project) -> Bool {
         !entryService.requiredFields(of: project).isEmpty
     }

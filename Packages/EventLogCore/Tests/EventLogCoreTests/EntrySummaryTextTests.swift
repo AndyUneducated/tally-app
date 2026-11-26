@@ -50,7 +50,7 @@ private let en = Locale(identifier: "en_US")
         triggers.id: .options([fx.optionID("Late night", in: triggers)]),
         notes.id: .text("slept late"),
     ])
-    #expect(all == "Medium · Medicine · Late night")
+    #expect(all == "Medium\u{00A0}·\u{00A0}Medicine\u{00A0}·\u{00A0}Late night")
 
     #expect(try fx.summary([medicine.id: .bool(false)]) == "Medicine: No")
     #expect(try fx.summary([:]) == "")
@@ -69,7 +69,7 @@ private let en = Locale(identifier: "en_US")
     try fx.projects.removeOption(fx.optionID("Mild", in: severity), from: severity)
     try fx.projects.removeOption(medium, from: severity)
     try fx.projects.removeOption(stress, from: triggers)
-    #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en) == "Medium · Stress")
+    #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en) == "Medium\u{00A0}·\u{00A0}Stress")
 }
 
 @Test @MainActor func summaryFormatsNumberUnitAndDuration() throws {
@@ -83,11 +83,43 @@ private let en = Locale(identifier: "en_US")
     let temperature = try fx.field("Temperature", .number)
     temperature.decimals = 1
 
-    #expect(try fx.summary([price.id: .number(68)]) == "68 元")
+    #expect(try fx.summary([price.id: .number(68)]) == "68\u{00A0}元")
     #expect(try fx.summary([lasted.id: .number(90)]) == "1h 30m")
     #expect(try fx.summary([lasted.id: .number(120)]) == "2h")
     #expect(try fx.summary([lasted.id: .number(45)]) == "45m")
     #expect(try fx.summary([pills.id: .number(3)]) == "3")
     #expect(try fx.summary([pain.id: .number(7)]) == "7/10")
     #expect(try fx.summary([temperature.id: .number(38.55)]) == "38.6")
+}
+
+/// U11: a separator is glued to the values on both sides (no-break spaces), so a wrapped summary
+/// never ends or starts a line with "·"; lines break only at spaces inside a value.
+@Test @MainActor func separatorsAreGluedToBothNeighbours() throws {
+    let fx = try Fixture()
+    let severity = try fx.field("Severity", .scale, options: ["Severe"])
+    let medicine = try fx.field("Took medicine", .boolean)
+    let pain = try fx.field("Pain", .rating)
+    let entry = try fx.entries.log(fx.project, on: nil, values: [
+        severity.id: .options([fx.optionID("Severe", in: severity)]),
+        medicine.id: .bool(true),
+        pain.id: .number(7),
+    ])
+    let parts = EntrySummaryText.parts(for: entry, noWord: "No", locale: en)
+    #expect(parts == ["Severe", "Took medicine", "7/5"])
+    let text = EntrySummaryText.summary(for: entry, noWord: "No", locale: en)
+    #expect(text == parts.joined(separator: EntrySummaryText.separator))
+    // Every breakable space sits inside a value, never next to a separator.
+    for range in text.ranges(of: " ") {
+        #expect(text[..<range.lowerBound].last != "·")
+        #expect(text[range.upperBound...].first != "·")
+    }
+    #expect(!text.hasPrefix("·") && !text.hasSuffix("·"))
+}
+
+@Test @MainActor func entryWithNoValuesHasNoParts() throws {
+    let fx = try Fixture()
+    try fx.field("Notes", .text)
+    let entry = try fx.entries.log(fx.project, on: nil, values: [:])
+    #expect(EntrySummaryText.parts(for: entry, noWord: "No", locale: en).isEmpty)
+    #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en).isEmpty)
 }

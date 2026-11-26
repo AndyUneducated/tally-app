@@ -170,7 +170,7 @@ final class EntrySheetUITests: XCTestCase {
         app.buttons["entry-delete"].tap()
         app.alerts.buttons["Delete"].tap()
         XCTAssertTrue(app.buttons["tile-\(n.headache)"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["tile-\(n.headache)"].value as? String, "Not yet")
+        XCTAssertEqual(app.buttons["tile-\(n.headache)"].value as? String, "Never")
     }
 
     /// Typing a number and then emptying (or breaking) the box must not leave "Done" enabled.
@@ -199,7 +199,7 @@ final class EntrySheetUITests: XCTestCase {
         let app = launch()
         let tile = app.buttons["tile-Dizzy"]
         XCTAssertTrue(tile.waitForExistence(timeout: 10))
-        XCTAssertEqual(tile.value as? String, "Not yet")
+        XCTAssertEqual(tile.value as? String, "Never")
 
         tile.tapWhenHittable()
         XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
@@ -207,7 +207,7 @@ final class EntrySheetUITests: XCTestCase {
         XCTAssertFalse(app.buttons["toast-undo"].exists)
         app.buttons["required-cancel"].tap()
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
-        XCTAssertEqual(tile.value as? String, "Not yet")
+        XCTAssertEqual(tile.value as? String, "Never")
         XCTAssertFalse(app.buttons["toast-undo"].exists)
 
         tile.tap()

@@ -19,8 +19,10 @@ struct LogToast: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 20) {
                 Button("Undo", action: onUndo)
+                    .fontWeight(.semibold)
                     .accessibilityIdentifier("toast-undo")
                 Button("Add details", action: onDetails)
+                    .fontWeight(.regular)
                     .accessibilityIdentifier("toast-details")
             }
         }
@@ -28,8 +30,8 @@ struct LogToast: View {
         .foregroundStyle(Theme.toastForeground)
         .buttonStyle(ToastButtonStyle())
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(Theme.toastBackground, in: .rect(cornerRadius: 14))
+        .padding(.vertical, typeSize.isAccessibilitySize ? 10 : 4)   // the buttons' 44 pt hit areas give the height
+        .background(Theme.toastBackground, in: .rect(cornerRadius: Theme.Radius.toast))
         .accessibilityElement(children: .contain)
     }
 }
@@ -37,8 +39,8 @@ struct LogToast: View {
 private struct ToastButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .fontWeight(.semibold)
-            .foregroundStyle(Theme.toastAccent)
+            .foregroundStyle(Theme.toastAccent)   // ≥ 4.5:1 on the toast in both appearances
+            .minimumTapTarget()
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }

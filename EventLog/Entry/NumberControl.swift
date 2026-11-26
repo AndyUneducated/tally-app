@@ -7,17 +7,19 @@ struct NumberControl: View {
     @Binding var value: FieldInput?
     @State private var state: NumberFieldText
     @FocusState private var focused: Bool
+    private let autofocus: Bool
 
-    init(field: FieldDefinition, value: Binding<FieldInput?>) {
+    init(field: FieldDefinition, value: Binding<FieldInput?>, autofocus: Bool = false) {
         self.field = field
         _value = value
+        self.autofocus = autofocus
         _state = State(initialValue: NumberFieldText(stored: Self.number(value.wrappedValue), decimals: field.decimals))
     }
 
     var body: some View {
         HStack {
             TextField("", text: Binding(get: { state.text }, set: { apply(state.userEdited($0)) }),
-                      prompt: Text("e.g. \(example)"))
+                      prompt: Text("e.g. \(example)").foregroundStyle(Theme.textPlaceholder))
                 .keyboardType(.decimalPad)
                 .scaledFont(17, design: state.text.isEmpty ? .default : .monospaced)   // the sample text is not a number
                 .focused($focused)
@@ -42,6 +44,7 @@ struct NumberControl: View {
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !focused { state.reset(to: Self.number(new)) } }
         .onDisappear { commit() }
+        .task { if autofocus { focused = true } }
     }
 
     /// "37.5 °C": a sample with the field's decimal places, then its unit. Display only.
