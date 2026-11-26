@@ -188,13 +188,12 @@ private func calendar(_ zone: String) -> Calendar {
         let original = NSTimeZone.default
         defer { NSTimeZone.default = original }
         let fx = try Fixture()
-        let now = ISO8601DateFormatter().date(from: "2026-11-26T15:30:00Z")!   // Shanghai 23:30
+        let now = ISO8601DateFormatter().date(from: "2026-11-26T17:00:00Z")!   // Shanghai 11-27 01:00, New York 11-26 12:00
         let id = try fx.service.logNow(fx.project, now: now, calendar: calendar("Asia/Shanghai")).id
-        try fx.context.save()
 
         NSTimeZone.default = TimeZone(identifier: "America/New_York")!
         let fresh = ModelContext(fx.container)
         let entry = try #require(try fresh.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.id == id })).first)
-        #expect(entry.day == LocalDay(year: 2026, month: 11, day: 26))
+        #expect(entry.day == LocalDay(year: 2026, month: 11, day: 27))
     }
 }
