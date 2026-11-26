@@ -5,45 +5,55 @@ import EventLogCore
 
 @main
 struct EventLogApp: App {
-    private let container: ModelContainer
+    /// The store opens once, here; a failure shows an error screen instead of crashing.
+    private enum Launch {
+        case ready(container: ModelContainer, model: HomeModel)
+        case failed
+    }
+
+    private let launch: Launch
 
     init() {
-        let container = try! SharedStore.container()
-        // Temporary for the capability spike (Task 5); removed in Task 6.
-        MainActor.assumeIsolated {
-            let service = ProjectService(context: container.mainContext)
-            let existing = Set(((try? service.activeProjects()) ?? []).map(\.name))
-            for name in ["Test", "头疼"] where !existing.contains(name) {
-                _ = try? service.createProject(name: name)
+        do {
+            if ProcessInfo.processInfo.arguments.contains("-inMemoryStore") {
+                // UI tests: a fresh store per launch, never the real one.
+                SharedStore.install(try Store.container(inMemory: true))
             }
+            let container = try SharedStore.container()
+            // Siri only resolves `\(\.$project)` phrases for projects registered here; `HomeModel`
+            // registers again whenever the project list changes.
+            EventLogShortcuts.updateAppShortcutParameters()
+            launch = .ready(container: container, model: HomeModel(context: container.mainContext))
+        } catch {
+            launch = .failed
         }
-        // Siri only resolves `\(\.$project)` phrases for entities registered here. Later tasks must
-        // call this again whenever the project list changes (create, rename, archive, delete).
-        EventLogShortcuts.updateAppShortcutParameters()
-        self.container = container
     }
 
     var body: some Scene {
         WindowGroup {
-            SpikeView()
+            switch launch {
+            case .ready(_, let model): HomeView(model: model)
+            case .failed: StoreErrorView()
+            }
         }
-        .modelContainer(container)
     }
 }
 
-/// Temporary spike screen: each project with its entry count.
-struct SpikeView: View {
-    @Query(sort: \Project.sortIndex) private var projects: [Project]
-
+struct StoreErrorView: View {
     var body: some View {
-        VStack(spacing: 12) {
-            Text("EventLog")
-                .font(.title)
-            ForEach(projects.filter { !$0.isArchived }) { project in
-                Text("\(project.name): \(project.entries?.count ?? 0)")
-                    .font(.title2.monospacedDigit())
-                    .accessibilityIdentifier("entryCount-\(project.name)")
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            VStack(spacing: 8) {
+                Text("Can't open your data")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("Quit EventLog and open it again. If this keeps happening, restart your device.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
             }
+            .padding(32)
         }
+        .accessibilityIdentifier("store-error")
     }
 }

@@ -1,10 +1,47 @@
 import XCTest
 
+@MainActor
 final class LaunchTests: XCTestCase {
-    @MainActor
-    func testAppLaunches() {
+    private func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
+        // Fresh in-memory store and English, so the expected texts are stable.
+        app.launchArguments += ["-inMemoryStore", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["EventLog"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func createProject(_ name: String, in app: XCUIApplication) {
+        app.buttons["tile-new"].tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(name)
+        app.alerts.buttons["Create"].tap()
+    }
+
+
+    func testEmptyHomeShowsOnlyNewTileAndHint() {
+        let app = launchApp()
+        XCTAssertTrue(app.buttons["tile-new"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Tap + to create your first project"].exists)
+    }
+
+
+    func testTapLogsAndUndoRemovesTheEntry() {
+        let app = launchApp()
+        createProject("Cola", in: app)
+        let tile = app.buttons["tile-Cola"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertEqual(tile.value as? String, "Not yet")
+
+        tile.tap()
+        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertEqual(tile.value as? String, "Today")
+
+        tile.tap()
+        XCTAssertEqual(tile.value as? String, "Today ×2")
+
+        app.buttons["toast-undo"].tap()
+        XCTAssertEqual(tile.value as? String, "Today")
+        XCTAssertFalse(app.buttons["toast-undo"].exists)
     }
 }

@@ -1,0 +1,118 @@
+import EventLogCore
+import Foundation
+import Observation
+import SwiftData
+import UIKit
+
+struct LoggedToast {
+    let entry: Entry
+    let projectName: String
+}
+
+@MainActor @Observable
+final class HomeModel {
+    private(set) var projects: [Project] = []
+    private(set) var today = LocalDay.today()
+    var toast: LoggedToast?
+    /// Non-nil while the required-fields sheet should be showing for this project.
+    var pendingRequired: Project?
+    /// True after a failed store operation; the UI shows an alert and clears it.
+    var saveFailed = false
+
+    @ObservationIgnored private let projectService: ProjectService
+    @ObservationIgnored private let entryService: EntryService
+    @ObservationIgnored private let toastDuration: Duration
+    @ObservationIgnored private let projectListDidChange: () -> Void
+    @ObservationIgnored private var dismissTask: Task<Void, Never>?
+
+    /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
+    ///   default re-registers project names with Siri.
+    init(
+        context: ModelContext,
+        toastDuration: Duration = .seconds(5),
+        projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() }
+    ) {
+        projectService = ProjectService(context: context)
+        entryService = EntryService(context: context)
+        self.toastDuration = toastDuration
+        self.projectListDidChange = projectListDidChange
+        reload()
+    }
+
+    func reload() {
+        today = LocalDay.today()
+        do { projects = try projectService.activeProjects() } catch { saveFailed = true }
+    }
+
+    /// The one place that must run after the project list changes (create, rename, archive,
+    /// delete): refreshes the grid and the names Siri knows. Editors call this too.
+    func projectListChanged() {
+        reload()
+        projectListDidChange()
+    }
+
+    func summary(for project: Project) -> ProjectSummary {
+        ProjectSummary(project: project, today: today)
+    }
+
+    func tap(_ project: Project) {
+        guard entryService.requiredFields(of: project).isEmpty else {
+            pendingRequired = project
+            return
+        }
+        do {
+            let entry = try entryService.logNow(project)
+            show(LoggedToast(entry: entry, projectName: project.name))
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            reload()
+        } catch {
+            saveFailed = true
+        }
+    }
+
+    func undo() {
+        guard let toast else { return }
+        do { try entryService.delete(toast.entry) } catch { saveFailed = true }
+        dismissToast()
+        reload()
+    }
+
+    func dismissToast() {
+        dismissTask?.cancel()
+        dismissTask = nil
+        toast = nil
+    }
+
+    @discardableResult
+    func createProject(name: String) -> Project? {
+        let project = try? projectService.createProject(name: name)
+        if project == nil { saveFailed = true }
+        projectListChanged()
+        return project
+    }
+
+    /// Drag-to-reorder: puts `moved` where `target` is.
+    func move(_ moved: Project, onto target: Project) {
+        guard moved.id != target.id,
+              let from = projects.firstIndex(where: { $0.id == moved.id }),
+              let to = projects.firstIndex(where: { $0.id == target.id }) else { return }
+        var reordered = projects
+        reordered.insert(reordered.remove(at: from), at: to)
+        do { try projectService.reorder(reordered) } catch { saveFailed = true }
+        reload()
+    }
+
+    // MARK: - Private
+
+    /// A new toast replaces the old one and restarts the timer.
+    private func show(_ new: LoggedToast) {
+        dismissTask?.cancel()
+        toast = new
+        let duration = toastDuration
+        dismissTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+}
