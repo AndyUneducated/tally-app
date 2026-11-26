@@ -30,6 +30,8 @@ struct SettingsView: View {
                 if !archived.isEmpty { Text("Archived projects keep their entries. Swipe to delete one for good.") }
             }
             Section("About") {
+                LabeledContent("Name", value: Self.appName)
+                    .listRowBackground(Theme.tile)
                 LabeledContent("Version", value: Self.versionText)
                     .listRowBackground(Theme.tile)
             }
@@ -49,6 +51,11 @@ struct SettingsView: View {
 
     private func restore(_ project: Project) {
         if model.setArchived(project, false) { reload() }
+    }
+
+    /// The bundle's localized display name (from InfoPlist.xcstrings), not a hard-coded string.
+    private static var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "?"
     }
 
     private static var versionText: String {

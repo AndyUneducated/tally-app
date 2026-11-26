@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Since" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "多久了" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

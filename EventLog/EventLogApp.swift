@@ -32,7 +32,7 @@ struct EventLogApp: App {
             EventLogShortcuts.updateAppShortcutParameters()
             launch = .ready(container: container, model: HomeModel(context: container.mainContext))
         } catch {
-            Logger(subsystem: "dev.eventlog.app", category: "store").error("Launch failed: \(error)")
+            Logger(subsystem: "dev.sinceapp.app", category: "store").error("Launch failed: \(error)")
             launch = .failed
         }
     }
@@ -55,7 +55,7 @@ struct StoreErrorView: View {
                 Text("Can't open your data")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
-                Text("Quit EventLog and open it again. If this keeps happening, restart your device.")
+                Text("Quit the app and open it again. If this keeps happening, restart your device.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)

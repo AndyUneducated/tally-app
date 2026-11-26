@@ -812,12 +812,12 @@
         }
       }
     },
-    "Quit EventLog and open it again. If this keeps happening, restart your device.": {
+    "Quit the app and open it again. If this keeps happening, restart your device.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请退出 EventLog 后重新打开。如果仍然出现，请重启设备。"
+            "value": "请退出 App 后重新打开。如果仍然出现，请重启设备。"
           }
         }
       }

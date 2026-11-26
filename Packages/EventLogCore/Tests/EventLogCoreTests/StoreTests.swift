@@ -8,6 +8,10 @@ import SwiftData
     #expect(container.configurations.first?.isStoredInMemoryOnly == true)
 }
 
+@Test func appGroupIDMatchesTheBrandedPrefix() {
+    #expect(Store.appGroupID == "group.dev.sinceapp.app")
+}
+
 @Test func storeLivesInGroupContainerWhenAvailable() throws {
     let group = FileManager.default.temporaryDirectory.appending(path: "group-\(UUID().uuidString)")
     #expect(try Store.storeURL(groupContainer: group) == group.appending(path: "EventLog.store"))
