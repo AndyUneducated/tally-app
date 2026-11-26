@@ -39,7 +39,7 @@ struct EntrySheet: View {
                         FieldSection(field: field, value: binding(for: field))
                     }
                     dateBox
-                    Button("Delete this entry", role: .destructive) { confirmingDelete = true }
+                    Button("Delete entry", role: .destructive) { confirmingDelete = true }
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Theme.tile, in: .rect(cornerRadius: 14))
@@ -69,7 +69,11 @@ struct EntrySheet: View {
         } message: {
             Text("This can't be undone.")
         }
-        .alert("Couldn't save", isPresented: $saveFailed) { Button("OK", role: .cancel) {} }
+        .alert("Couldn't save", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
+        }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }

@@ -54,5 +54,18 @@ enum DemoSeed {
             try context.save()
         }
     }
+
+    /// `-seedDemoHistory`: two projects logged days ago, so tiles show "3 days ago" and "1 day ago".
+    /// Separate from `run` because tests rely on the `run` projects starting out never logged.
+    static func runHistory(in context: ModelContext) throws {
+        let projects = ProjectService(context: context)
+        let entries = EntryService(context: context)
+        let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+        let today = LocalDay.today()
+        for (name, daysAgo) in [(chinese ? "跑步" : "Run", 3), (chinese ? "喝水" : "Water", 1)] {
+            let project = try projects.createProject(name: name)
+            _ = try entries.logPast(project, on: today.adding(days: -daysAgo))
+        }
+    }
 }
 #endif

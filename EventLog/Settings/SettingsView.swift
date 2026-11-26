@@ -27,7 +27,7 @@ struct SettingsView: View {
             } header: {
                 Text("Archived projects")
             } footer: {
-                if !archived.isEmpty { Text("Archived projects keep their entries. Swipe to delete one for good.") }
+                if !archived.isEmpty { Text("Archived projects keep their entries. Swipe left to delete one permanently.") }
             }
             Section("About") {
                 LabeledContent("Name", value: Self.appName)

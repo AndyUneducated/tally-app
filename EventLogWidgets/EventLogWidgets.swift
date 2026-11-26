@@ -69,7 +69,7 @@ struct ProjectWidgetView: View {
                 }
             }
         } else {
-            Text("No project yet")
+            Text("No projects yet")
                 .font(.caption)
         }
     }
@@ -97,7 +97,7 @@ struct ProjectWidgetView: View {
                 .buttonStyle(.borderedProminent)
             }
         } else {
-            Text("No project yet")
+            Text("No projects yet")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -110,8 +110,8 @@ struct EventLogWidget: Widget {
             ProjectWidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Quick Log")
-        .description("Log your first project with one tap.")
+        .configurationDisplayName("Quick log")
+        .description("Log a project with one tap.")
         .supportedFamilies([.systemSmall, .accessoryRectangular])
     }
 }

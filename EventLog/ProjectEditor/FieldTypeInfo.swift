@@ -23,8 +23,8 @@ extension FieldType {
         case .scale: "Ordered levels you name yourself, like mild, medium, severe"
         case .rating: "A rating out of 5 or 10"
         case .boolean: "Yes or no"
-        case .singleChoice: "Pick one from your own list"
-        case .multiTag: "Pick any number from your own list"
+        case .singleChoice: "Pick one from a list you define"
+        case .multiTag: "Pick any from a list you define"
         case .duration: "Hours and minutes"
         case .text: "A free-form note"
         }

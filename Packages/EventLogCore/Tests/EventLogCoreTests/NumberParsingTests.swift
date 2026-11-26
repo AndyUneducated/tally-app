@@ -37,3 +37,16 @@ import Testing
         #expect(NumberParsing.parse(text, locale: locale) == -12.25)
     }
 }
+
+@Test func exampleHasTheRequestedDecimals() {
+    let en = Locale(identifier: "en_US")
+    #expect(NumberParsing.example(decimals: 0, locale: en) == "37")
+    #expect(NumberParsing.example(decimals: 1, locale: en) == "37.5")
+    #expect(NumberParsing.example(decimals: 2, locale: en) == "37.25")
+    #expect(NumberParsing.example(decimals: 3, locale: en) == "37.125")
+    #expect(NumberParsing.example(decimals: 9, locale: en) == "37.125")
+}
+
+@Test func exampleUsesTheLocalesDecimalSeparator() {
+    #expect(NumberParsing.example(decimals: 1, locale: Locale(identifier: "de_DE")) == "37,5")
+}

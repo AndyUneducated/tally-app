@@ -2,7 +2,7 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
-    "Quick Log": {
+    "Quick log": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -12,7 +12,7 @@
         }
       }
     },
-    "Log your first project with one tap.": {
+    "Log a project with one tap.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -24,10 +24,34 @@
     },
     "%lld days since last": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day since last"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days since last"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "距上次 %lld 天"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "距上次 %lld 天"
+                }
+              }
+            }
           }
         }
       }
@@ -42,7 +66,7 @@
         }
       }
     },
-    "No project yet": {
+    "No projects yet": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {

@@ -61,7 +61,11 @@ struct RequiredFieldsSheet: View {
                 }
             }
         }
-        .alert("Couldn't save", isPresented: $saveFailed) { Button("OK", role: .cancel) {} }
+        .alert("Couldn't save", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
+        }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

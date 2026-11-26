@@ -10,7 +10,7 @@ struct EventLogShortcuts: AppShortcutsProvider {
                 "Log an entry in \(.applicationName)",
                 "Log \(\.$project) in \(.applicationName)",
             ],
-            shortTitle: "Log Entry",
+            shortTitle: "Log entry",
             systemImageName: "plus.circle")
     }
 }

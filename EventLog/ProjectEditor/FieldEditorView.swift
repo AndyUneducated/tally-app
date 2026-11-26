@@ -80,7 +80,7 @@ struct FieldEditorView: View {
                 .listRowBackground(Theme.tile)
             }
         } footer: {
-            if !field.canChangeType { Text("Has entries, so the type can't be changed.") }
+            if !field.canChangeType { Text("This field has entries, so its type can't be changed.") }
         }
     }
 

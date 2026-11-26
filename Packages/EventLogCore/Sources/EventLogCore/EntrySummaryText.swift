@@ -36,18 +36,10 @@ public enum EntrySummaryText {
         case .rating:
             return value.number.map { "\(NumberParsing.format($0, decimals: 0, locale: locale))/\(field.ratingMax)" }
         case .duration:
-            return value.number.map { duration(minutes: $0, locale: locale) }
+            return value.number.map { DurationText.format(minutes: $0, locale: locale) }
         case .scale, .singleChoice, .multiTag:
             let labels = value.optionIDs.compactMap { id in field.options.first { $0.id == id }?.label }
             return labels.isEmpty ? nil : labels.joined(separator: ", ")
         }
-    }
-
-    private static func duration(minutes: Double, locale: Locale) -> String {
-        let total = max(0, Int(minutes.rounded()))
-        let allowed: Set<Duration.UnitsFormatStyle.Unit> =
-            total < 60 ? [.minutes] : total % 60 == 0 ? [.hours] : [.hours, .minutes]
-        return Duration.seconds(total * 60)
-            .formatted(.units(allowed: allowed, width: .narrow, zeroValueUnits: .show(length: 1)).locale(locale))
     }
 }

@@ -202,6 +202,8 @@ extension View {
             set: { if !$0 { model.saveFailed = false } })
         ) {
             Button("OK", role: .cancel) {}
+        } message: {
+            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
         }
     }
 }

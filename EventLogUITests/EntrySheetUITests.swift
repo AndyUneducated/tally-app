@@ -121,13 +121,13 @@ final class EntrySheetUITests: XCTestCase {
         seven.tap(); XCTAssertTrue(seven.isSelected)
         seven.tap(); XCTAssertFalse(seven.isSelected)
 
-        // Count: "–", plus -> 1, minus -> 0, minus disabled, clear -> "–".
+        // Count: "None", plus -> 1, minus -> 0, minus disabled, clear -> "None".
         let count = app.staticTexts["\(n.pills)-count"]
-        XCTAssertEqual(count.label, "–")
+        XCTAssertEqual(count.label, "None")
         app.buttons["\(n.pills)-plus"].tap(); XCTAssertEqual(count.label, "1")
         app.buttons["\(n.pills)-minus"].tap(); XCTAssertEqual(count.label, "0")
         XCTAssertFalse(app.buttons["\(n.pills)-minus"].isEnabled)
-        app.buttons["\(n.pills)-clear"].tap(); XCTAssertEqual(count.label, "–")
+        app.buttons["\(n.pills)-clear"].tap(); XCTAssertEqual(count.label, "None")
 
         // Number: a good value is kept (formatted), junk is not.
         let temperature = app.textFields["\(n.temperature)-number"]

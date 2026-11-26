@@ -64,8 +64,8 @@ struct ProjectQuery: EntityStringQuery {
 }
 
 struct LogEntryIntent: AppIntent {
-    static let title: LocalizedStringResource = "Log Entry"
-    static let description = IntentDescription("Records one entry for a project, right now.")
+    static let title: LocalizedStringResource = "Log entry"
+    static let description = IntentDescription("Log an entry for a project, right now.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Project", requestValueDialog: "Which project?")

@@ -108,7 +108,7 @@ struct ProjectDetailView: View {
             Button("Archive") { archive() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It leaves the home screen. You can restore it in Settings.")
+            Text("It will leave the home screen. You can restore it in Settings.")
         }
         .projectDeleteAlert($projectToDelete) { delete($0) }
         .saveFailedAlert(model)
@@ -193,10 +193,7 @@ private struct SinceLastCard: View {
             Text("Since last")
                 .font(.caption)
                 .foregroundStyle(Theme.textMuted)
-            ViewThatFits(in: .horizontal) {
-                numberLine(relative)
-                VStack(alignment: .leading, spacing: 0) { numberLine(relative) }
-            }
+            StatusLine(relative: relative, bigSize: 30, smallSize: 13)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -204,22 +201,7 @@ private struct SinceLastCard: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.tileBorder, lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Since last"))
-        .accessibilityValue(relative.spokenText)
+        .accessibilityValue(StatusText(relative).plainText)
         .accessibilityIdentifier("detail-since-last")
-    }
-
-    private func numberLine(_ relative: RelativeDay) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(relative.bigText)
-                .scaledNumberFont(30)
-                .foregroundStyle(relative.isNever ? Theme.textSecondary : Theme.textPrimary)
-                .lineLimit(1)
-            if !relative.unitText.isEmpty {
-                Text(relative.unitText)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Theme.textMuted)
-                    .lineLimit(1)
-            }
-        }
     }
 }

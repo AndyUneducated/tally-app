@@ -142,7 +142,7 @@
         }
       }
     },
-    "Archived projects keep their entries. Swipe to delete one for good.": {
+    "Archived projects keep their entries. Swipe left to delete one permanently.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -292,7 +292,7 @@
         }
       }
     },
-    "Delete this entry": {
+    "Delete entry": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -412,16 +412,6 @@
         }
       }
     },
-    "Edit Project": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑项目"
-          }
-        }
-      }
-    },
     "Edit project": {
       "localizations": {
         "zh-Hans": {
@@ -452,7 +442,7 @@
         }
       }
     },
-    "Has entries, so the type can't be changed.": {
+    "This field has entries, so its type can't be changed.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -512,7 +502,7 @@
         }
       }
     },
-    "It leaves the home screen. You can restore it in Settings.": {
+    "It will leave the home screen. You can restore it in Settings.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -522,7 +512,7 @@
         }
       }
     },
-    "Keep Editing": {
+    "Keep editing": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -542,7 +532,7 @@
         }
       }
     },
-    "Levels can't be reordered once there are entries. A removed level is hidden but still shows in history.": {
+    "Levels can't be reordered once there are entries. A removed level is hidden when you log but still shows in history.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -552,7 +542,7 @@
         }
       }
     },
-    "Log Entry": {
+    "Log entry": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -622,7 +612,7 @@
         }
       }
     },
-    "Name required": {
+    "Add a name": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -642,7 +632,7 @@
         }
       }
     },
-    "New Field": {
+    "New field": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -652,7 +642,7 @@
         }
       }
     },
-    "New Project": {
+    "New project": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -782,7 +772,7 @@
         }
       }
     },
-    "Pick any number from your own list": {
+    "Pick any from a list you define": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -792,7 +782,7 @@
         }
       }
     },
-    "Pick one from your own list": {
+    "Pick one from a list you define": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -832,7 +822,7 @@
         }
       }
     },
-    "Records one entry for a project, right now.": {
+    "Log an entry for a project, right now.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1454,6 +1444,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "天前"
+          }
+        }
+      }
+    },
+    "unset.placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未填"
+          }
+        }
+      }
+    },
+    "duration.set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
+    "e.g. %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如 %@"
+          }
+        }
+      }
+    },
+    "The change wasn't saved. Try again. If it keeps happening, restart the app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改没有保存。请重试；如果仍然出现，请重启 App。"
           }
         }
       }

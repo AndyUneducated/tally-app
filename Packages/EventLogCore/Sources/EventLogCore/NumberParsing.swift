@@ -27,4 +27,11 @@ public enum NumberParsing {
         formatter.maximumFractionDigits = max(0, decimals)
         return formatter.string(from: NSNumber(value: value)) ?? String(value)
     }
+
+    /// A sample value for a number box's placeholder, with exactly `decimals` fraction digits
+    /// (0 to 3; more is treated as 3): "37", "37.5", "37.25", "37.125".
+    public static func example(decimals: Int, locale: Locale = .current) -> String {
+        let places = min(max(decimals, 0), 3)
+        return format([37, 37.5, 37.25, 37.125][places], decimals: places, locale: locale)
+    }
 }

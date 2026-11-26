@@ -42,7 +42,7 @@ struct ProjectEditorView: View {
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
-            .navigationTitle(Text(project == nil ? "New Project" : "Edit Project"))
+            .navigationTitle(Text(project == nil ? "New project" : "Edit project"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -65,7 +65,7 @@ struct ProjectEditorView: View {
         .sheet(isPresented: $choosingType, onDismiss: askForFieldName) {
             FieldTypePicker { type in newFieldType = type; choosingType = false }
         }
-        .alert("New Field", isPresented: $isNamingField) {
+        .alert("New field", isPresented: $isNamingField) {
             TextField("Field name", text: $newFieldName)
             Button("Add") { if let type = newFieldType { draft.addField(name: newFieldName, type: type) } }
                 .disabled(newFieldName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -74,9 +74,13 @@ struct ProjectEditorView: View {
         .interactiveDismissDisabled(draft.isDirty)
         .alert("Discard changes?", isPresented: $confirmingDiscard) {
             Button("Discard", role: .destructive) { dismiss() }
-            Button("Keep Editing", role: .cancel) {}
+            Button("Keep editing", role: .cancel) {}
         }
-        .alert("Couldn't save", isPresented: $saveFailed) { Button("OK", role: .cancel) {} }
+        .alert("Couldn't save", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
+        }
         .task { if project == nil { nameFocused = true } }
     }
 
@@ -137,7 +141,7 @@ private struct FieldRow: View {
     var body: some View {
         HStack {
             if field.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("Name required").foregroundStyle(Theme.danger)
+                Text("Add a name").foregroundStyle(Theme.danger)
             } else {
                 Text(verbatim: field.name).foregroundStyle(field.isDisabled ? Theme.textMuted : Theme.textPrimary)
             }

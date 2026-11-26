@@ -91,7 +91,7 @@ final class ProjectEditorUITests: XCTestCase {
         app.alerts.buttons["Add"].tap()
         XCTAssertTrue(app.buttons["field-Note"].waitForExistence(timeout: 5))
         app.buttons["editor-cancel"].tap()
-        let keep = app.buttons["Keep Editing"]
+        let keep = app.buttons["Keep editing"]
         XCTAssertTrue(keep.waitForExistence(timeout: 5), "unsaved changes ask before they are thrown away")
         keep.tap()
         XCTAssertTrue(app.buttons["field-Note"].waitForExistence(timeout: 5))

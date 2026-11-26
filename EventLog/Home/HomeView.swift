@@ -38,7 +38,7 @@ struct HomeView: View {
                     footnote
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, typeSize.isAccessibilitySize ? 260 : 90)   // room for the toast, which is taller at large sizes
+                .padding(.bottom, typeSize.isAccessibilitySize ? 180 : 90)   // room for the toast, which is taller at large sizes
             }
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
@@ -51,6 +51,8 @@ struct HomeView: View {
                     projectName: toast.projectName,
                     onUndo: { withAnimation { model.undo() } },
                     onDetails: { editingEntry = toast.entry; model.dismissToast() })
+                    // Capped so the toast stays a strip and does not cover most of the screen.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -78,35 +80,46 @@ struct HomeView: View {
         }
     }
 
-    @ScaledMetric(relativeTo: .body) private var gearSize: CGFloat = 32
+    @ScaledMetric(relativeTo: .body) private var scaledGearSize: CGFloat = 32
+    /// The gear grows with text but stays a sensible button.
+    private var gearSize: CGFloat { min(scaledGearSize, 52) }
 
+    /// Date and title on the left, "Edit" and the gear on the right; at accessibility sizes the
+    /// controls drop below the title instead of squeezing it.
     private var header: some View {
-        HStack(alignment: .bottom) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .bottom))
+        return layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text(.now, format: .dateTime.month().day().weekday())
+                Text(.now, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                     .scaledFont(13, relativeTo: .footnote)
                     .foregroundStyle(Theme.textMuted)
+                    .lineLimit(1)
                 Text("Today")
                     .scaledFont(30, weight: .bold, relativeTo: .largeTitle)
                     .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
             }
-            Spacer()
-            if !model.projects.isEmpty {
-                Button(isEditing ? "Done" : "Edit") { withAnimation { isEditing.toggle() } }
-                    .scaledFont(15, relativeTo: .subheadline)
-                    .padding(.trailing, 8)
-                    .accessibilityIdentifier("edit-toggle")
+            .layoutPriority(1)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            HStack(spacing: 12) {
+                if !model.projects.isEmpty {
+                    Button(isEditing ? "Done" : "Edit") { withAnimation { isEditing.toggle() } }
+                        .scaledFont(15, relativeTo: .subheadline)
+                        .accessibilityIdentifier("edit-toggle")
+                }
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape")
+                        .scaledFont(14, relativeTo: .subheadline)
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(width: gearSize, height: gearSize)
+                        .background(Theme.tile, in: .circle)
+                        .overlay(Circle().stroke(Theme.tileBorder, lineWidth: 1))
+                }
+                .accessibilityLabel("Settings")
+                .accessibilityIdentifier("settings")
             }
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape")
-                    .scaledFont(14, relativeTo: .subheadline)
-                    .foregroundStyle(Theme.textMuted)
-                    .frame(width: gearSize, height: gearSize)
-                    .background(Theme.tile, in: .circle)
-                    .overlay(Circle().stroke(Theme.tileBorder, lineWidth: 1))
-            }
-            .accessibilityLabel("Settings")
-            .accessibilityIdentifier("settings")
         }
         .padding(.top, 12)
         .padding(.bottom, 16)

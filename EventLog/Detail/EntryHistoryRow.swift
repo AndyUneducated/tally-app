@@ -37,7 +37,9 @@ struct EntryHistoryRow: View {
     }
 
     private var summary: some View {
-        Text(verbatim: EntrySummaryText.summary(for: entry, noWord: String(localized: "No")))
+        // A no-break space before each "·" keeps it on the same line as the value before it.
+        Text(verbatim: EntrySummaryText.summary(for: entry, noWord: String(localized: "No"))
+            .replacingOccurrences(of: " · ", with: "\u{00A0}· "))
             .font(.subheadline)
             .foregroundStyle(Theme.textSecondary)
             .lineLimit(4)
