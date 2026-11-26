@@ -4,8 +4,9 @@ import SwiftData
 public enum Store {
     public static let appGroupID = "group.dev.eventlog.app"
 
-    /// Models are added in Task 2; the schema is empty for now.
-    static let models: [any PersistentModel.Type] = []
+    static let models: [any PersistentModel.Type] = [
+        Project.self, FieldDefinition.self, Entry.self, FieldValue.self,
+    ]
 
     public static func container(inMemory: Bool = false) throws -> ModelContainer {
         let schema = Schema(models)
