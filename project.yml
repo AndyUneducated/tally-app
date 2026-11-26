@@ -33,6 +33,12 @@ targets:
         CFBundleDisplayName: EventLog
         UILaunchScreen: {}
         CFBundleLocalizations: [en, zh-Hans]
+        # Spoken aliases for Siri. "留痕" is a temporary Chinese alias for testing; the final app
+        # name is not decided.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Event Log
+          - INAlternativeAppName: 留痕
+            INAlternativeAppNamePronunciationHint: liu hen
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app

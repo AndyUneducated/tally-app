@@ -68,7 +68,7 @@ struct LogEntryIntent: AppIntent {
     static let description = IntentDescription("Records one entry for a project, right now.")
     static let openAppWhenRun = false
 
-    @Parameter(title: "Project")
+    @Parameter(title: "Project", requestValueDialog: "Which project?")
     var project: ProjectEntity
 
     init() {}

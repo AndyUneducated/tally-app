@@ -61,6 +61,16 @@
           }
         }
       }
+    },
+    "Which project?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记哪个项目？"
+          }
+        }
+      }
     }
   }
 }

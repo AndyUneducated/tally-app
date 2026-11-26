@@ -25,6 +25,19 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Event Log</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>留痕</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>liu hen</string>
+		</dict>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

@@ -4,7 +4,12 @@ struct EventLogShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: LogEntryIntent(),
-            phrases: ["Log \(\.$project) in \(.applicationName)"],
+            phrases: [
+                // Parameterless phrases: Siri starts the action and asks which project.
+                "Log in \(.applicationName)",
+                "Log an entry in \(.applicationName)",
+                "Log \(\.$project) in \(.applicationName)",
+            ],
             shortTitle: "Log Entry",
             systemImageName: "plus.circle")
     }

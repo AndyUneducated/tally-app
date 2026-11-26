@@ -30,6 +30,13 @@ Notes from the simulator:
 
 ## Device (free Apple account): pending
 
+First device attempt (owner): signing, App Group entitlement and install succeeded; Siri did NOT work. Code review found three defects, fixed in a follow-up (not yet re-tested on device):
+- `updateAppShortcutParameters()` was never called, so Siri had no registered `project` values for the parameterized phrase. Now called at app launch after seeding (later tasks must call it whenever the project list changes).
+- Only one phrase existed and it required the parameter. Added parameterless phrases ("Log in ...", "Log an entry in ...", zh-Hans "用...记录", "用...记一笔"); the `project` parameter now prompts ("Which project?" / "记哪个项目？") when missing.
+- "EventLog" is hard to recognise as a spoken word. Added `INAlternativeAppNames` ("Event Log"; temporary Chinese alias "留痕" with hint "liu hen"; final app name undecided).
+- The seed now ensures two projects, "Test" and "头疼", and the spike screen lists each with its entry count.
+Simulator re-checks after this change: build and compiled outputs only (Info.plist alias entries, zh-Hans phrases); Siri behaviour itself is not verified.
+
 To be filled in by the owner together with the controller. Leave blank until run.
 
 | # | Check | Result | Error text / notes |
