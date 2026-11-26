@@ -1,6 +1,7 @@
 import EventLogCore
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     let model: HomeModel
@@ -62,7 +63,7 @@ struct HomeView: View {
         .sheet(item: Binding(get: { model.pendingRequired }, set: { model.pendingRequired = $0 })) { project in
             RequiredFieldsSheet(project: project) { model.completeRequired($0) }
         }
-        .sheet(item: $editingEntry, onDismiss: { model.reload() }) { EntrySheet(entry: $0) }
+        .sheet(item: $editingEntry, onDismiss: { model.entryChanged() }) { EntrySheet(entry: $0) }
         .sheet(item: $editorTarget) { target in
             switch target {
             case .new: ProjectEditorView(project: nil, model: model)
@@ -78,6 +79,19 @@ struct HomeView: View {
             // Siri, the widget or a new day may have changed what the tiles show.
             if phase == .active { model.reload() }
         }
+        // A new day (midnight, a time zone or clock change) while the app stays in the foreground.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            model.reload()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            model.reload()
+        }
+    }
+
+    /// Noon of `model.today`, so the header follows the model's day (and its rollover).
+    private var headerDate: Date {
+        let day = model.today
+        return Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? .now
     }
 
     @ScaledMetric(relativeTo: .body) private var scaledGearSize: CGFloat = 32
@@ -92,7 +106,7 @@ struct HomeView: View {
             : AnyLayout(HStackLayout(alignment: .bottom))
         return layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text(.now, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                Text(headerDate, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                     .scaledFont(13, relativeTo: .footnote)
                     .foregroundStyle(Theme.textMuted)
                     .lineLimit(1)

@@ -1,9 +1,10 @@
-import EventLogCore
+@_spi(Testing) import EventLogCore
 import Foundation
 import Observation
 import SwiftData
 import SwiftUI
 import UIKit
+import WidgetKit
 
 struct LoggedToast {
     let entry: Entry
@@ -25,39 +26,54 @@ final class HomeModel {
     @ObservationIgnored private let entryService: EntryService
     @ObservationIgnored private let toastDuration: Duration
     @ObservationIgnored private let projectListDidChange: () -> Void
-    @ObservationIgnored private let beforeWrite: () throws -> Void
+    @ObservationIgnored private let widgetsDidChange: () -> Void
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
 
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
     ///   default re-registers project names with Siri.
-    /// - Parameter beforeWrite: runs before each write the detail and Settings pages start
-    ///   (archive, restore, delete, back-fill); a throw counts as a failed save. Tests use it to
-    ///   force a failure.
+    /// - Parameter widgetsDidChange: told after every change a widget shows (entries, the project
+    ///   list, its order); the default reloads the widget timelines.
+    /// - Parameter save: tests only: stands in for `context.save()` in the services, so a refused
+    ///   save can be simulated. nil means the real save.
     init(
         context: ModelContext,
         toastDuration: Duration = .seconds(5),
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
-        beforeWrite: @escaping () throws -> Void = {}
+        widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
+        save: (() throws -> Void)? = nil
     ) {
         self.context = context
-        projectService = ProjectService(context: context)
-        entryService = EntryService(context: context)
+        if let save {
+            projectService = ProjectService(context: context, save: save)
+            entryService = EntryService(context: context, save: save)
+        } else {
+            projectService = ProjectService(context: context)
+            entryService = EntryService(context: context)
+        }
         self.toastDuration = toastDuration
         self.projectListDidChange = projectListDidChange
-        self.beforeWrite = beforeWrite
+        self.widgetsDidChange = widgetsDidChange
         reload()
     }
 
+    /// Re-reads the day and the project list. Also runs on a new day or a clock change.
     func reload() {
         today = LocalDay.today()
         do { projects = try projectService.activeProjects() } catch { saveFailed = true }
     }
 
     /// The one place that must run after the project list changes (create, rename, archive,
-    /// delete): refreshes the grid and the names Siri knows. Editors call this too.
+    /// delete): refreshes the grid, the names Siri knows and the widget. Editors call this too.
     func projectListChanged() {
         reload()
         projectListDidChange()
+        widgetsDidChange()
+    }
+
+    /// An entry sheet closed: its values or day may have changed.
+    func entryChanged() {
+        reload()
+        widgetsDidChange()
     }
 
     func summary(for project: Project) -> ProjectSummary {
@@ -74,6 +90,7 @@ final class HomeModel {
             show(LoggedToast(entry: entry, projectName: project.name))
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             reload()
+            widgetsDidChange()
         } catch {
             saveFailed = true
         }
@@ -85,6 +102,7 @@ final class HomeModel {
         show(LoggedToast(entry: entry, projectName: entry.project?.name ?? ""))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         reload()
+        widgetsDidChange()
     }
 
     func undo() {
@@ -92,20 +110,13 @@ final class HomeModel {
         do { try entryService.delete(toast.entry) } catch { saveFailed = true }
         dismissToast()
         reload()
+        widgetsDidChange()
     }
 
     func dismissToast() {
         dismissTask?.cancel()
         dismissTask = nil
         toast = nil
-    }
-
-    @discardableResult
-    func createProject(name: String) -> Project? {
-        let project = try? projectService.createProject(name: name)
-        if project == nil { saveFailed = true }
-        projectListChanged()
-        return project
     }
 
     /// An empty draft for the new-project editor, with the color a new project would get.
@@ -134,7 +145,7 @@ final class HomeModel {
     @discardableResult
     func setArchived(_ project: Project, _ archived: Bool) -> Bool {
         var done = true
-        do { try beforeWrite(); try projectService.setArchived(project, archived) } catch { done = false; saveFailed = true }
+        do { try projectService.setArchived(project, archived) } catch { done = false; saveFailed = true }
         projectListChanged()
         return done
     }
@@ -143,15 +154,16 @@ final class HomeModel {
     @discardableResult
     func delete(_ project: Project) -> Bool {
         var done = true
-        do { try beforeWrite(); try projectService.delete(project) } catch { done = false; saveFailed = true }
+        do { try projectService.delete(project) } catch { done = false; saveFailed = true }
         projectListChanged()
         return done
     }
 
     /// Deletes one history entry (the detail page's swipe action).
     func delete(_ entry: Entry) {
-        do { try beforeWrite(); try entryService.delete(entry) } catch { saveFailed = true }
+        do { try entryService.delete(entry) } catch { saveFailed = true }
         reload()
+        widgetsDidChange()
     }
 
     func hasRequiredFields(_ project: Project) -> Bool {
@@ -161,8 +173,9 @@ final class HomeModel {
     /// Back-fills an entry on `day` and returns it so the caller can open its sheet.
     func logPast(_ project: Project, on day: LocalDay) -> Entry? {
         var entry: Entry?
-        do { try beforeWrite(); entry = try entryService.logPast(project, on: day) } catch { saveFailed = true }
+        do { entry = try entryService.logPast(project, on: day) } catch { saveFailed = true }
         reload()
+        widgetsDidChange()
         return entry
     }
 
@@ -175,6 +188,7 @@ final class HomeModel {
         reordered.insert(reordered.remove(at: from), at: to)
         do { try projectService.reorder(reordered) } catch { saveFailed = true }
         reload()
+        widgetsDidChange()   // the widget shows the first project
     }
 
     // MARK: - Private

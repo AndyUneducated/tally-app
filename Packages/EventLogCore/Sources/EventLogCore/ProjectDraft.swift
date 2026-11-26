@@ -217,7 +217,7 @@ public struct ProjectDraft {
             if context.hasChanges { try context.save() }
             return project
         } catch {
-            context.rollback()
+            context.rollbackResolvingRelationships()
             throw error
         }
     }

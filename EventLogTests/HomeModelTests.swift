@@ -7,15 +7,37 @@ import EventLogCore
 @MainActor
 struct HomeModelTests {
     private func makeModel(
-        toastDuration: Duration = .seconds(5), onChange: @escaping () -> Void = {}
+        toastDuration: Duration = .seconds(5), onChange: @escaping () -> Void = {},
+        onWidgetChange: @escaping () -> Void = {}
     ) throws -> (HomeModel, ModelContainer) {
         let container = try Store.container(inMemory: true)
-        return (HomeModel(context: container.mainContext, toastDuration: toastDuration, projectListDidChange: onChange), container)
+        let model = HomeModel(context: container.mainContext, toastDuration: toastDuration,
+                              projectListDidChange: onChange, widgetsDidChange: onWidgetChange)
+        return (model, container)
+    }
+
+    /// Projects are created the way the editor does it (a draft), then the grid is refreshed.
+    private func makeProject(_ name: String, in model: HomeModel) throws -> Project {
+        var draft = model.newDraft()
+        draft.name = name
+        #expect(model.save(draft))
+        return try #require(model.projects.last { $0.name == name })
+    }
+
+    /// Polls until `condition` holds or `timeout` passes; returns whether it held.
+    private func eventually(timeout: Duration = .seconds(10), _ condition: () -> Bool) async throws -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while clock.now < deadline {
+            if condition() { return true }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
     }
 
     @Test func tapLogsOneEntryAndShowsToast() throws {
         let (model, container) = try makeModel()
-        let project = try #require(model.createProject(name: "Cola"))
+        let project = try makeProject("Cola", in: model)
         model.tap(project)
         #expect(project.entries?.count == 1)
         #expect(model.toast?.projectName == "Cola")
@@ -25,7 +47,7 @@ struct HomeModelTests {
 
     @Test func undoDeletesTheEntryAndClearsToast() throws {
         let (model, container) = try makeModel()
-        let project = try #require(model.createProject(name: "Cola"))
+        let project = try makeProject("Cola", in: model)
         model.tap(project)
         model.undo()
         #expect(project.entries?.isEmpty == true)
@@ -35,7 +57,7 @@ struct HomeModelTests {
 
     @Test func secondTapReplacesToastAndUndoRemovesOnlyTheLatest() throws {
         let (model, container) = try makeModel()
-        let project = try #require(model.createProject(name: "Cola"))
+        let project = try makeProject("Cola", in: model)
         model.tap(project)
         let first = try #require(model.toast).entry
         model.tap(project)
@@ -47,7 +69,7 @@ struct HomeModelTests {
 
     @Test func tapOnProjectWithRequiredFieldAsksInsteadOfLogging() throws {
         let (model, container) = try makeModel()
-        let project = try #require(model.createProject(name: "Pain"))
+        let project = try makeProject("Pain", in: model)
         let field = try ProjectService(context: container.mainContext).addField(to: project, name: "Level", type: .rating)
         field.isRequired = true
         model.tap(project)
@@ -58,7 +80,7 @@ struct HomeModelTests {
 
     @Test func completingRequiredFieldsClosesTheSheetAndShowsTheToast() throws {
         let (model, container) = try makeModel()
-        let project = try #require(model.createProject(name: "Pain"))
+        let project = try makeProject("Pain", in: model)
         let field = try ProjectService(context: container.mainContext).addField(to: project, name: "Level", type: .rating)
         field.isRequired = true
         model.tap(project)
@@ -72,32 +94,39 @@ struct HomeModelTests {
 
     @Test func toastDismissesItselfAfterTheDuration() async throws {
         let (model, container) = try makeModel(toastDuration: .milliseconds(50))
-        let project = try #require(model.createProject(name: "Cola"))
+        let project = try makeProject("Cola", in: model)
         model.tap(project)
         #expect(model.toast != nil)
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(model.toast == nil)
+        #expect(try await eventually { model.toast == nil })
         #expect(project.entries?.count == 1)
         _ = container
     }
 
+    /// Margins of a whole second either side, so a loaded machine cannot flip the result: the
+    /// check runs 4 s after the first tap (its 3 s timer would have fired) and 2 s after the
+    /// second (whose timer fires at 3 s).
     @Test func newToastRestartsTheTimer() async throws {
-        let (model, container) = try makeModel(toastDuration: .milliseconds(300))
-        let project = try #require(model.createProject(name: "Cola"))
+        let (model, container) = try makeModel(toastDuration: .seconds(3))
+        let project = try makeProject("Cola", in: model)
+        let clock = ContinuousClock()
+        let firstTap = clock.now
         model.tap(project)
-        try await Task.sleep(for: .milliseconds(200))
+        try await Task.sleep(for: .seconds(2))
         model.tap(project)
-        try await Task.sleep(for: .milliseconds(200))   // 400ms after the first tap, 200ms after the second
-        #expect(model.toast != nil)
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(model.toast == nil)
+        let secondTap = clock.now
+        try await Task.sleep(until: firstTap + .seconds(4))
+        let stillShowing = model.toast != nil
+        if clock.now - secondTap < .seconds(3) {   // only meaningful while the second timer cannot have fired
+            #expect(stillShowing, "the first tap's timer must not dismiss the second toast")
+        }
+        #expect(try await eventually { model.toast == nil })
         _ = container
     }
 
     @Test func projectListChangesNotifyShortcuts() throws {
         var notified = 0
-        let (model, container) = try makeModel { notified += 1 }
-        let project = try #require(model.createProject(name: "Cola"))
+        let (model, container) = try makeModel(onChange: { notified += 1 })
+        let project = try makeProject("Cola", in: model)
         #expect(notified == 1)
         try ProjectService(context: container.mainContext).setArchived(project, true)
         model.projectListChanged()
@@ -107,9 +136,9 @@ struct HomeModelTests {
 
     @Test func moveReordersAndPersists() throws {
         let (model, container) = try makeModel()
-        let a = try #require(model.createProject(name: "A"))
-        _ = try #require(model.createProject(name: "B"))
-        let c = try #require(model.createProject(name: "C"))
+        let a = try makeProject("A", in: model)
+        _ = try makeProject("B", in: model)
+        let c = try makeProject("C", in: model)
         model.move(c, onto: a)
         #expect(model.projects.map(\.name) == ["C", "A", "B"])
         _ = container
@@ -117,7 +146,7 @@ struct HomeModelTests {
 
     @Test func savingAnEditorDraftCreatesTheProjectAndRefreshesHomeAndSiri() throws {
         var notified = 0
-        let (model, container) = try makeModel { notified += 1 }
+        let (model, container) = try makeModel(onChange: { notified += 1 })
         var draft = model.newDraft()
         draft.name = "理发"
         #expect(model.save(draft))
@@ -128,7 +157,7 @@ struct HomeModelTests {
 
     @Test func aDraftThatIsNeverSavedLeavesNothingAndNotifiesNobody() throws {
         var notified = 0
-        let (model, container) = try makeModel { notified += 1 }
+        let (model, container) = try makeModel(onChange: { notified += 1 })
         var draft = model.newDraft()
         draft.name = "半途"
         draft.addField(name: "x", type: .text)
@@ -139,8 +168,8 @@ struct HomeModelTests {
 
     @Test func savingARenameOfAnExistingProjectRefreshesTheList() throws {
         var notified = 0
-        let (model, container) = try makeModel { notified += 1 }
-        let project = try #require(model.createProject(name: "Cola"))
+        let (model, container) = try makeModel(onChange: { notified += 1 })
+        let project = try makeProject("Cola", in: model)
         var draft = model.draft(for: project)
         draft.name = "Soda"
         #expect(model.save(draft))
@@ -156,5 +185,39 @@ struct HomeModelTests {
         #expect(!model.save(draft))
         #expect(model.projects.isEmpty)
         _ = container
+    }
+
+    /// Every change the widget shows reloads its timelines: logging, undo, the required-fields
+    /// sheet, history deletes, back-fills, a closed entry sheet, the project list and its order.
+    @Test func everyChangeTheWidgetShowsReloadsIt() throws {
+        var reloads = 0
+        let (model, container) = try makeModel(onWidgetChange: { reloads += 1 })
+        var expected = 0
+        func changed(_ what: Comment) {
+            expected += 1
+            #expect(reloads == expected, what)
+        }
+
+        let project = try makeProject("Cola", in: model); changed("project created")
+        let other = try makeProject("Soda", in: model); changed("project created")
+        model.tap(project); changed("tap")
+        model.undo(); changed("undo")
+        model.tap(project); changed("tap")
+        let entry = try #require(model.toast?.entry)
+        model.entryChanged(); changed("entry sheet closed")
+        model.delete(entry); changed("history delete")
+        _ = model.logPast(project, on: LocalDay.today().adding(days: -1)); changed("back-fill")
+        model.move(other, onto: project); changed("reorder")
+
+        let required = try makeProject("Pain", in: model); changed("project created")
+        let field = try ProjectService(context: container.mainContext).addField(to: required, name: "Level", type: .rating)
+        field.isRequired = true
+        model.tap(required)
+        #expect(reloads == expected, "asking for required fields changes nothing")
+        let logged = try EntryService(context: container.mainContext).log(required, on: nil, values: [field.id: .number(3)])
+        model.completeRequired(logged); changed("required fields completed")
+
+        #expect(model.setArchived(project, true)); changed("archive")
+        #expect(model.delete(other)); changed("project deleted")
     }
 }

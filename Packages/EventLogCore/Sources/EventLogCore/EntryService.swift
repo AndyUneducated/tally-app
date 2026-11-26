@@ -6,12 +6,30 @@ public enum EntryServiceError: Error, Equatable {
     case missingRequired([UUID])
 }
 
+/// What a one-tap log from outside the app (Siri, the widget) did.
+public enum QuickLogOutcome: Equatable {
+    case logged(Entry)
+    /// The project has required fields: nothing was logged; the app must collect them.
+    case needsDetails(projectName: String)
+    /// No such project, or it is archived: nothing was logged.
+    case projectNotFound
+}
+
 @MainActor
 public struct EntryService {
     private let context: ModelContext
+    private let save: () throws -> Void
 
     public init(context: ModelContext) {
         self.context = context
+        save = Self.saving(context)
+    }
+
+    /// Tests only: `save` stands in for `context.save()` so a refused save can be simulated.
+    @_spi(Testing)
+    public init(context: ModelContext, save: @escaping () throws -> Void) {
+        self.context = context
+        self.save = save
     }
 
     /// Instant logging: day = today, occurredAt = now. Required fields are not checked here
@@ -19,15 +37,25 @@ public struct EntryService {
     @discardableResult
     public func logNow(_ project: Project, now: Date = .now, calendar: Calendar = .current) throws -> Entry {
         let entry = makeEntry(in: project, day: LocalDay(date: now, calendar: calendar), occurredAt: now)
-        try context.save()
+        try commit()
         return entry
+    }
+
+    /// One tap from Siri or the widget: logs now only when the project exists, is not archived and
+    /// has no enabled required field. Otherwise nothing is written.
+    public func quickLog(projectID: UUID, now: Date = .now, calendar: Calendar = .current) throws -> QuickLogOutcome {
+        let match = try context.fetch(FetchDescriptor<Project>(
+            predicate: #Predicate { $0.id == projectID && !$0.isArchived }))
+        guard let project = match.first else { return .projectNotFound }
+        guard requiredFields(of: project).isEmpty else { return .needsDetails(projectName: project.name) }
+        return .logged(try logNow(project, now: now, calendar: calendar))
     }
 
     /// Back-fill: no time of day.
     @discardableResult
     public func logPast(_ project: Project, on day: LocalDay) throws -> Entry {
         let entry = makeEntry(in: project, day: day, occurredAt: nil)
-        try context.save()
+        try commit()
         return entry
     }
 
@@ -56,14 +84,14 @@ public struct EntryService {
         for (field, input) in normalized {
             insertValue(input, for: field, in: entry)
         }
-        try context.save()
+        try commit()
         return entry
     }
 
     /// Shared by undo and delete.
     public func delete(_ entry: Entry) throws {
         context.delete(entry)
-        try context.save()
+        try commit()
     }
 
     /// nil, blank text and empty options all mean "unset" and remove the FieldValue row.
@@ -72,7 +100,7 @@ public struct EntryService {
         let existing = (entry.values ?? []).first { $0.field?.id == field.id }
         guard let normalized else {
             if let existing { context.delete(existing) }
-            try context.save()
+            try commit()
             return
         }
         if let existing {
@@ -80,7 +108,7 @@ public struct EntryService {
         } else {
             insertValue(normalized, for: field, in: entry)
         }
-        try context.save()
+        try commit()
     }
 
     public func input(for field: FieldDefinition, in entry: Entry) -> FieldInput? {
@@ -109,10 +137,25 @@ public struct EntryService {
     public func move(_ entry: Entry, to day: LocalDay) throws {
         entry.dayKey = day.key
         entry.occurredAt = nil
-        try context.save()
+        try commit()
     }
 
     // MARK: - Private
+
+    private static func saving(_ context: ModelContext) -> () throws -> Void {
+        { try context.save() }
+    }
+
+    /// Saves, or on failure throws with the context rolled back, so nothing stays pending and a
+    /// retry cannot write the same change twice.
+    private func commit() throws {
+        do {
+            try save()
+        } catch {
+            context.rollbackResolvingRelationships()
+            throw error
+        }
+    }
 
     private func makeEntry(in project: Project, day: LocalDay, occurredAt: Date?) -> Entry {
         let entry = Entry()

@@ -14,20 +14,39 @@ public struct ProjectService {
     private let context: ModelContext
     /// False while `ProjectDraft` batches a whole editor session into one save.
     private let savesImmediately: Bool
+    private let save: () throws -> Void
 
     public init(context: ModelContext) {
         self.context = context
         savesImmediately = true
+        save = Self.saving(context)
+    }
+
+    /// Tests only: `save` stands in for `context.save()` so a refused save can be simulated.
+    @_spi(Testing)
+    public init(context: ModelContext, save: @escaping () throws -> Void) {
+        self.context = context
+        savesImmediately = true
+        self.save = save
     }
 
     /// A service whose mutations stay pending until the caller saves (or rolls back).
     init(context: ModelContext, savesImmediately: Bool) {
         self.context = context
         self.savesImmediately = savesImmediately
+        save = Self.saving(context)
     }
 
+    /// Saves, or on failure throws with the context rolled back, so nothing stays pending and a
+    /// retry cannot write the same change twice. Does nothing while a draft batches the changes.
     private func commit() throws {
-        if savesImmediately { try context.save() }
+        guard savesImmediately else { return }
+        do {
+            try save()
+        } catch {
+            context.rollbackResolvingRelationships()
+            throw error
+        }
     }
 
     // MARK: - Projects
@@ -192,6 +211,10 @@ public struct ProjectService {
     }
 
     // MARK: - Private
+
+    private static func saving(_ context: ModelContext) -> () throws -> Void {
+        { try context.save() }
+    }
 
     private static func trimmed(_ name: String) throws -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

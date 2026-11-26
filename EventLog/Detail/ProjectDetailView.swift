@@ -142,6 +142,7 @@ struct ProjectDetailView: View {
 
     private func sheetDismissed() {
         refresh += 1
+        model.entryChanged()   // an entry sheet may have changed values or the day
         guard let next = followUp else { return }
         followUp = nil
         switch next {

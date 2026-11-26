@@ -1499,6 +1499,22 @@
           }
         }
       }
+    },
+    "“%@” needs details. Open %@ to log it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”有必填项，请打开%2$@记录。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” needs details. Open %2$@ to log it."
+          }
+        }
+      }
     }
   }
 }

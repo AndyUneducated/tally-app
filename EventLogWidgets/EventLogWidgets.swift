@@ -13,7 +13,7 @@ struct ProjectWidgetEntry: TimelineEntry {
 
 struct ProjectWidgetProvider: TimelineProvider {
     func placeholder(in context: Context) -> ProjectWidgetEntry {
-        ProjectWidgetEntry(date: .now, project: ProjectEntity(id: UUID(), name: "Test"), daysSinceLast: 0)
+        ProjectWidgetEntry(date: .now, project: ProjectEntity(id: UUID(), name: String(localized: "Project")), daysSinceLast: 0)
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (ProjectWidgetEntry) -> Void) {
@@ -26,10 +26,12 @@ struct ProjectWidgetProvider: TimelineProvider {
         }
     }
 
+    /// Reads through a fresh context each time: a long-lived one could keep serving rows from
+    /// before the app's latest writes.
     @MainActor
     private static func currentEntry() -> ProjectWidgetEntry {
-        guard let context = try? SharedStore.context(),
-              let project = try? ProjectService(context: context).activeProjects().first
+        guard let container = try? SharedStore.container(),
+              let project = try? ProjectService(context: ModelContext(container)).activeProjects().first
         else { return ProjectWidgetEntry(date: .now, project: nil, daysSinceLast: nil) }
         let summary = ProjectSummary(project: project, today: .today())
         return ProjectWidgetEntry(
@@ -57,7 +59,10 @@ struct ProjectWidgetView: View {
                 Text(project.name)
                     .font(.headline)
                     .lineLimit(1)
-                if let days = entry.daysSinceLast {
+                if entry.daysSinceLast == 0 {
+                    Text("Today")
+                        .font(.caption2)
+                } else if let days = entry.daysSinceLast {
                     Text("\(days) days since last")
                         .font(.caption2.monospacedDigit())
                 } else {
@@ -80,7 +85,11 @@ struct ProjectWidgetView: View {
                 Text(project.name)
                     .font(.headline)
                     .lineLimit(1)
-                if let days = entry.daysSinceLast {
+                if entry.daysSinceLast == 0 {
+                    Text("Today")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let days = entry.daysSinceLast {
                     Text("\(days) days since last")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)

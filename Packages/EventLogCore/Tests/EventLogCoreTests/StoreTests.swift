@@ -15,6 +15,17 @@ import SwiftData
 @Test func storeLivesInGroupContainerWhenAvailable() throws {
     let group = FileManager.default.temporaryDirectory.appending(path: "group-\(UUID().uuidString)")
     #expect(try Store.storeURL(groupContainer: group) == group.appending(path: "EventLog.store"))
+    #expect(try Store.storeURL(groupContainer: group, fallbackAllowed: false) == group.appending(path: "EventLog.store"))
+}
+
+/// On a device a missing App Group container must not silently open a second, private store.
+@Test func missingGroupContainerIsAnErrorUnlessFallbackIsAllowed() throws {
+    #expect(throws: StoreError.appGroupUnavailable) {
+        try Store.storeURL(groupContainer: nil, fallbackAllowed: false)
+    }
+    let fallback = try Store.storeURL(groupContainer: nil, fallbackAllowed: true)
+    #expect(fallback.lastPathComponent == "EventLog.store")
+    #expect(fallback.deletingLastPathComponent().lastPathComponent == "Application Support")
 }
 
 @Test @MainActor func twoContainersAtTheSameURLShareData() throws {

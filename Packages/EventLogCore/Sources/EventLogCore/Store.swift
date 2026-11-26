@@ -1,6 +1,12 @@
 import Foundation
 import SwiftData
 
+public enum StoreError: Error, Equatable {
+    /// The App Group container is missing (a signing or entitlement problem). Opening a private
+    /// store instead would split the user's data between the app and the widget.
+    case appGroupUnavailable
+}
+
 public enum Store {
     public static let appGroupID = "group.dev.sinceapp.app"
 
@@ -23,22 +29,35 @@ public enum Store {
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
-    /// `EventLog.store` inside the App Group container; falls back to Application Support
-    /// when the group container is unavailable (e.g. unsigned simulator builds).
-    /// The app and the widget extension both call this with the default argument, so they resolve
+    /// `EventLog.store` inside the App Group container. Only where `fallbackAllowed` (the
+    /// simulator, tests) does a missing group container fall back to Application Support; on a
+    /// device it throws `StoreError.appGroupUnavailable` and the app shows its error screen.
+    /// The app and the widget extension both call this with the default arguments, so they resolve
     /// the same file as long as both carry the App Group entitlement.
     static func storeURL(
-        groupContainer: URL? = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+        groupContainer: URL? = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID),
+        fallbackAllowed: Bool = Store.fallbackAllowed
     ) throws -> URL {
         let directory: URL
         if let group = groupContainer {
             directory = group
-        } else {
+        } else if fallbackAllowed {
             directory = try FileManager.default.url(
                 for: .applicationSupportDirectory, in: .userDomainMask,
                 appropriateFor: nil, create: true)
+        } else {
+            throw StoreError.appGroupUnavailable
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory.appending(path: "EventLog.store")
+    }
+
+    /// True in the simulator (unsigned builds have no group container) and under tests.
+    static var fallbackAllowed: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #endif
     }
 }
