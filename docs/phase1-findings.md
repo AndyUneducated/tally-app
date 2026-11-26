@@ -21,7 +21,8 @@ Simulator results below were observed on the iPhone 17 simulator (iOS 27.2 runti
 | S11 | Phrase appears as a Siri shortcut in the Shortcuts app / Spotlight | Not verified | Only the action path was exercised |
 | S12 | Chinese-language phrase and UI under a zh-Hans system | Not verified | Simulator was run in English |
 | S13 | Widget number refreshes after a tap (`reloadAllTimelines`) | Not verified | The widget text read "0 days since last" before and after (it logs the same day), so a refresh is not distinguishable |
-| S14 | Live refresh of the open app when a widget/intent writes while the app is in the foreground | Not verified | The app was relaunched/foregrounded before reading the count |
+| S14 | Live refresh of the open app when an intent writes while the app is in the foreground | Not verified | Running the action from Shortcuts backgrounds the app, so a live update cannot be observed with the available tools; the app now shares one container with the intent (`SharedStore`), which is the precondition |
+| S15 | Lock-screen (`accessoryRectangular`) widget builds | Verified (build only) | Layout added; not placed or tapped in the simulator |
 
 Notes from the simulator:
 - Two bugs found and fixed while testing: a `ModelContext` only holds its container weakly, so creating `Store.container().mainContext` and dropping the container crashes (fixed with a long-lived per-process container, `SharedStore`).
@@ -38,7 +39,7 @@ To be filled in by the owner together with the controller. Leave blank until run
 | D3 | Siri recognises "用 EventLog 记 Test" (Chinese system) | | |
 | D4 | Phrase without the app name works (expected: not available) | | |
 | D5 | Home-screen widget button logs directly | | |
-| D6 | Lock-screen widget button logs directly (note: the spike widget only declares `systemSmall`, so a lock-screen family must be added before this can be tried) | | |
+| D6 | Lock-screen widget button logs directly (widget now declares `accessoryRectangular`) | | |
 
 ## Decision
 

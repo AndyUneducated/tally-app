@@ -7,7 +7,7 @@ struct EventLogApp: App {
     private let container: ModelContainer
 
     init() {
-        let container = try! Store.container()
+        let container = try! SharedStore.container()
         // Temporary for the capability spike (Task 5); removed in Task 6.
         MainActor.assumeIsolated {
             let service = ProjectService(context: container.mainContext)

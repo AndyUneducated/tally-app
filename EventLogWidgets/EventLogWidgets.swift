@@ -39,9 +39,42 @@ struct ProjectWidgetProvider: TimelineProvider {
 }
 
 struct ProjectWidgetView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: ProjectWidgetEntry
 
     var body: some View {
+        if family == .accessoryRectangular {
+            lockScreenBody
+        } else {
+            homeScreenBody
+        }
+    }
+
+    /// Lock screen: name, days since last, and the same interactive Log button.
+    @ViewBuilder private var lockScreenBody: some View {
+        if let project = entry.project {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(project.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                if let days = entry.daysSinceLast {
+                    Text("\(days) days since last")
+                        .font(.caption2.monospacedDigit())
+                } else {
+                    Text("Not logged yet")
+                        .font(.caption2)
+                }
+                Button(intent: LogEntryIntent(project: project)) {
+                    Label("Log", systemImage: "plus.circle.fill")
+                }
+            }
+        } else {
+            Text("No project yet")
+                .font(.caption)
+        }
+    }
+
+    @ViewBuilder private var homeScreenBody: some View {
         if let project = entry.project {
             VStack(alignment: .leading, spacing: 4) {
                 Text(project.name)
@@ -79,7 +112,7 @@ struct EventLogWidget: Widget {
         }
         .configurationDisplayName("Quick Log")
         .description("Log your first project with one tap.")
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryRectangular])
     }
 }
 

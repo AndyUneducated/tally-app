@@ -15,11 +15,16 @@ enum SharedStore {
     static func install(_ container: ModelContainer?) { cached = container }
 
     @MainActor
-    static func context() throws -> ModelContext {
-        if let cached { return cached.mainContext }
+    static func container() throws -> ModelContainer {
+        if let cached { return cached }
         let container = try Store.container()
         cached = container
-        return container.mainContext
+        return container
+    }
+
+    @MainActor
+    static func context() throws -> ModelContext {
+        try container().mainContext
     }
 }
 
