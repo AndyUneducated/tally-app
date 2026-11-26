@@ -1,0 +1,34 @@
+import Foundation
+import SwiftData
+
+public enum Store {
+    public static let appGroupID = "group.dev.eventlog.app"
+
+    /// Models are added in Task 2; the schema is empty for now.
+    static let models: [any PersistentModel.Type] = []
+
+    public static func container(inMemory: Bool = false) throws -> ModelContainer {
+        let schema = Schema(models)
+        if inMemory {
+            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            return try ModelContainer(for: schema, configurations: [configuration])
+        }
+        let configuration = ModelConfiguration(schema: schema, url: try storeURL())
+        return try ModelContainer(for: schema, configurations: [configuration])
+    }
+
+    /// `EventLog.store` inside the App Group container; falls back to Application Support
+    /// when the group container is unavailable (e.g. unsigned simulator builds).
+    static func storeURL() throws -> URL {
+        let directory: URL
+        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
+            directory = group
+        } else {
+            directory = try FileManager.default.url(
+                for: .applicationSupportDirectory, in: .userDomainMask,
+                appropriateFor: nil, create: true)
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appending(path: "EventLog.store")
+    }
+}

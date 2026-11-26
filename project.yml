@@ -1,0 +1,78 @@
+name: EventLog
+options:
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans]
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.eventlog
+packages:
+  EventLogCore:
+    path: Packages/EventLogCore
+targets:
+  EventLog:
+    type: application
+    platform: iOS
+    sources: [EventLog]
+    dependencies:
+      - package: EventLogCore
+      - target: EventLogWidgets
+    entitlements:
+      path: EventLog/EventLog.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.eventlog.app]
+    info:
+      path: EventLog/Info.plist
+      properties:
+        CFBundleDisplayName: EventLog
+        UILaunchScreen: {}
+        CFBundleLocalizations: [en, zh-Hans]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.eventlog.app
+        GENERATE_INFOPLIST_FILE: NO
+  EventLogWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [EventLogWidgets]
+    dependencies:
+      - package: EventLogCore
+    entitlements:
+      path: EventLogWidgets/EventLogWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.eventlog.app]
+    info:
+      path: EventLogWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: EventLog
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.eventlog.app.widgets
+        GENERATE_INFOPLIST_FILE: NO
+  EventLogUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [EventLogUITests]
+    dependencies:
+      - target: EventLog
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.eventlog.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  EventLog:
+    build:
+      targets:
+        EventLog: all
+    test:
+      targets: [EventLogUITests]
+  EventLogWidgets:
+    build:
+      targets:
+        EventLogWidgets: all
