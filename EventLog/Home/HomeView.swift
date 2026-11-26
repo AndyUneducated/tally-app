@@ -12,8 +12,13 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var isEditing = false
     @State private var editorTarget: EditorTarget?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    /// Two columns; one at accessibility sizes, where a half-width tile cannot hold large text.
+    private var columns: [GridItem] {
+        let count = typeSize.isAccessibilitySize ? 1 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
+    }
 
     var body: some View {
         NavigationStack {
@@ -33,12 +38,12 @@ struct HomeView: View {
                     footnote
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 90)   // room for the toast
+                .padding(.bottom, typeSize.isAccessibilitySize ? 260 : 90)   // room for the toast, which is taller at large sizes
             }
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(item: $detailProject) { PlaceholderPage(title: Text(verbatim: $0.name)) }
-            .navigationDestination(isPresented: $showSettings) { PlaceholderPage(title: Text("Settings")) }
+            .navigationDestination(item: $detailProject) { ProjectDetailView(project: $0, model: model) }
+            .navigationDestination(isPresented: $showSettings) { SettingsView(model: model) }
         }
         .overlay(alignment: .bottom) {
             if let toast = model.toast {
@@ -66,34 +71,39 @@ struct HomeView: View {
             Button("OK", role: .cancel) {}
         }
         .onAppear { model.reload() }
+        // The toast belongs to the home screen; it must not float over the pages pushed from it.
+        .onChange(of: detailProject?.id) { _, id in if id != nil { model.dismissToast() } }
+        .onChange(of: showSettings) { _, shown in if shown { model.dismissToast() } }
         .onChange(of: scenePhase) { _, phase in
             // Siri, the widget or a new day may have changed what the tiles show.
             if phase == .active { model.reload() }
         }
     }
 
+    @ScaledMetric(relativeTo: .body) private var gearSize: CGFloat = 32
+
     private var header: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(.now, format: .dateTime.month().day().weekday())
-                    .font(.system(size: 13))
+                    .scaledFont(13, relativeTo: .footnote)
                     .foregroundStyle(Theme.textMuted)
                 Text("Today")
-                    .font(.system(size: 30, weight: .bold))
+                    .scaledFont(30, weight: .bold, relativeTo: .largeTitle)
                     .foregroundStyle(Theme.textPrimary)
             }
             Spacer()
             if !model.projects.isEmpty {
                 Button(isEditing ? "Done" : "Edit") { withAnimation { isEditing.toggle() } }
-                    .font(.system(size: 15))
+                    .scaledFont(15, relativeTo: .subheadline)
                     .padding(.trailing, 8)
                     .accessibilityIdentifier("edit-toggle")
             }
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 14))
+                    .scaledFont(14, relativeTo: .subheadline)
                     .foregroundStyle(Theme.textMuted)
-                    .frame(width: 32, height: 32)
+                    .frame(width: gearSize, height: gearSize)
                     .background(Theme.tile, in: .circle)
                     .overlay(Circle().stroke(Theme.tileBorder, lineWidth: 1))
             }
@@ -147,7 +157,7 @@ struct HomeView: View {
 }
 
 /// What the project editor sheet is for. Tapping a tile while the grid is being edited opens it;
-/// the project detail screen will offer the same editor.
+/// the project detail screen offers the same editor.
 private enum EditorTarget: Identifiable {
     case new
     case edit(Project)
@@ -157,19 +167,5 @@ private enum EditorTarget: Identifiable {
         case .new: "new"
         case .edit(let project): project.id.uuidString
         }
-    }
-}
-
-/// Stands in until the real detail and settings screens exist.
-struct PlaceholderPage: View {
-    let title: Text
-
-    var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-            Text("Coming soon").foregroundStyle(Theme.textMuted)
-        }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

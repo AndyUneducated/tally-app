@@ -1,0 +1,93 @@
+import Testing
+import Foundation
+import SwiftData
+@testable import EventLogCore
+
+private let en = Locale(identifier: "en_US")
+
+@MainActor private struct Fixture {
+    let context: ModelContext
+    let project: Project
+    let projects: ProjectService
+    let entries: EntryService
+
+    init() throws {
+        let container = try Store.container(inMemory: true)
+        context = ModelContext(container)
+        projects = ProjectService(context: context)
+        entries = EntryService(context: context)
+        project = try projects.createProject(name: "Headache")
+    }
+
+    @discardableResult
+    func field(_ name: String, _ type: FieldType, options: [String] = []) throws -> FieldDefinition {
+        let field = try projects.addField(to: project, name: name, type: type)
+        for label in options { try projects.addOption(to: field, label: label) }
+        return field
+    }
+
+    func optionID(_ label: String, in field: FieldDefinition) -> UUID {
+        field.options.first { $0.label == label }!.id
+    }
+
+    func summary(_ values: [UUID: FieldInput]) throws -> String {
+        let entry = try entries.log(project, on: nil, values: values)
+        return EntrySummaryText.summary(for: entry, noWord: "No", locale: en)
+    }
+}
+
+@Test @MainActor func summaryJoinsFilledFieldsInOrderAndSkipsUnset() throws {
+    let fx = try Fixture()
+    let severity = try fx.field("Severity", .scale, options: ["Mild", "Medium", "Severe"])
+    let medicine = try fx.field("Medicine", .boolean)
+    let triggers = try fx.field("Triggers", .multiTag, options: ["Late night", "Stress"])
+    let notes = try fx.field("Notes", .text)
+    try fx.field("Pain", .rating)   // left unset
+
+    let all = try fx.summary([
+        severity.id: .options([fx.optionID("Medium", in: severity)]),
+        medicine.id: .bool(true),
+        triggers.id: .options([fx.optionID("Late night", in: triggers)]),
+        notes.id: .text("slept late"),
+    ])
+    #expect(all == "Medium · Medicine · Late night")
+
+    #expect(try fx.summary([medicine.id: .bool(false)]) == "Medicine: No")
+    #expect(try fx.summary([:]) == "")
+}
+
+@Test @MainActor func summaryShowsRemovedOptionLabel() throws {
+    let fx = try Fixture()
+    let severity = try fx.field("Severity", .scale, options: ["Mild", "Medium", "Severe"])
+    let triggers = try fx.field("Triggers", .multiTag, options: ["Late night", "Stress"])
+    let medium = fx.optionID("Medium", in: severity)
+    let stress = fx.optionID("Stress", in: triggers)
+    let entry = try fx.entries.log(fx.project, on: nil, values: [
+        severity.id: .options([medium]), triggers.id: .options([stress]),
+    ])
+    // Removing a level that comes before others must not shift which label the entry shows.
+    try fx.projects.removeOption(fx.optionID("Mild", in: severity), from: severity)
+    try fx.projects.removeOption(medium, from: severity)
+    try fx.projects.removeOption(stress, from: triggers)
+    #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en) == "Medium · Stress")
+}
+
+@Test @MainActor func summaryFormatsNumberUnitAndDuration() throws {
+    let fx = try Fixture()
+    let price = try fx.field("Price", .number)
+    price.unit = "元"; price.decimals = 0
+    let lasted = try fx.field("Lasted", .duration)
+    let pills = try fx.field("Pills", .count)
+    let pain = try fx.field("Pain", .rating)
+    pain.ratingMax = 10
+    let temperature = try fx.field("Temperature", .number)
+    temperature.decimals = 1
+
+    #expect(try fx.summary([price.id: .number(68)]) == "68 元")
+    #expect(try fx.summary([lasted.id: .number(90)]) == "1h 30m")
+    #expect(try fx.summary([lasted.id: .number(120)]) == "2h")
+    #expect(try fx.summary([lasted.id: .number(45)]) == "45m")
+    #expect(try fx.summary([pills.id: .number(3)]) == "3")
+    #expect(try fx.summary([pain.id: .number(7)]) == "7/10")
+    #expect(try fx.summary([temperature.id: .number(38.55)]) == "38.6")
+}

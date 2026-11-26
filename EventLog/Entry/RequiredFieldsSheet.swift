@@ -5,16 +5,19 @@ import UIKit
 
 /// Shown before logging a project that has required fields. Nothing is created until every
 /// required field is filled and "Done" is tapped; cancelling creates nothing.
+/// With a `day` the entry is a back-filled one on that day (no time of day); without, it is now.
 struct RequiredFieldsSheet: View {
     let project: Project
+    let day: LocalDay?
     let onDone: (Entry) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var inputs: [UUID: FieldInput] = [:]
     @State private var saveFailed = false
     @State private var invalidNumbers: Set<UUID> = []
 
-    init(project: Project, onDone: @escaping (Entry) -> Void) {
+    init(project: Project, day: LocalDay? = nil, onDone: @escaping (Entry) -> Void) {
         self.project = project
+        self.day = day
         self.onDone = onDone
     }
 
@@ -73,7 +76,7 @@ struct RequiredFieldsSheet: View {
         endEditing()
         guard isComplete, let context = project.modelContext else { return }
         do {
-            let entry = try EntryService(context: context).log(project, on: nil, values: inputs)
+            let entry = try EntryService(context: context).log(project, on: day, values: inputs)
             dismiss()
             onDone(entry)
         } catch {

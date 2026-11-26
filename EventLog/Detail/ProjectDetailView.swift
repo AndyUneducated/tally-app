@@ -1,0 +1,207 @@
+import EventLogCore
+import SwiftData
+import SwiftUI
+
+/// A project's "since last" number and its history. Reached by touching and holding a tile.
+struct ProjectDetailView: View {
+    let project: Project
+    let model: HomeModel
+
+    @AppStorage("didLongPress") private var didLongPress = false
+    @Environment(\.dismiss) private var dismiss
+    @State private var sheet: DetailSheet?
+    /// What to open once the current sheet has finished closing (two sheets cannot overlap).
+    @State private var followUp: FollowUp?
+    @State private var entryToDelete: Entry?
+    @State private var projectToDelete: Project?
+    @State private var confirmingArchive = false
+    /// Set just before the project is deleted so nothing reads the dead model while the page pops.
+    @State private var isGone = false
+    /// Bumped after anything that changes entries, so the list and the card are read afresh.
+    @State private var refresh = 0
+
+    private enum DetailSheet: Identifiable {
+        case editor, pickDate
+        case required(LocalDay)
+        case entry(Entry)
+
+        var id: String {
+            switch self {
+            case .editor: "editor"
+            case .pickDate: "pickDate"
+            case .required(let day): "required-\(day.key)"
+            case .entry(let entry): "entry-\(entry.id)"
+            }
+        }
+    }
+
+    private enum FollowUp {
+        case startPast(LocalDay)
+        case openEntry(Entry)
+    }
+
+    var body: some View {
+        if isGone {
+            Theme.background.ignoresSafeArea()
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        let _ = refresh
+        return List {
+            Section {
+                SinceLastCard(summary: model.summary(for: project))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            Section {
+                let entries = sortedEntries
+                if entries.isEmpty {
+                    Text("No entries yet")
+                        .foregroundStyle(Theme.textMuted)
+                        .listRowBackground(Theme.tile)
+                }
+                ForEach(entries) { entry in
+                    Button { sheet = .entry(entry) } label: {
+                        EntryHistoryRow(entry: entry, showsTime: project.tracksTime, today: model.today)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Theme.tile)
+                    .swipeActions {
+                        Button("Delete", role: .destructive) { entryToDelete = entry }
+                    }
+                    .accessibilityIdentifier("history-row")
+                }
+            } header: {
+                Text("History")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle(Text(verbatim: project.name))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { menu } }
+        .sheet(item: $sheet, onDismiss: sheetDismissed) { sheet in
+            switch sheet {
+            case .editor:
+                ProjectEditorView(project: project, model: model)
+            case .pickDate:
+                PastEntryDateSheet { followUp = .startPast($0) }
+            case .required(let day):
+                RequiredFieldsSheet(project: project, day: day) { followUp = .openEntry($0) }
+            case .entry(let entry):
+                EntrySheet(entry: entry)
+            }
+        }
+        .alert("Delete this entry?", isPresented: Binding(get: { entryToDelete != nil }, set: { if !$0 { entryToDelete = nil } })) {
+            Button("Delete", role: .destructive) {
+                if let entry = entryToDelete { model.delete(entry); refresh += 1 }
+                entryToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { entryToDelete = nil }
+        } message: {
+            Text("This can't be undone.")
+        }
+        .alert("Archive “\(project.name)”?", isPresented: $confirmingArchive) {
+            Button("Archive") { archive() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It leaves the home screen. You can restore it in Settings.")
+        }
+        .projectDeleteAlert($projectToDelete) { delete($0) }
+        .onAppear { didLongPress = true }
+    }
+
+    private var menu: some View {
+        Menu {
+            Button { sheet = .editor } label: { Label("Edit project", systemImage: "pencil") }
+                .accessibilityIdentifier("detail-edit")
+            Button { sheet = .pickDate } label: { Label("Add a past entry", systemImage: "calendar.badge.plus") }
+                .accessibilityIdentifier("detail-add-past")
+            Divider()
+            Button { confirmingArchive = true } label: { Label("Archive", systemImage: "archivebox") }
+                .accessibilityIdentifier("detail-archive")
+            Button(role: .destructive) { projectToDelete = project } label: { Label("Delete project", systemImage: "trash") }
+                .accessibilityIdentifier("detail-delete")
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("detail-menu")
+    }
+
+    /// Newest day first; within a day, newest created first.
+    private var sortedEntries: [Entry] {
+        (project.entries ?? []).sorted { ($0.dayKey, $0.createdAt) > ($1.dayKey, $1.createdAt) }
+    }
+
+    // MARK: - Actions
+
+    private func sheetDismissed() {
+        refresh += 1
+        guard let next = followUp else { return }
+        followUp = nil
+        switch next {
+        case .openEntry(let entry):
+            sheet = .entry(entry)
+        case .startPast(let day):
+            if model.hasRequiredFields(project) {
+                sheet = .required(day)
+            } else if let entry = model.logPast(project, on: day) {
+                sheet = .entry(entry)
+            }
+        }
+    }
+
+    private func archive() {
+        if model.setArchived(project, true) { dismiss() }
+    }
+
+    private func delete(_ target: Project) {
+        isGone = true
+        if model.delete(target) { dismiss() } else { isGone = false }
+    }
+}
+
+/// The one number at the top: how long since the last entry.
+private struct SinceLastCard: View {
+    let summary: ProjectSummary
+
+    var body: some View {
+        let relative = RelativeDay(summary: summary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Since last")
+                .font(.caption)
+                .foregroundStyle(Theme.textMuted)
+            ViewThatFits(in: .horizontal) {
+                numberLine(relative)
+                VStack(alignment: .leading, spacing: 0) { numberLine(relative) }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.tile, in: .rect(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.tileBorder, lineWidth: 1))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Since last"))
+        .accessibilityValue(relative.spokenText)
+        .accessibilityIdentifier("detail-since-last")
+    }
+
+    private func numberLine(_ relative: RelativeDay) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(relative.bigText)
+                .scaledNumberFont(30)
+                .foregroundStyle(relative.isNever ? Theme.textSecondary : Theme.textPrimary)
+                .lineLimit(1)
+            if !relative.unitText.isEmpty {
+                Text(relative.unitText)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.textMuted)
+                    .lineLimit(1)
+            }
+        }
+    }
+}

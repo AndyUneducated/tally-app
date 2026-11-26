@@ -25,6 +25,38 @@ enum Theme {
         return Color("Project\(((index % count) + count) % count)")
     }
 
-    /// Monospaced, for the big numbers.
+    /// Monospaced, for the big numbers. Scales with Dynamic Type through `scaledFont`.
     static let numberFont: Font = .system(size: 26, weight: .semibold, design: .monospaced)
+}
+
+/// A fixed-size font that grows with Dynamic Type: `size` is the point size at the default text
+/// size, scaled the way `style` scales. Keeps the designed sizes while honouring large text.
+private struct ScaledFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+
+    init(size: CGFloat, weight: Font.Weight, design: Font.Design, style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.design = design
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight, design: design))
+    }
+}
+
+extension View {
+    func scaledFont(
+        _ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default,
+        relativeTo style: Font.TextStyle = .body
+    ) -> some View {
+        modifier(ScaledFont(size: size, weight: weight, design: design, style: style))
+    }
+
+    /// The big monospaced number, at `Theme.numberFont`'s size, scaling with Dynamic Type.
+    func scaledNumberFont(_ size: CGFloat = 26) -> some View {
+        scaledFont(size, weight: .semibold, design: .monospaced, relativeTo: .title)
+    }
 }

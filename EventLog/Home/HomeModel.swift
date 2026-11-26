@@ -119,6 +119,46 @@ final class HomeModel {
         return saved
     }
 
+    func archivedProjects() -> [Project] {
+        (try? projectService.archivedProjects()) ?? []
+    }
+
+    /// Archives or restores a project. False if the store refused (the UI shows its alert).
+    @discardableResult
+    func setArchived(_ project: Project, _ archived: Bool) -> Bool {
+        let done = (try? projectService.setArchived(project, archived)) != nil
+        if !done { saveFailed = true }
+        projectListChanged()
+        return done
+    }
+
+    /// Deletes the project and all its entries for good.
+    @discardableResult
+    func delete(_ project: Project) -> Bool {
+        let done = (try? projectService.delete(project)) != nil
+        if !done { saveFailed = true }
+        projectListChanged()
+        return done
+    }
+
+    /// Deletes one history entry (the detail page's swipe action).
+    func delete(_ entry: Entry) {
+        do { try entryService.delete(entry) } catch { saveFailed = true }
+        reload()
+    }
+
+    func hasRequiredFields(_ project: Project) -> Bool {
+        !entryService.requiredFields(of: project).isEmpty
+    }
+
+    /// Back-fills an entry on `day` and returns it so the caller can open its sheet.
+    func logPast(_ project: Project, on day: LocalDay) -> Entry? {
+        let entry = try? entryService.logPast(project, on: day)
+        if entry == nil { saveFailed = true }
+        reload()
+        return entry
+    }
+
     /// Drag-to-reorder: puts `moved` where `target` is.
     func move(_ moved: Project, onto target: Project) {
         guard moved.id != target.id,

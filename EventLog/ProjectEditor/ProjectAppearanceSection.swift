@@ -65,7 +65,7 @@ struct ProjectAppearanceSection: View {
             .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(symbol.map { Text(verbatim: $0) } ?? Text("None"))
+        .accessibilityLabel(symbol.map { Text(LocalizedStringKey("icon.\($0)")) } ?? Text("None"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("icon-\(symbol ?? "none")")
     }

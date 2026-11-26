@@ -70,7 +70,11 @@ struct FieldEditorView: View {
                 LabeledContent {
                     Text(field.type.title).foregroundStyle(Theme.textMuted)
                 } label: {
-                    Label("Type", systemImage: "lock.fill")
+                    Label {
+                        Text("Type")
+                    } icon: {
+                        Image(systemName: "lock.fill").foregroundStyle(Theme.textMuted)
+                    }
                 }
                 .accessibilityIdentifier("field-type-locked")
                 .listRowBackground(Theme.tile)

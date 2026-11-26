@@ -6,18 +6,25 @@ struct LogToast: View {
     let onUndo: () -> Void
     let onDetails: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 14) {
+        // At accessibility sizes the message gets its own lines and the buttons sit below it.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
+        layout {
             Text("Logged \(projectName)")
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Undo", action: onUndo)
-                .accessibilityIdentifier("toast-undo")
-            Button("Add details", action: onDetails)
-                .accessibilityIdentifier("toast-details")
+            HStack(spacing: 20) {
+                Button("Undo", action: onUndo)
+                    .accessibilityIdentifier("toast-undo")
+                Button("Add details", action: onDetails)
+                    .accessibilityIdentifier("toast-details")
+            }
         }
-        .font(.system(size: 13))
-        .fontWeight(.regular)
+        .scaledFont(13)
         .foregroundStyle(Theme.toastForeground)
         .buttonStyle(ToastButtonStyle())
         .padding(.horizontal, 14)

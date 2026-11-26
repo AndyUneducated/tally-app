@@ -33,6 +33,8 @@ extension RelativeDay {
 struct ProjectTile: View {
     let project: Project
     let summary: ProjectSummary
+    /// 112 at the default text size; the tile only ever grows, so large text never overlaps.
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 112
 
     var body: some View {
         let relative = RelativeDay(summary: summary)
@@ -51,25 +53,18 @@ struct ProjectTile: View {
             }
             Spacer(minLength: 0)
             Text(project.name)
-                .font(.system(size: 14, weight: .medium))
+                .scaledFont(14, weight: .medium, relativeTo: .subheadline)
                 .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(relative.bigText)
-                    .font(relative.isNever ? .system(size: 14) : Theme.numberFont)
-                    .foregroundStyle(relative.isNever ? Theme.textSecondary : Theme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if !relative.unitText.isEmpty {
-                    Text(relative.unitText)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Theme.textMuted)
-                        .lineLimit(1)
-                }
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            // The number and its unit wrap onto two lines rather than shrink or truncate.
+            ViewThatFits(in: .horizontal) {
+                numberLine(relative)
+                VStack(alignment: .leading, spacing: 0) { numberLine(relative) }
             }
         }
         .padding(12)
-        .frame(height: 112)
+        .frame(minHeight: minHeight)
         .frame(maxWidth: .infinity)
         .background(Theme.tile, in: .rect(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.tileBorder, lineWidth: 1))
@@ -81,15 +76,46 @@ struct ProjectTile: View {
     }
 }
 
+extension ProjectTile {
+    @ViewBuilder fileprivate func numberLine(_ relative: RelativeDay) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(relative.bigText)
+                .modifier(BigTextFont(isNever: relative.isNever))
+                .foregroundStyle(relative.isNever ? Theme.textSecondary : Theme.textPrimary)
+                .lineLimit(1)
+            if !relative.unitText.isEmpty {
+                Text(relative.unitText)
+                    .scaledFont(11, weight: .medium, relativeTo: .caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// "Not yet" is plain text; a day count or "Today" is the big monospaced number.
+private struct BigTextFont: ViewModifier {
+    let isNever: Bool
+    func body(content: Content) -> some View {
+        if isNever {
+            content.scaledFont(14, relativeTo: .subheadline)
+        } else {
+            content.scaledNumberFont()
+        }
+    }
+}
+
 /// The dashed "New" tile.
 struct NewProjectTile: View {
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 112
+
     var body: some View {
         VStack(spacing: 2) {
-            Image(systemName: "plus").font(.system(size: 22, weight: .light))
-            Text("New").font(.system(size: 12))
+            Image(systemName: "plus").scaledFont(22, weight: .light, relativeTo: .title2)
+            Text("New").scaledFont(12, relativeTo: .caption)
         }
         .foregroundStyle(Theme.textMuted)
-        .frame(height: 112)
+        .frame(minHeight: minHeight)
         .frame(maxWidth: .infinity)
         .overlay(
             RoundedRectangle(cornerRadius: 18)
