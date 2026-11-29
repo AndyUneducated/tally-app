@@ -55,7 +55,8 @@ enum DemoSeed {
         }
     }
 
-    /// `-seedDemoHistory`: two projects logged days ago, so tiles show "3 days ago" and "1 day ago".
+    /// `-seedDemoHistory`: projects logged days ago, so tiles show "3 days ago" and "1 day ago", and one
+    /// logged twice today ("Today ×2"): seven projects in all, with "New project" four rows of two.
     /// Separate from `run` because tests rely on the `run` projects starting out never logged.
     static func runHistory(in context: ModelContext) throws {
         let projects = ProjectService(context: context)
@@ -67,6 +68,9 @@ enum DemoSeed {
             let project = try projects.createProject(name: name)
             _ = try entries.logPast(project, on: today.adding(days: -daysAgo))
         }
+        let stretch = try projects.createProject(name: chinese ? "拉伸" : "Stretch")
+        _ = try entries.logPast(stretch, on: today)
+        _ = try entries.logPast(stretch, on: today)
     }
 }
 #endif

@@ -8,22 +8,23 @@ import XCTest
 final class FinalScreenshotUITests: XCTestCase {
     private struct Names {
         let headache, severity, severe, medicine, pain, pills, lasted, dizzy, fever, newProject, price, add, cancel, discard: String
-        let temperature, water: String
+        let temperature, water, medium, nap, slept: String
         let thirtyMinutes: String
     }
     private let en = Names(headache: "Headache", severity: "Severity", severe: "Severe", medicine: "Took medicine",
                            pain: "Pain", pills: "Pills", lasted: "Lasted", dizzy: "Dizzy", fever: "Fever",
                            newProject: "Haircut", price: "Price", add: "Add", cancel: "Cancel", discard: "Discard",
-                           temperature: "Temperature", water: "Water", thirtyMinutes: "30m")
+                           temperature: "Temperature", water: "Water", medium: "Medium", nap: "Nap", slept: "Slept", thirtyMinutes: "30m")
     private let zh = Names(headache: "头疼", severity: "程度", severe: "重", medicine: "吃药",
                            pain: "疼痛", pills: "药量", lasted: "持续", dizzy: "头晕", fever: "发烧",
                            newProject: "理发", price: "价格", add: "添加", cancel: "取消", discard: "放弃",
-                           temperature: "体温", water: "喝水", thirtyMinutes: "30分")
+                           temperature: "体温", water: "喝水", medium: "中", nap: "小睡", slept: "睡了", thirtyMinutes: "30分")
 
     private func launch(chinese: Bool, dark: Bool, largestText: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         // `-didLongPress NO` brings back the first-run hint the simulator remembers as seen.
-        app.launchArguments += ["-inMemoryStore", "-seedDemo", "-seedDemoHistory", "-didLongPress", "NO"]
+        app.launchArguments += ["-inMemoryStore", "-seedDemo", "-seedDemoHistory", "-didLongPress", "NO",
+                                "-trayTimeScale", "30"]   // the tray must not vanish mid-capture
         app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         XCUIDevice.shared.appearance = dark ? .dark : .light
@@ -206,6 +207,118 @@ final class FinalScreenshotUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["archived-empty"].waitForExistence(timeout: 5))
         shoot(app, "settings-empty", tag)
     }
+
+    // MARK: Detail tray set (folder `tray`)
+
+    /// Writes a text file next to the tray screenshots.
+    private func note(_ text: String, named name: String) {
+        let base = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"].map { URL(fileURLWithPath: $0) }
+            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("EventLogScreens")
+        let dir = base.appendingPathComponent("tray")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    private func shootTray(_ app: XCUIApplication, _ name: String, _ tag: String) {
+        let png = app.screenshot().pngRepresentation
+        Screenshots.write(png, named: "\(name)-\(tag)", folder: "tray")
+        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+        attachment.name = "tray-\(name)-\(tag)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// A new project whose only field is an optional one of `type`, made in the project editor.
+    private func createProject(_ app: XCUIApplication, name: String, field: String, type: String, add addWord: String) {
+        app.buttons["tile-new"].tapWhenHittable()
+        let nameBox = app.textFields["editor-name"]
+        XCTAssertTrue(nameBox.waitForExistence(timeout: 5))
+        nameBox.typeText(name)
+        app.buttons["add-field"].tap()
+        let row = app.buttons["type-\(type)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let fieldName = app.alerts.textFields.firstMatch
+        XCTAssertTrue(fieldName.waitForExistence(timeout: 5))
+        fieldName.typeText(field)
+        app.alerts.buttons[addWord].tap()
+        XCTAssertTrue(app.buttons["field-\(field)"].waitForExistence(timeout: 5))
+        app.buttons["editor-done"].tap()
+        XCTAssertTrue(app.buttons["tile-\(name)"].waitForExistence(timeout: 5))
+    }
+
+    private func captureTray(chinese: Bool, dark: Bool, largestText: Bool) {
+        let tag = "\(chinese ? "zh" : "en")-\(dark ? "dark" : "light")" + (largestText ? "-axxxl" : "")
+        let n = chinese ? zh : en
+        let app = launch(chinese: chinese, dark: dark, largestText: largestText)
+        let tile = app.buttons["tile-\(n.headache)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 10))
+        sleep(1)
+        shootTray(app, "1-home", tag)
+        let window = app.windows.firstMatch.frame
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-'")).allElementsBoundByIndex
+        let lines = tiles.map { "\($0.identifier) \($0.frame) hittable=\($0.isHittable)" }
+        note("window \(window)\n" + lines.joined(separator: "\n"), named: "tiles-\(tag).txt")
+
+        if largestText {
+            tile.tapWhenHittable()
+            XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
+            sleep(1)
+            shootTray(app, "2-collapsed", tag)
+            return
+        }
+
+        tile.tapWhenHittable()
+        XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
+        sleep(1)
+        shootTray(app, "2-collapsed", tag)
+        app.buttons["\(n.severity)-\(n.medium)"].tap()
+        sleep(1)
+        shootTray(app, "3-collapsed-value", tag)
+        app.buttons["tray-all"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
+        sleep(1)
+        shootTray(app, "5-expanded", tag)
+        let temperature = app.textFields["\(n.temperature)-number"]
+        temperature.tap()
+        temperature.typeText("38.5")
+        sleep(1)
+        shootTray(app, "6-expanded-typing", tag)
+        app.buttons["keyboard-done"].tap()
+        app.buttons["tray-done"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForNonExistence(timeout: 5))
+
+        app.buttons["tile-\(n.water)"].tap()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
+        sleep(1)
+        shootTray(app, "4-strip", tag)
+
+        createProject(app, name: n.nap, field: n.slept, type: "duration", add: n.add)
+        app.buttons["tile-\(n.nap)"].tap()
+        XCTAssertTrue(app.buttons["\(n.slept)-set"].waitForExistence(timeout: 5))
+        app.buttons["\(n.slept)-set"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
+        sleep(1)
+        shootTray(app, "7-duration-set-expanded", tag)
+        app.buttons["tray-done"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForNonExistence(timeout: 5))
+
+        createProject(app, name: n.newProject, field: n.price, type: "number", add: n.add)
+        app.buttons["tile-\(n.newProject)"].tap()
+        let price = app.textFields["\(n.price)-number"]
+        XCTAssertTrue(price.waitForExistence(timeout: 5))
+        price.tap()
+        price.typeText("25")
+        sleep(2)
+        shootTray(app, "8-collapsed-typing", tag)
+    }
+
+    func testTrayEnLight() throws { try Screenshots.requireEnabled(); captureTray(chinese: false, dark: false, largestText: false) }
+    func testTrayEnDark() throws { try Screenshots.requireEnabled(); captureTray(chinese: false, dark: true, largestText: false) }
+    func testTrayZhDark() throws { try Screenshots.requireEnabled(); captureTray(chinese: true, dark: true, largestText: false) }
+    func testTrayZhLight() throws { try Screenshots.requireEnabled(); captureTray(chinese: true, dark: false, largestText: false) }
+    func testTrayLargestTextEn() throws { try Screenshots.requireEnabled(); captureTray(chinese: false, dark: false, largestText: true) }
+    func testTrayLargestTextZh() throws { try Screenshots.requireEnabled(); captureTray(chinese: true, dark: true, largestText: true) }
 
     func testScreensEnLight() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: false, largestText: false) }
     func testScreensEnDark() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: true, largestText: false) }
