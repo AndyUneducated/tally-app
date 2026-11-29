@@ -44,7 +44,13 @@ struct NumberControl: View {
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !focused { state.reset(to: Self.number(new)) } }
         .onDisappear { commit() }
-        .task { if autofocus { focused = true } }
+        .task {
+            // After the sheet has finished presenting: focusing earlier brings the keyboard up
+            // without its toolbar ("±" and Done).
+            guard autofocus else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            focused = true
+        }
     }
 
     /// "37.5 °C": a sample with the field's decimal places, then its unit. Display only.

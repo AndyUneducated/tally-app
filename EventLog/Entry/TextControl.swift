@@ -30,7 +30,13 @@ struct TextControl: View {
                 }
             }
             .accessibilityIdentifier("\(field.name)-text")
-            .task { if autofocus { focused = true } }
+            .task {
+                // After the sheet has finished presenting: focusing earlier brings the keyboard up
+                // without its toolbar ("±" and Done).
+                guard autofocus else { return }
+                try? await Task.sleep(for: .milliseconds(450))
+                focused = true
+            }
             .onChange(of: text) { _, new in
                 // Blank text is "unset": the service drops it, and so does the binding.
                 let next: FieldInput? = new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .text(new)

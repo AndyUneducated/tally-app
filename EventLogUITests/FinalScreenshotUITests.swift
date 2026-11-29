@@ -8,20 +8,22 @@ import XCTest
 final class FinalScreenshotUITests: XCTestCase {
     private struct Names {
         let headache, severity, severe, medicine, pain, pills, lasted, dizzy, fever, newProject, price, add, cancel, discard: String
+        let temperature, water: String
         let thirtyMinutes: String
     }
     private let en = Names(headache: "Headache", severity: "Severity", severe: "Severe", medicine: "Took medicine",
                            pain: "Pain", pills: "Pills", lasted: "Lasted", dizzy: "Dizzy", fever: "Fever",
                            newProject: "Haircut", price: "Price", add: "Add", cancel: "Cancel", discard: "Discard",
-                           thirtyMinutes: "30m")
+                           temperature: "Temperature", water: "Water", thirtyMinutes: "30m")
     private let zh = Names(headache: "头疼", severity: "程度", severe: "重", medicine: "吃药",
                            pain: "疼痛", pills: "药量", lasted: "持续", dizzy: "头晕", fever: "发烧",
                            newProject: "理发", price: "价格", add: "添加", cancel: "取消", discard: "放弃",
-                           thirtyMinutes: "30分")
+                           temperature: "体温", water: "喝水", thirtyMinutes: "30分")
 
     private func launch(chinese: Bool, dark: Bool, largestText: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-inMemoryStore", "-seedDemo", "-seedDemoHistory"]
+        // `-didLongPress NO` brings back the first-run hint the simulator remembers as seen.
+        app.launchArguments += ["-inMemoryStore", "-seedDemo", "-seedDemoHistory", "-didLongPress", "NO"]
         app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         XCUIDevice.shared.appearance = dark ? .dark : .light
@@ -101,6 +103,14 @@ final class FinalScreenshotUITests: XCTestCase {
             app.buttons["\(n.pain)-7"].tap()
             sleep(1)
             shoot(app, "entry-set", tag)
+            // A number box in use: the keyboard bar carries "±" and Done.
+            let temperature = app.textFields["\(n.temperature)-number"]
+            temperature.tap()
+            temperature.typeText("5")
+            app.buttons["keyboard-sign"].tap()
+            sleep(1)
+            shoot(app, "entry-keyboard", tag)
+            app.buttons["keyboard-done"].tap()
             app.buttons["\(n.pills)-plus"].tap()
             app.buttons["\(n.pills)-plus"].tap()
             app.buttons["\(n.lasted)-set"].tap()
@@ -152,7 +162,17 @@ final class FinalScreenshotUITests: XCTestCase {
         XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
         sleep(1)
         shoot(app, "detail", tag)
+        // A history row with no details ("No details").
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["tile-\(n.water)"].waitForExistence(timeout: 5))
+        app.buttons["tile-\(n.water)"].press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        sleep(1)
+        shoot(app, "detail-no-details", tag)
         if largestText { return }
+        app.navigationBars.buttons.firstMatch.tap()
+        tile.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
 
         // Alerts: delete an entry (cancelled), then the menu, archive (confirmed).
         let history = app.buttons.matching(identifier: "history-row").firstMatch
@@ -176,11 +196,15 @@ final class FinalScreenshotUITests: XCTestCase {
         XCTAssertTrue(app.buttons["restore-\(n.headache)"].waitForExistence(timeout: 5))
         sleep(1)
         shoot(app, "settings", tag)
-        app.buttons["restore-\(n.headache)"].swipeLeft()
+        // Swipe the whole row (a short name near the left edge leaves too little room to swipe).
+        app.cells.containing(.button, identifier: "restore-\(n.headache)").firstMatch.swipeLeft()
         app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Delete", "删除")).firstMatch.tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
         shoot(app, "alert-delete-project", tag)
         app.alerts.buttons[n.cancel].tap()
+        app.buttons["restore-\(n.headache)"].tap()
+        XCTAssertTrue(app.staticTexts["archived-empty"].waitForExistence(timeout: 5))
+        shoot(app, "settings-empty", tag)
     }
 
     func testScreensEnLight() throws { try Screenshots.requireEnabled(); capture(chinese: false, dark: false, largestText: false) }

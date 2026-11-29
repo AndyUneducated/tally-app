@@ -17,8 +17,25 @@ public enum EntrySummaryText {
         let fields = (entry.project?.fields ?? []).sorted { $0.sortIndex < $1.sortIndex }
         return fields.compactMap { field -> String? in
             guard let value = values.first(where: { $0.field?.id == field.id }) else { return nil }
-            return part(for: value, field: field, noWord: noWord, locale: locale)
+            return part(for: value, field: field, noWord: noWord, locale: locale).map(glued)
         }
+    }
+
+    /// Ties every digit to the characters next to it with U+2060 (WORD JOINER, invisible and not
+    /// spoken), so a number cannot wrap away from its unit or split ("30" / "分", "7/" / "10").
+    /// Chinese otherwise allows a break before any ideograph. Spaces still allow a break.
+    public static func glued(_ text: String) -> String {
+        var result = ""
+        var previous: Character?
+        for character in text {
+            if let previous, !previous.isWhitespace, !character.isWhitespace,
+               previous.isNumber || character.isNumber {
+                result.append("\u{2060}")
+            }
+            result.append(character)
+            previous = character
+        }
+        return result
     }
 
     /// `parts` joined with `separator`.

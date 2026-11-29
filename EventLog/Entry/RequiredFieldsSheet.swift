@@ -35,8 +35,11 @@ struct RequiredFieldsSheet: View {
     }
 
     /// The fields plus room for the navigation bar and the grabber.
+    /// When the keyboard comes up at once, the system's medium detent: a custom-height sheet and
+    /// the keyboard re-lay each other out without end.
     private var fittedDetent: PresentationDetent {
-        contentHeight.map { .height($0 + 72) } ?? .medium
+        guard autofocusID == nil else { return .medium }
+        return contentHeight.map { .height($0 + 72) } ?? .medium
     }
 
     private var isComplete: Bool {
@@ -53,7 +56,12 @@ struct RequiredFieldsSheet: View {
                 }
                 .padding(14)
                 .environment(\.projectTint, Theme.projectColor(project.colorIndex))
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured in
+                    // Whole points, ignoring sub-2 pt changes, so the detent cannot chase its own
+                    // re-layout.
+                    let height = measured.rounded(.up)
+                    if contentHeight.map({ abs(height - $0) >= 2 }) ?? (height > 0) { contentHeight = height }
+                }
             }
             .scrollDismissesKeyboard(.interactively)
             .onPreferenceChange(InvalidNumberFields.self) { invalidNumbers = $0 }

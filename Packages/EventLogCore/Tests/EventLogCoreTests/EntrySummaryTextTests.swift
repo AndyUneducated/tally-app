@@ -32,7 +32,7 @@ private let en = Locale(identifier: "en_US")
 
     func summary(_ values: [UUID: FieldInput]) throws -> String {
         let entry = try entries.log(project, on: nil, values: values)
-        return EntrySummaryText.summary(for: entry, noWord: "No", locale: en)
+        return EntrySummaryText.summary(for: entry, noWord: "No", locale: en).replacingOccurrences(of: "\u{2060}", with: "")
     }
 }
 
@@ -69,7 +69,7 @@ private let en = Locale(identifier: "en_US")
     try fx.projects.removeOption(fx.optionID("Mild", in: severity), from: severity)
     try fx.projects.removeOption(medium, from: severity)
     try fx.projects.removeOption(stress, from: triggers)
-    #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en) == "Medium\u{00A0}·\u{00A0}Stress")
+    #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en).replacingOccurrences(of: "\u{2060}", with: "") == "Medium\u{00A0}·\u{00A0}Stress")
 }
 
 @Test @MainActor func summaryFormatsNumberUnitAndDuration() throws {
@@ -105,7 +105,7 @@ private let en = Locale(identifier: "en_US")
         pain.id: .number(7),
     ])
     let parts = EntrySummaryText.parts(for: entry, noWord: "No", locale: en)
-    #expect(parts == ["Severe", "Took medicine", "7/5"])
+    #expect(parts.map { $0.replacingOccurrences(of: "\u{2060}", with: "") } == ["Severe", "Took medicine", "7/5"])
     let text = EntrySummaryText.summary(for: entry, noWord: "No", locale: en)
     #expect(text == parts.joined(separator: EntrySummaryText.separator))
     // Every breakable space sits inside a value, never next to a separator.
@@ -122,4 +122,14 @@ private let en = Locale(identifier: "en_US")
     let entry = try fx.entries.log(fx.project, on: nil, values: [:])
     #expect(EntrySummaryText.parts(for: entry, noWord: "No", locale: en).isEmpty)
     #expect(EntrySummaryText.summary(for: entry, noWord: "No", locale: en).isEmpty)
+}
+
+/// A number never wraps away from its unit or its own digits ("30分", "7/10", "38.5"): Chinese
+/// text may break before any ideograph, so digits are tied to their neighbours with U+2060.
+@Test func numbersStayGluedToTheirUnits() {
+    #expect(EntrySummaryText.glued("30分") == "3\u{2060}0\u{2060}分")
+    #expect(EntrySummaryText.glued("1小时 30分") == "1\u{2060}小时 3\u{2060}0\u{2060}分")
+    #expect(EntrySummaryText.glued("7/10") == "7\u{2060}/\u{2060}1\u{2060}0")
+    #expect(EntrySummaryText.glued("Took medicine") == "Took medicine", "words still wrap at spaces")
+    #expect(EntrySummaryText.glued("吃药") == "吃药")
 }
