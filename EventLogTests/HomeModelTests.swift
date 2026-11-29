@@ -7,11 +7,11 @@ import EventLogCore
 @MainActor
 struct HomeModelTests {
     private func makeModel(
-        toastDuration: Duration = .seconds(5), onChange: @escaping () -> Void = {},
+        trayTimeScale: Double = 1, onChange: @escaping () -> Void = {},
         onWidgetChange: @escaping () -> Void = {}
     ) throws -> (HomeModel, ModelContainer) {
         let container = try Store.container(inMemory: true)
-        let model = HomeModel(context: container.mainContext, toastDuration: toastDuration,
+        let model = HomeModel(context: container.mainContext, trayTimeScale: trayTimeScale,
                               projectListDidChange: onChange, widgetsDidChange: onWidgetChange)
         return (model, container)
     }
@@ -35,33 +35,36 @@ struct HomeModelTests {
         return condition()
     }
 
-    @Test func tapLogsOneEntryAndShowsToast() throws {
+    @Test func tapLogsOneEntryAndShowsTheTray() throws {
         let (model, container) = try makeModel()
         let project = try makeProject("Cola", in: model)
         model.tap(project)
         #expect(project.entries?.count == 1)
-        #expect(model.toast?.projectName == "Cola")
+        let tray = try #require(model.tray)
+        #expect(tray.entry.project === project)
+        #expect(tray.plan.isStrip, "no fields: only the title row")
+        #expect(tray.lifecycle.mode == .strip)
         #expect(model.summary(for: project).todayCount == 1)
         _ = container
     }
 
-    @Test func undoDeletesTheEntryAndClearsToast() throws {
+    @Test func undoDeletesTheEntryAndClosesTheTray() throws {
         let (model, container) = try makeModel()
         let project = try makeProject("Cola", in: model)
         model.tap(project)
         model.undo()
         #expect(project.entries?.isEmpty == true)
-        #expect(model.toast == nil)
+        #expect(model.tray == nil)
         _ = container
     }
 
-    @Test func secondTapReplacesToastAndUndoRemovesOnlyTheLatest() throws {
+    @Test func secondTapReplacesTheTrayAndUndoRemovesOnlyTheLatest() throws {
         let (model, container) = try makeModel()
         let project = try makeProject("Cola", in: model)
         model.tap(project)
-        let first = try #require(model.toast).entry
+        let first = try #require(model.tray).entry
         model.tap(project)
-        #expect(model.toast?.entry !== first)
+        #expect(model.tray?.entry !== first)
         model.undo()
         #expect(project.entries?.count == 1)
         _ = container
@@ -75,10 +78,10 @@ struct HomeModelTests {
         model.tap(project)
         #expect(model.pendingRequired === project)
         #expect(project.entries?.isEmpty == true)
-        #expect(model.toast == nil)
+        #expect(model.tray == nil)
     }
 
-    @Test func completingRequiredFieldsClosesTheSheetAndShowsTheToast() throws {
+    @Test func completingRequiredFieldsClosesTheSheetAndShowsTheTray() throws {
         let (model, container) = try makeModel()
         let project = try makeProject("Pain", in: model)
         let field = try ProjectService(context: container.mainContext).addField(to: project, name: "Level", type: .rating)
@@ -87,17 +90,16 @@ struct HomeModelTests {
         let entry = try EntryService(context: container.mainContext).log(project, on: nil, values: [field.id: .number(3)])
         model.completeRequired(entry)
         #expect(model.pendingRequired == nil)
-        #expect(model.toast?.entry === entry)
-        #expect(model.toast?.projectName == "Pain")
+        #expect(model.tray?.entry === entry)
         #expect(model.summary(for: project).todayCount == 1)
     }
 
-    @Test func toastDismissesItselfAfterTheDuration() async throws {
-        let (model, container) = try makeModel(toastDuration: .milliseconds(50))
+    @Test func trayDismissesItselfAfterItsTimeout() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.01)   // 6 s -> 60 ms
         let project = try makeProject("Cola", in: model)
         model.tap(project)
-        #expect(model.toast != nil)
-        #expect(try await eventually { model.toast == nil })
+        #expect(model.tray != nil)
+        #expect(try await eventually { model.tray == nil })
         #expect(project.entries?.count == 1)
         _ = container
     }
@@ -105,8 +107,8 @@ struct HomeModelTests {
     /// Margins of a whole second either side, so a loaded machine cannot flip the result: the
     /// check runs 4 s after the first tap (its 3 s timer would have fired) and 2 s after the
     /// second (whose timer fires at 3 s).
-    @Test func newToastRestartsTheTimer() async throws {
-        let (model, container) = try makeModel(toastDuration: .seconds(3))
+    @Test func newTrayRestartsTheTimer() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.5)   // 6 s -> 3 s
         let project = try makeProject("Cola", in: model)
         let clock = ContinuousClock()
         let firstTap = clock.now
@@ -115,12 +117,162 @@ struct HomeModelTests {
         model.tap(project)
         let secondTap = clock.now
         try await Task.sleep(until: firstTap + .seconds(4))
-        let stillShowing = model.toast != nil
+        let stillShowing = model.tray != nil
         if clock.now - secondTap < .seconds(3) {   // only meaningful while the second timer cannot have fired
-            #expect(stillShowing, "the first tap's timer must not dismiss the second toast")
+            #expect(stillShowing, "the first tap's timer must not dismiss the second tray")
         }
-        #expect(try await eventually { model.toast == nil })
+        #expect(try await eventually { model.tray == nil })
         _ = container
+    }
+
+    /// Touching the tray stops its timer; a value written afterwards starts the shorter one.
+    @Test func touchingTheTrayKeepsItUntilAValueIsWritten() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.02)   // 6 s -> 120 ms, 4 s -> 80 ms
+        let project = try makeProject("Headache", in: model)
+        _ = try ProjectService(context: container.mainContext).addField(to: project, name: "Took medicine", type: .boolean)
+        model.tap(project)
+        model.trayTouched()
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(model.tray != nil, "touched: no timer")
+        model.trayValueCommitted()
+        #expect(model.tray?.lifecycle.autoDismissAfter == .seconds(4))
+        #expect(try await eventually { model.tray == nil })
+    }
+
+    /// Review focus 2: while a box in the tray has the keyboard, values typed never let it close.
+    @Test func typingInTheTrayKeepsItOpen() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.02)
+        let project = try makeProject("Fever", in: model)
+        _ = try ProjectService(context: container.mainContext).addField(to: project, name: "Temperature", type: .number)
+        model.tap(project)
+        model.trayTyping(true)
+        model.trayValueCommitted()   // a keystroke
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(model.tray != nil, "no timer while typing")
+        model.trayTyping(false)
+        model.trayTyping(true)    // the keyboard hides and shows again while the sheet resizes
+        model.trayTyping(false)
+        #expect(try await eventually { model.tray == nil }, "the shorter wait once the keyboard is gone")
+    }
+
+    /// The expanded tray never closes by itself.
+    @Test func anExpandedTrayStays() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.01)
+        let project = try makeProject("Headache", in: model)
+        _ = try ProjectService(context: container.mainContext).addField(to: project, name: "Took medicine", type: .boolean)
+        model.tap(project)
+        model.expandTray()
+        model.trayValueCommitted()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(model.tray?.lifecycle.mode == .expanded)
+        model.dismissTray()
+        #expect(model.tray == nil)
+    }
+
+    /// Review focus 1: a tap on another tile while the tray is open replaces it. The first
+    /// entry keeps what was filled in, nothing is logged twice, and the new tray is the new
+    /// project's.
+    @Test func tappingAnotherTileReplacesTheTrayAndKeepsTheFirstEntrysValues() throws {
+        let (model, container) = try makeModel()
+        let services = ProjectService(context: container.mainContext)
+        let headache = try makeProject("Headache", in: model)
+        let medicine = try services.addField(to: headache, name: "Took medicine", type: .boolean)
+        let cola = try makeProject("Cola", in: model)
+        let size = try services.addField(to: cola, name: "Size", type: .count)
+        _ = try services.addField(to: cola, name: "Notes", type: .text)
+
+        model.tap(headache)
+        let first = try #require(model.tray)
+        #expect(first.plan.quickFieldID == medicine.id)
+        #expect(!first.plan.showsAllLink, "one field: no link")
+        try EntryService(context: container.mainContext).setValue(.bool(true), for: medicine, in: first.entry)
+        model.trayValueCommitted()
+
+        model.tap(cola)
+        let second = try #require(model.tray)
+        #expect(second.id != first.id)
+        #expect(second.entry.project === cola)
+        #expect(second.plan.quickFieldID == size.id)
+        #expect(second.plan.totalFields == 2 && second.plan.showsAllLink)
+        #expect(second.lifecycle.mode == .collapsed)
+
+        let fresh = ModelContext(container)
+        #expect(try fresh.fetchCount(FetchDescriptor<Entry>()) == 2)
+        let values = try fresh.fetch(FetchDescriptor<FieldValue>())
+        #expect(values.count == 1)
+        #expect(values.first?.bool == true)
+        #expect(values.first?.entry?.id == first.entry.id)
+    }
+
+    /// Review focus 3: Undo after details were filled removes the entry and all its values.
+    @Test func undoAfterFillingDetailsLeavesNoValuesBehind() throws {
+        let (model, container) = try makeModel()
+        let services = ProjectService(context: container.mainContext)
+        let project = try makeProject("Headache", in: model)
+        let medicine = try services.addField(to: project, name: "Took medicine", type: .boolean)
+        let pain = try services.addField(to: project, name: "Pain", type: .rating)
+        model.tap(project)
+        let tray = try #require(model.tray)
+        let entries = EntryService(context: container.mainContext)
+        try entries.setValue(.bool(false), for: medicine, in: tray.entry)
+        try entries.setValue(.number(7), for: pain, in: tray.entry)
+        model.trayValueCommitted()
+        model.undo()
+
+        #expect(model.tray == nil)
+        let fresh = ModelContext(container)
+        #expect(try fresh.fetchCount(FetchDescriptor<Entry>()) == 0)
+        #expect(try fresh.fetchCount(FetchDescriptor<FieldValue>()) == 0)
+        #expect(try fresh.fetchCount(FetchDescriptor<FieldDefinition>()) == 2, "the fields themselves stay")
+    }
+
+    /// Review focus 4: when every active field is required, the tray after the required-fields
+    /// sheet offers no field of its own, only "All n details".
+    @Test func allRequiredProjectsTrayHasOnlyTheAllLink() throws {
+        let (model, container) = try makeModel()
+        let project = try makeProject("Pain", in: model)
+        let field = try ProjectService(context: container.mainContext).addField(to: project, name: "Level", type: .rating)
+        field.isRequired = true
+        model.tap(project)
+        let entry = try EntryService(context: container.mainContext).log(project, on: nil, values: [field.id: .number(3)])
+        model.completeRequired(entry)
+        let tray = try #require(model.tray)
+        #expect(tray.plan.quickFieldID == nil)
+        #expect(tray.plan.showsAllLink)
+        #expect(tray.plan.totalFields == 1)
+        #expect(tray.lifecycle.mode == .collapsed)
+        #expect(model.pendingRequired == nil)
+    }
+
+    /// Review focus 5: the widget's link (or a tile with required fields) while the tray is open
+    /// closes the tray first; going to a detail page closes it and leaves no `pendingRequired`.
+    @Test func widgetLinkOrDetailPageClosesTheTray() throws {
+        let (model, container) = try makeModel()
+        let cola = try makeProject("Cola", in: model)
+        let pain = try makeProject("Pain", in: model)
+        let field = try ProjectService(context: container.mainContext).addField(to: pain, name: "Level", type: .rating)
+        field.isRequired = true
+
+        model.tap(cola)
+        #expect(model.tray != nil)
+        let target = try #require(model.requiredFieldsTarget(for: LogLink.url(projectID: pain.id)))
+        #expect(model.askForRequiredFields(target))
+        #expect(model.tray == nil, "one sheet at a time")
+        #expect(model.pendingRequired === pain)
+        model.pendingRequired = nil   // the sheet was cancelled
+
+        model.tap(cola)
+        model.tap(pain)   // a tile with required fields tapped under the tray
+        #expect(model.tray == nil)
+        #expect(model.pendingRequired === pain)
+        model.pendingRequired = nil
+
+        model.tap(cola)
+        model.dismissTray()   // what the home screen does when a detail page or Settings opens
+        #expect(model.tray == nil)
+        #expect(model.pendingRequired == nil)
+        #expect(cola.entries?.count == 3)
+        #expect(pain.entries?.isEmpty == true)
     }
 
     @Test func projectListChangesNotifyShortcuts() throws {
@@ -203,7 +355,13 @@ struct HomeModelTests {
         model.tap(project); changed("tap")
         model.undo(); changed("undo")
         model.tap(project); changed("tap")
-        let entry = try #require(model.toast?.entry)
+        let entry = try #require(model.tray?.entry)
+        model.dismissTray()
+        #expect(reloads == expected, "a tray closed with nothing written changes nothing")
+        model.tap(project); changed("tap")
+        model.trayValueCommitted()
+        #expect(reloads == expected, "not on every value")
+        model.dismissTray(); changed("tray closed after values were written")
         model.entryChanged(); changed("entry sheet closed")
         model.delete(entry); changed("history delete")
         _ = model.logPast(project, on: LocalDay.today().adding(days: -1)); changed("back-fill")

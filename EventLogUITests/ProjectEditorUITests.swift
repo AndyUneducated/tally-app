@@ -64,7 +64,7 @@ final class ProjectEditorUITests: XCTestCase {
         let tile = app.buttons["tile-Haircut"]
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
         tile.tap()
-        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5), "no fields, so one tap logs")
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5), "no fields, so one tap logs")
         XCTAssertEqual(tile.value as? String, "Today")
     }
 
@@ -147,19 +147,22 @@ final class ProjectEditorUITests: XCTestCase {
         shoot(app, "new-two-fields-\(tag)")
         app.buttons["editor-done"].tap()
 
-        // The tile logs on one tap (no required fields); the toast leads to the two new fields.
+        // The tile logs on one tap (no required fields); the tray's "All 2 details" leads to the
+        // two new fields.
         let tile = app.buttons["tile-\(n.project)"]
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
         tile.tap()
-        let details = app.buttons["toast-details"]
-        XCTAssertTrue(details.waitForExistence(timeout: 5))
-        details.tap()
+        let all = app.buttons["tray-all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5))
+        all.tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
         let price = app.textFields["\(n.price)-number"]
         XCTAssertTrue(price.waitForExistence(timeout: 5))
         price.tap(); price.typeText("20")
         app.buttons["keyboard-done"].tap()
         app.buttons["\(n.shop)-\(n.optionA)"].tap()
-        app.buttons["entry-done"].tap()
+        app.buttons["tray-done"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForNonExistence(timeout: 5))
 
         // Back in the editor, the field that now has data is locked.
         app.buttons["edit-toggle"].tap()
@@ -181,12 +184,11 @@ final class ProjectEditorUITests: XCTestCase {
     func testFieldWithDataIsLockedAndFieldWithoutDataCanBeDeleted() {
         let n = Names.en
         let app = launch(seed: true)
+        // The tray offers the first optional field at once.
         app.buttons["tile-Headache"].tapWhenHittable()
-        let details = app.buttons["toast-details"]
-        XCTAssertTrue(details.waitForExistence(timeout: 5))
-        details.tap()
-        app.buttons["\(n.severity)-\(n.medium)"].tap()
-        app.buttons["entry-done"].tap()
+        let medium = app.buttons["\(n.severity)-\(n.medium)"]
+        XCTAssertTrue(medium.waitForExistence(timeout: 5))
+        medium.tap()
 
         app.buttons["edit-toggle"].tap()
         app.buttons["tile-Headache"].tap()

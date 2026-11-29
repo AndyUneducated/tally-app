@@ -10,16 +10,20 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-struct LoggedToast {
+/// The detail tray after a log: the entry, what the tray offers for it, and its mode and timer.
+struct LoggedTray: Identifiable {
+    let id: UUID
     let entry: Entry
-    let projectName: String
+    let plan: TrayPlan
+    var lifecycle: TrayLifecycle
 }
 
 @MainActor @Observable
 final class HomeModel {
     private(set) var projects: [Project] = []
     private(set) var today = LocalDay.today()
-    var toast: LoggedToast?
+    /// The detail tray for the latest log; nil when it is closed.
+    var tray: LoggedTray?
     /// Non-nil while the required-fields sheet should be showing for this project.
     var pendingRequired: Project?
     /// True after a failed store operation; the UI shows an alert and clears it.
@@ -28,10 +32,15 @@ final class HomeModel {
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let projectService: ProjectService
     @ObservationIgnored private let entryService: EntryService
-    @ObservationIgnored private let toastDuration: Duration
+    /// Multiplies the tray's timeouts; tests shorten them.
+    @ObservationIgnored private let trayTimeScale: Double
     @ObservationIgnored private let projectListDidChange: () -> Void
     @ObservationIgnored private let widgetsDidChange: () -> Void
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
+    /// A value was written in the open tray: the widget is reloaded once, when it closes.
+    @ObservationIgnored private var trayWroteValues = false
+    /// A box in the tray has the keyboard: the tray never closes by itself meanwhile.
+    @ObservationIgnored private var trayIsTyping = false
 
     #if DEBUG
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
@@ -42,7 +51,7 @@ final class HomeModel {
     ///   services, so a refused save can be simulated. nil means the real save.
     convenience init(
         context: ModelContext,
-        toastDuration: Duration = .seconds(5),
+        trayTimeScale: Double = 1,
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
         widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
         save: ((ModelContext) throws -> Void)? = nil
@@ -51,7 +60,7 @@ final class HomeModel {
             context: context,
             projectService: save.map { ProjectService(context: context, save: $0) } ?? ProjectService(context: context),
             entryService: save.map { EntryService(context: context, save: $0) } ?? EntryService(context: context),
-            toastDuration: toastDuration, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
+            trayTimeScale: trayTimeScale, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
     }
     #else
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
@@ -60,24 +69,24 @@ final class HomeModel {
     ///   list, its order); the default reloads the widget timelines.
     convenience init(
         context: ModelContext,
-        toastDuration: Duration = .seconds(5),
+        trayTimeScale: Double = 1,
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
         widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     ) {
         self.init(
             context: context, projectService: ProjectService(context: context), entryService: EntryService(context: context),
-            toastDuration: toastDuration, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
+            trayTimeScale: trayTimeScale, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
     }
     #endif
 
     private init(
         context: ModelContext, projectService: ProjectService, entryService: EntryService,
-        toastDuration: Duration, projectListDidChange: @escaping () -> Void, widgetsDidChange: @escaping () -> Void
+        trayTimeScale: Double, projectListDidChange: @escaping () -> Void, widgetsDidChange: @escaping () -> Void
     ) {
         self.context = context
         self.projectService = projectService
         self.entryService = entryService
-        self.toastDuration = toastDuration
+        self.trayTimeScale = trayTimeScale
         self.projectListDidChange = projectListDidChange
         self.widgetsDidChange = widgetsDidChange
         reload()
@@ -107,14 +116,17 @@ final class HomeModel {
         ProjectSummary(project: project, today: today)
     }
 
+    /// Logs a project without required fields and shows its tray (replacing any open one; what
+    /// was filled there is already saved). A project with required fields asks for them instead.
     func tap(_ project: Project) {
         guard entryService.requiredFields(of: project).isEmpty else {
+            dismissTray()
             pendingRequired = project
             return
         }
         do {
             let entry = try entryService.logNow(project)
-            show(LoggedToast(entry: entry, projectName: project.name))
+            showTray(for: entry)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             reload()
             widgetsDidChange()
@@ -123,27 +135,74 @@ final class HomeModel {
         }
     }
 
-    /// The required-fields sheet created `entry`: closes the sheet and shows the same toast as a one-tap log.
+    /// The required-fields sheet created `entry`: closes the sheet and shows the same tray as a one-tap log.
     func completeRequired(_ entry: Entry) {
         pendingRequired = nil
-        show(LoggedToast(entry: entry, projectName: entry.project?.name ?? ""))
+        showTray(for: entry)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         reload()
         widgetsDidChange()
     }
 
+    /// Deletes the tray's entry with everything filled in it, and closes the tray. If the store
+    /// refuses, the tray stays (so the alert shows over it and Undo can be tried again).
     func undo() {
-        guard let toast else { return }
-        do { try entryService.delete(toast.entry) } catch { saveFailed = true }
-        dismissToast()
+        guard let tray else { return }
+        do {
+            try entryService.delete(tray.entry)
+        } catch {
+            saveFailed = true
+            return
+        }
+        closeTray()
         reload()
         widgetsDidChange()
     }
 
-    func dismissToast() {
-        dismissTask?.cancel()
-        dismissTask = nil
-        toast = nil
+    /// Closes the tray, whichever way (timer, Done, dragged down, a page or sheet taking over).
+    /// Values written in it are already saved; the widget learns of them now, once.
+    func dismissTray() {
+        guard tray != nil else { return }
+        let wrote = trayWroteValues
+        closeTray()
+        if wrote {
+            reload()
+            widgetsDidChange()
+        }
+    }
+
+    /// The tray was touched without writing anything (a drag, revealing a control): it stays.
+    func trayTouched() {
+        tray?.lifecycle.touched()
+        restartTrayTimer()
+    }
+
+    /// A value was saved from the tray: the tiles refresh, and the collapsed tray stays for the
+    /// shorter wait from now.
+    func trayValueCommitted() {
+        guard tray != nil else { return }
+        trayWroteValues = true
+        tray?.lifecycle.valueCommitted()
+        reload()
+        restartTrayTimer()
+    }
+
+    /// A box in the tray took or gave up the keyboard. While typing the tray never closes by
+    /// itself; afterwards it follows its lifecycle (a value typed restarts the shorter wait).
+    /// Taking the keyboard counts as a touch only before any value was written: the keyboard
+    /// can hide and show again while the sheet changes height, and that must not undo the wait
+    /// a typed value started.
+    func trayTyping(_ typing: Bool) {
+        guard tray != nil, typing != trayIsTyping else { return }
+        trayIsTyping = typing
+        if typing, !trayWroteValues { tray?.lifecycle.touched() }
+        restartTrayTimer()
+    }
+
+    /// Shows every field; the tray stays until closed.
+    func expandTray() {
+        tray?.lifecycle.expand()
+        restartTrayTimer()
     }
 
     /// An empty draft for the new-project editor, with the color a new project would get.
@@ -206,7 +265,7 @@ final class HomeModel {
     @discardableResult
     func askForRequiredFields(_ project: Project) -> Bool {
         guard !project.isDeleted, !project.isArchived, hasRequiredFields(project) else { return false }
-        dismissToast()
+        dismissTray()
         pendingRequired = project
         return true
     }
@@ -238,15 +297,35 @@ final class HomeModel {
 
     // MARK: - Private
 
-    /// A new toast replaces the old one and restarts the timer.
-    private func show(_ new: LoggedToast) {
+    /// A new tray replaces the old one and starts its own timer. The old tray's values are saved,
+    /// and the caller reloads the widget for the new entry anyway.
+    private func showTray(for entry: Entry) {
+        let fields = entry.project.map { projectService.activeFields(of: $0) } ?? []
+        let plan = TrayPlan(activeFields: fields.map { TrayFieldInfo(id: $0.id, isRequired: $0.isRequired) })
+        closeTray()
+        tray = LoggedTray(id: entry.id, entry: entry, plan: plan, lifecycle: TrayLifecycle(plan: plan))
+        restartTrayTimer()
+    }
+
+    private func closeTray() {
         dismissTask?.cancel()
-        toast = new
-        let duration = toastDuration
+        dismissTask = nil
+        tray = nil
+        trayWroteValues = false
+        trayIsTyping = false
+    }
+
+    /// (Re)starts the auto-dismiss wait the lifecycle asks for; none while typing or when it says never.
+    private func restartTrayTimer() {
+        dismissTask?.cancel()
+        dismissTask = nil
+        guard !trayIsTyping, let tray, let wait = tray.lifecycle.autoDismissAfter else { return }
+        let id = tray.id
+        let scaled = wait * trayTimeScale
         dismissTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
-            guard !Task.isCancelled else { return }
-            self?.toast = nil
+            try? await Task.sleep(for: scaled)
+            guard !Task.isCancelled, let self, self.tray?.id == id else { return }
+            self.dismissTray()
         }
     }
 }

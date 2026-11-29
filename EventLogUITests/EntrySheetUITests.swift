@@ -22,12 +22,23 @@ final class EntrySheetUITests: XCTestCase {
         return app
     }
 
+    /// Logs `project` with a tap, then opens the new entry's sheet from the project's history
+    /// (the entry sheet is for editing past entries; touching and holding the tile closes the tray).
     private func openDetails(_ app: XCUIApplication, project: String) {
-        app.buttons["tile-\(project)"].tapWhenHittable()
-        let details = app.buttons["toast-details"]
-        XCTAssertTrue(details.waitForExistence(timeout: 5))
-        details.tap()
+        let tile = app.buttons["tile-\(project)"]
+        tile.tapWhenHittable()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
+        tile.press(forDuration: 1.0)
+        let row = app.buttons.matching(identifier: "history-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
         XCTAssertTrue(app.buttons["entry-done"].waitForExistence(timeout: 5))
+    }
+
+    /// From a detail page back to the grid.
+    private func goHome(_ app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["tile-new"].waitForExistence(timeout: 5))
     }
 
     private func shoot(_ app: XCUIApplication, _ name: String) {
@@ -83,6 +94,7 @@ final class EntrySheetUITests: XCTestCase {
         fillEverything(app, names)
         shootSheet(app, "entry-set-\(tag)")
         app.buttons["entry-done"].tap()
+        goHome(app)
 
         app.buttons["tile-\(chinese ? "头晕" : "Dizzy")"].tap()
         XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
@@ -169,7 +181,8 @@ final class EntrySheetUITests: XCTestCase {
         openDetails(app, project: n.headache)
         app.buttons["entry-delete"].tap()
         app.alerts.buttons["Delete"].tap()
-        XCTAssertTrue(app.buttons["tile-\(n.headache)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No entries yet"].waitForExistence(timeout: 5))
+        goHome(app)
         XCTAssertEqual(app.buttons["tile-\(n.headache)"].value as? String, "Never")
     }
 
@@ -191,7 +204,7 @@ final class EntrySheetUITests: XCTestCase {
         box.typeText(".")
         box.typeText(".")
         XCTAssertFalse(done.isEnabled, "junk text is not a filled field")
-        XCTAssertFalse(app.buttons["toast-undo"].exists)
+        XCTAssertFalse(app.buttons["tray-undo"].exists)
     }
 
     func testRequiredSheetBlocksDoneUntilFilledAndCancelCreatesNothing() {
@@ -204,18 +217,18 @@ final class EntrySheetUITests: XCTestCase {
         tile.tapWhenHittable()
         XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["required-done"].isEnabled)
-        XCTAssertFalse(app.buttons["toast-undo"].exists)
+        XCTAssertFalse(app.buttons["tray-undo"].exists)
         app.buttons["required-cancel"].tap()
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
         XCTAssertEqual(tile.value as? String, "Never")
-        XCTAssertFalse(app.buttons["toast-undo"].exists)
+        XCTAssertFalse(app.buttons["tray-undo"].exists)
 
         tile.tap()
         XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
         app.buttons["\(n.severity)-\(n.medium)"].tap()
         XCTAssertTrue(app.buttons["required-done"].isEnabled)
         app.buttons["required-done"].tap()
-        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
         XCTAssertEqual(tile.value as? String, "Today")
     }
 }

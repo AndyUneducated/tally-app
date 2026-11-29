@@ -9,6 +9,8 @@ struct DurationControl: View {
     let field: FieldDefinition
     @Binding var value: FieldInput?
     @State private var entry: DurationEntry
+    @Environment(\.fieldInteraction) private var fieldInteraction
+    @Environment(\.durationToReveal) private var durationToReveal
 
     init(field: FieldDefinition, value: Binding<FieldInput?>) {
         self.field = field
@@ -28,7 +30,7 @@ struct DurationControl: View {
                         .accessibilityIdentifier("\(field.name)-duration")
                     Spacer()
                     if !entry.isRevealed {
-                        Button("duration.set") { entry.reveal() }
+                        Button("duration.set") { entry.reveal(); fieldInteraction() }
                             .scaledFont(15)
                             .buttonStyle(.textTarget)
                             .accessibilityIdentifier("\(field.name)-set")
@@ -60,6 +62,8 @@ struct DurationControl: View {
                 .frame(height: 110)
             }
         }
+        // The collapsed tray's "Set" expands the tray; this field's wheels then show there.
+        .onAppear { if durationToReveal == field.id { entry.reveal() } }
     }
 
     private func apply(_ change: DurationEntry.Change) {
@@ -69,4 +73,9 @@ struct DurationControl: View {
         }
         if value != new { value = new }
     }
+}
+
+extension EnvironmentValues {
+    /// A duration field whose wheels should show when it appears, as if "Set" had been tapped.
+    @Entry var durationToReveal: UUID? = nil
 }

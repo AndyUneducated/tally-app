@@ -18,9 +18,6 @@ enum Theme {
     /// An unselected chip inside a card, and its 1 pt border.
     static let chipFill = Color("ChipFill")
     static let chipBorder = Color("ChipBorder")
-    static let toastBackground = Color("ToastBackground")
-    static let toastForeground = Color("ToastForeground")
-    static let toastAccent = Color("ToastAccent")
     /// The checkmark on a chosen color swatch.
     static let onSelected = Color("OnSelected")
     static let danger = Color("Danger")
@@ -30,7 +27,6 @@ enum Theme {
     enum Radius {
         static let tile: CGFloat = 18
         static let card: CGFloat = 14
-        static let toast: CGFloat = 14
         static let chip: CGFloat = 10
     }
 
@@ -112,7 +108,7 @@ extension ButtonStyle where Self == TextTargetButtonStyle {
 }
 
 /// The one primary action of a sheet ("Done", "Log"): prominent but neutral, the inverse of the
-/// page like the toast. The label is `background` on a `textPrimary` fill: 17.0:1 in light
+/// page. The label is `background` on a `textPrimary` fill: 17.0:1 in light
 /// (#F3F3F5 on #111114) and 17.6:1 in dark (#0B0B0D on #F2F2F7). Never the project color, which
 /// cannot carry white text in every palette entry.
 struct PrimaryButtonStyle: ButtonStyle {

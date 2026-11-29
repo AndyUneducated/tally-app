@@ -9,7 +9,6 @@ struct HomeView: View {
     @AppStorage("didLongPress") private var didLongPress = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var detailProject: Project?
-    @State private var editingEntry: Entry?
     @State private var showSettings = false
     @State private var isEditing = false
     @State private var editorTarget: EditorTarget?
@@ -43,30 +42,35 @@ struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 24)
             }
-            // The toast takes its own room above the bottom safe area, so the last tile can always
-            // scroll clear of it, whatever the text size.
-            .safeAreaInset(edge: .bottom, spacing: 0) { toastBar }
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $detailProject) { ProjectDetailView(project: $0, model: model) }
             .navigationDestination(isPresented: $showSettings) { SettingsView(model: model) }
         }
-        .animation(.easeOut(duration: 0.2), value: model.toast?.entry.id)
-        .sheet(item: Binding(get: { model.pendingRequired }, set: { model.pendingRequired = $0 })) { project in
-            RequiredFieldsSheet(project: project) { model.completeRequired($0) }
-        }
-        .sheet(item: $editingEntry, onDismiss: { model.entryChanged() }) { EntrySheet(entry: $0) }
-        .sheet(item: $editorTarget) { target in
-            switch target {
-            case .new: ProjectEditorView(project: nil, model: model)
-            case .edit(let project): ProjectEditorView(project: project, model: model)
+        // One sheet at a time: the tray, the required-fields sheet or the project editor. Switching
+        // from one to another (a tile with required fields tapped under the tray, "Log" in the
+        // required-fields sheet) is one item change, which the system turns into dismiss-then-present.
+        .sheet(item: sheet) { sheet in
+            switch sheet {
+            case .tray:
+                DetailTray(model: model)
+            case .required(let project):
+                RequiredFieldsSheet(project: project) { model.completeRequired($0) }
+            case .editor(.new):
+                ProjectEditorView(project: nil, model: model)
+            case .editor(.edit(let project)):
+                ProjectEditorView(project: project, model: model)
             }
         }
-        .saveFailedAlert(model, isActive: detailProject == nil && !showSettings)
+        // While the tray is up its own copy of the alert shows (an alert cannot cover a sheet).
+        .saveFailedAlert(model, isActive: detailProject == nil && !showSettings && model.tray == nil)
         .onAppear { model.reload() }
-        // The toast belongs to the home screen; it must not float over the pages pushed from it.
-        .onChange(of: detailProject?.id) { _, id in if id != nil { model.dismissToast() } }
-        .onChange(of: showSettings) { _, shown in if shown { model.dismissToast() } }
+        // The tray belongs to the logging grid; it closes for the pages pushed from it, for the
+        // project editor and while the grid is being reordered.
+        .onChange(of: detailProject?.id) { _, id in if id != nil { model.dismissTray() } }
+        .onChange(of: showSettings) { _, shown in if shown { model.dismissTray() } }
+        .onChange(of: editorTarget?.id) { _, id in if id != nil { model.dismissTray() } }
+        .onChange(of: isEditing) { _, editing in if editing { model.dismissTray() } }
         .onChange(of: scenePhase) { _, phase in
             // Siri, the widget or a new day may have changed what the tiles show.
             if phase == .active { model.reload() }
@@ -87,7 +91,7 @@ struct HomeView: View {
     /// closed, and only after that is the required-fields sheet asked for.
     private func openLogLink(_ url: URL) {
         guard let project = model.requiredFieldsTarget(for: url) else { return }
-        let covered = detailProject != nil || showSettings || editingEntry != nil || editorTarget != nil
+        let covered = detailProject != nil || showSettings || editorTarget != nil
             || (model.pendingRequired != nil && model.pendingRequired?.id != project.id)
         guard covered else {
             model.askForRequiredFields(project)
@@ -96,7 +100,6 @@ struct HomeView: View {
         deferredRequired = project
         detailProject = nil
         showSettings = false
-        editingEntry = nil
         editorTarget = nil
         model.pendingRequired = nil
         Task { @MainActor in
@@ -108,18 +111,25 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private var toastBar: some View {
-        if let toast = model.toast {
-            LogToast(
-                projectName: toast.projectName,
-                onUndo: { withAnimation { model.undo() } },
-                onDetails: { editingEntry = toast.entry; model.dismissToast() })
-                // Capped so the toast stays a strip and does not cover most of the screen.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
+    /// The one sheet the home screen shows, if any. The project editor wins over the
+    /// required-fields sheet, which wins over the tray. Closing it clears the state behind it.
+    private var sheet: Binding<HomeSheet?> {
+        Binding(
+            get: {
+                if let editorTarget { return .editor(editorTarget) }
+                if let project = model.pendingRequired { return .required(project) }
+                return model.tray != nil ? .tray : nil
+            },
+            set: { new in
+                guard new == nil else { return }
+                if editorTarget != nil {
+                    editorTarget = nil
+                } else if model.pendingRequired != nil {
+                    model.pendingRequired = nil
+                } else {
+                    model.dismissTray()
+                }
+            })
     }
 
     /// Noon of `model.today`, so the header follows the model's day (and its rollover).
@@ -215,6 +225,22 @@ struct HomeView: View {
                     detailProject = project
                 }
                 .accessibilityAction(named: Text("Details")) { detailProject = project }
+        }
+    }
+}
+
+/// The home screen's sheets. The tray keeps one identity across logs, so a new log replaces its
+/// content in place instead of closing and reopening it.
+private enum HomeSheet: Identifiable {
+    case tray
+    case required(Project)
+    case editor(EditorTarget)
+
+    var id: String {
+        switch self {
+        case .tray: "tray"
+        case .required(let project): "required-\(project.id.uuidString)"
+        case .editor(let target): "editor-\(target.id)"
         }
     }
 }

@@ -34,14 +34,14 @@ final class LaunchTests: XCTestCase {
         XCTAssertEqual(tile.value as? String, "Never")
 
         tile.tap()
-        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
         XCTAssertEqual(tile.value as? String, "Today")
 
         tile.tap()
         XCTAssertEqual(tile.value as? String, "Today ×2")
 
-        app.buttons["toast-undo"].tap()
+        app.buttons["tray-undo"].tap()
         XCTAssertEqual(tile.value as? String, "Today")
-        XCTAssertFalse(app.buttons["toast-undo"].exists)
+        XCTAssertFalse(app.buttons["tray-undo"].exists)
     }
 }

@@ -1,0 +1,194 @@
+import XCTest
+
+/// The detail tray after a tap: one field at once, all of them in place, undo, and staying put
+/// while typing. English, in-memory store with the demo projects.
+@MainActor
+final class DetailTrayUITests: XCTestCase {
+    private func launch(history: Bool = false, dark: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-inMemoryStore", "-seedDemo"] + (history ? ["-seedDemoHistory"] : [])
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        XCUIDevice.shared.appearance = dark ? .dark : .light
+        app.launch()
+        return app
+    }
+
+    /// A new project whose only field is an optional one of `type`, made in the project editor.
+    private func createProject(_ app: XCUIApplication, name: String, field: String, type: String) {
+        app.buttons["tile-new"].tapWhenHittable()
+        let nameBox = app.textFields["editor-name"]
+        XCTAssertTrue(nameBox.waitForExistence(timeout: 5))
+        nameBox.typeText(name)
+        app.buttons["add-field"].tap()
+        let row = app.buttons["type-\(type)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let fieldName = app.alerts.textFields.firstMatch
+        XCTAssertTrue(fieldName.waitForExistence(timeout: 5))
+        fieldName.typeText(field)
+        app.alerts.buttons["Add"].tap()
+        XCTAssertTrue(app.buttons["field-\(field)"].waitForExistence(timeout: 5))
+        app.buttons["editor-done"].tap()
+        XCTAssertTrue(app.buttons["tile-\(name)"].waitForExistence(timeout: 5))
+    }
+
+    /// Tap → the first optional field → a value → all fields → Done; the entry carries the value.
+    func testTrayOffersTheFirstFieldThenAllOfThem() {
+        let app = launch()
+        let tile = app.buttons["tile-Headache"]
+        tile.tapWhenHittable()
+        XCTAssertTrue(app.descendants(matching: .any)["tray"].waitForExistence(timeout: 5))
+        let medium = app.buttons["Severity-Medium"]
+        XCTAssertTrue(medium.waitForExistence(timeout: 5), "the first optional field")
+        XCTAssertFalse(app.buttons["Pain-7"].exists, "only one field while collapsed")
+        XCTAssertEqual(app.buttons["tray-all"].label, "All 9 details")
+
+        medium.tap()
+        XCTAssertTrue(medium.isSelected)
+        XCTAssertTrue(app.buttons["tray-undo"].exists, "the tray stays after a value")
+
+        app.buttons["tray-all"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pain-7"].waitForExistence(timeout: 5), "every field")
+        XCTAssertTrue(app.buttons["Severity-Medium"].isSelected, "the value chosen collapsed")
+        app.buttons["tray-done"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForNonExistence(timeout: 5))
+
+        tile.press(forDuration: 1.0)
+        let row = app.buttons.matching(identifier: "history-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("Medium"), row.label)
+    }
+
+    /// A project without fields gets the strip; Undo puts the tile back as it was.
+    func testStripUndoRestoresTheTile() {
+        let app = launch(history: true)
+        let tile = app.buttons["tile-Water"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 10))
+        let before = tile.value as? String
+        XCTAssertNotEqual(before, "Today")
+
+        tile.tapWhenHittable()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tray-all"].exists, "nothing to fill in")
+        XCTAssertEqual(tile.value as? String, "Today")
+        app.buttons["tray-undo"].tap()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(tile.value as? String, before)
+    }
+
+    /// Review focus 2: typing in the collapsed tray's number box, it outlasts its 6 s timeout.
+    func testTypingKeepsTheTrayOpen() {
+        let app = launch()
+        createProject(app, name: "Coffee", field: "Cups", type: "number")
+        app.buttons["tile-Coffee"].tap()
+        let box = app.textFields["Cups-number"]
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tray-all"].exists, "one field: no link")
+        box.tap()
+        box.typeText("2")
+        // The keyboard and the tray's height must settle, not re-lay each other out without end.
+        sleep(1)
+        var frames: [CGRect] = []
+        for _ in 0..<5 { frames.append(box.frame); usleep(500_000) }
+        XCTAssertEqual(Set(frames.map { "\($0)" }).count, 1, "the tray keeps moving: \(frames)")
+        sleep(6)
+        XCTAssertTrue(app.buttons["tray-undo"].exists, "still open while typing")
+        XCTAssertEqual(box.value as? String, "2")
+        app.buttons["keyboard-done"].tap()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 10), "closes after the value's wait")
+    }
+
+    /// A duration's "Set" in the collapsed tray expands it with that field's wheels showing.
+    func testDurationSetExpandsTheTray() {
+        let app = launch()
+        createProject(app, name: "Nap", field: "Slept", type: "duration")
+        app.buttons["tile-Nap"].tap()
+        let set = app.buttons["Slept-set"]
+        XCTAssertTrue(set.waitForExistence(timeout: 5))
+        set.tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5), "expanded")
+        XCTAssertTrue(app.descendants(matching: .any)["Slept-hours"].waitForExistence(timeout: 5), "the wheels show")
+        XCTAssertFalse(app.buttons["Slept-clear"].exists, "revealing stores nothing")
+        sleep(7)
+        XCTAssertTrue(app.buttons["tray-done"].exists, "the expanded tray never closes by itself")
+    }
+
+    /// Review focus 5: one sheet at a time. A tile with required fields tapped under the tray
+    /// swaps the tray for the required-fields sheet; "Log" there ends in the tray; touching and
+    /// holding a tile closes the tray for the detail page.
+    func testSheetsTakeTurnsWithTheTray() {
+        let app = launch()
+        app.buttons["tile-Headache"].tapWhenHittable()
+        XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
+
+        app.buttons["tile-Dizzy"].tap()
+        XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5))
+        app.buttons["Severity-Medium"].tap()
+        app.buttons["required-done"].tap()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5), "the required sheet ends in the tray")
+        XCTAssertTrue(app.buttons["required-done"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.textViews["Notes-text"].exists, "its first optional field")
+        XCTAssertEqual(app.buttons["tray-all"].label, "All 2 details")
+
+        app.buttons["tile-Headache"].press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["tile-Dizzy"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tray-undo"].exists)
+        XCTAssertFalse(app.buttons["required-done"].exists)
+
+        // Review focus 4: every field required: no field of its own, only the link.
+        app.buttons["tile-Fever"].tap()
+        let temperature = app.textFields["Temperature-number"]
+        XCTAssertTrue(temperature.waitForExistence(timeout: 5))
+        temperature.tap()
+        temperature.typeText("38.5")
+        app.buttons["required-done"].tap()
+        XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["tray-all"].label, "1 detail")
+        XCTAssertFalse(app.textFields["Temperature-number"].exists, "no field control while collapsed")
+    }
+
+    /// Screens of the tray to look at (set `TEST_RUNNER_SCREENSHOTS=1`; folder `task-1`).
+    func testTrayScreens() throws {
+        try Screenshots.requireEnabled()
+        for dark in [false, true] {
+            let tag = dark ? "dark" : "light"
+            let app = launch(history: true, dark: dark)
+            app.buttons["tile-Water"].tapWhenHittable()
+            XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
+            sleep(1); shoot(app, "strip-\(tag)")
+            app.buttons["tile-Headache"].tap()
+            XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
+            sleep(1); shoot(app, "collapsed-\(tag)")
+            app.buttons["Severity-Medium"].tap()
+            sleep(1); shoot(app, "value-\(tag)")
+            app.buttons["tray-all"].tap()
+            XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
+            sleep(1); shoot(app, "expanded-\(tag)")
+            app.buttons["tray-done"].tap()
+            app.buttons["tile-Dizzy"].tap()
+            XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
+            app.buttons["Severity-Medium"].tap()
+            app.buttons["required-done"].tap()
+            XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
+            sleep(1); shoot(app, "after-required-\(tag)")
+            app.textViews["Notes-text"].tap()
+            app.typeText("Hi")
+            sleep(2); shoot(app, "keyboard-\(tag)")
+            app.terminate()
+        }
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        let png = app.screenshot().pngRepresentation
+        Screenshots.write(png, named: name, folder: "task-1")
+        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

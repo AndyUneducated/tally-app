@@ -2,7 +2,7 @@ import XCTest
 
 /// Screenshot-only (set `TEST_RUNNER_SCREENSHOTS=1`; `TEST_RUNNER_SCREENSHOT_DIR` is the folder that
 /// gets a `final/` subfolder). Every screen in en light, en dark, zh-Hans dark and zh-Hans light,
-/// plus home, toast, details sheet and detail at the largest accessibility text size in en and
+/// plus home, detail tray and detail at the largest accessibility text size in en and
 /// zh-Hans. Run on its own, not with the suite.
 @MainActor
 final class FinalScreenshotUITests: XCTestCase {
@@ -82,12 +82,13 @@ final class FinalScreenshotUITests: XCTestCase {
             XCTAssertTrue(tile.waitForExistence(timeout: 5))
         }
 
-        // Details sheet: untouched (top, lower), then filled (top, lower).
+        // The tray (collapsed), then expanded: untouched (top, lower), then filled (top, lower).
         if largestText { tile.tapWhenHittable() } else { tile.tap() }
-        XCTAssertTrue(app.buttons["toast-details"].waitForExistence(timeout: 5))
-        shoot(app, "home-toast", tag)
-        app.buttons["toast-details"].tap()
-        XCTAssertTrue(app.buttons["entry-done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
+        sleep(1)
+        shoot(app, "home-tray", tag)
+        app.buttons["tray-all"].tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
         sleep(1)
         shoot(app, "entry-unset", tag)
         app.swipeUp()
@@ -95,9 +96,8 @@ final class FinalScreenshotUITests: XCTestCase {
         if largestText {
             app.swipeUp(); app.swipeUp()
             shoot(app, "entry-unset-bottom", tag)
-            app.buttons["entry-done"].tap()
+            app.buttons["tray-done"].tap()
         } else {
-            app.swipeDown()
             app.buttons["\(n.severity)-\(n.severe)"].tap()
             app.buttons["\(n.medicine)-yes"].tap()
             app.buttons["\(n.pain)-7"].tap()
@@ -117,7 +117,7 @@ final class FinalScreenshotUITests: XCTestCase {
             app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: n.thirtyMinutes)
             sleep(1)
             shoot(app, "entry-set-lower", tag)
-            app.buttons["entry-done"].tap()
+            app.buttons["tray-done"].tap()
         }
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
 

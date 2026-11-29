@@ -36,13 +36,13 @@ final class CoreFlowUITests: XCTestCase {
         let tile = app.buttons["tile-Cola"]
 
         tile.tap()
-        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
         XCTAssertTrue((tile.value as? String ?? "").contains("Today"))
 
         tile.tap()
         XCTAssertTrue((tile.value as? String ?? "").contains("×2"))
 
-        app.buttons["toast-undo"].tap()
+        app.buttons["tray-undo"].tap()
         XCTAssertFalse((tile.value as? String ?? "").contains("×2"))
 
         openDetail(of: "Cola", in: app)
@@ -72,7 +72,7 @@ final class CoreFlowUITests: XCTestCase {
         let app = launchApp()
         createProject("Cola", in: app)
         app.buttons["tile-Cola"].tap()
-        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
         openDetail(of: "Cola", in: app)
 
         historyRows(app).firstMatch.swipeLeft()
@@ -110,7 +110,7 @@ final class CoreFlowUITests: XCTestCase {
         let app = launchApp()
         createProject("Cola", in: app)
         app.buttons["tile-Cola"].tap()
-        XCTAssertTrue(app.buttons["toast-undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
         openDetail(of: "Cola", in: app)
 
         app.buttons["detail-menu"].tap()
