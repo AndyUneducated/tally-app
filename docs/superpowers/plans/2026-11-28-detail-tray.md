@@ -25,11 +25,11 @@
 
 ## Review Focus
 
-1. **托盘打开时连续点别的方块**：旧托盘被新记录替换，旧记录已填的值仍在、没有重复记录，新托盘显示新项目的字段。→ Task A
-2. **在收起状态的数字/文本框里输入时托盘不能自动消失**，键盘出现不导致面板反复抖动。→ Task A
-3. **撤销发生在已填了详情之后**：记录和它的所有字段值一起删除，不留孤立 `FieldValue`。→ Task A
-4. **项目所有启用字段都是必填**：必填面板之后的托盘不显示字段控件、只显示"全部 n 项"，不出现空白控件区。→ Task A
-5. **托盘打开时用户长按另一个方块进入详情、或从小组件链接打开**：托盘关闭，不出现两个面板叠加或 `pendingRequired` 残留。→ Task A
+1. **托盘打开时连续点别的方块**：旧托盘被新记录替换，旧记录已填的值仍在、没有重复记录，新托盘显示新项目的字段。→ Task 1
+2. **在收起状态的数字/文本框里输入时托盘不能自动消失**，键盘出现不导致面板反复抖动。→ Task 1
+3. **撤销发生在已填了详情之后**：记录和它的所有字段值一起删除，不留孤立 `FieldValue`。→ Task 1
+4. **项目所有启用字段都是必填**：必填面板之后的托盘不显示字段控件、只显示"全部 n 项"，不出现空白控件区。→ Task 1
+5. **托盘打开时用户长按另一个方块进入详情、或从小组件链接打开**：托盘关闭，不出现两个面板叠加或 `pendingRequired` 残留。→ Task 1
 
 ---
 
@@ -54,7 +54,7 @@ EventLog/Home/
 
 ---
 
-### Task A: 托盘逻辑与界面
+### Task 1: 托盘逻辑与界面
 
 **Files:**
 - Create: `TrayPlan.swift`, `TrayLifecycle.swift` 及其测试；`EventLog/Entry/EntryFieldList.swift`；`EventLog/Home/DetailTray.swift`
@@ -156,7 +156,7 @@ struct DetailTray: View { init(model: HomeModel) }
 
 ---
 
-### Task B: 方块改矮、截图检查、版本号
+### Task 2: 方块改矮、截图检查、版本号
 
 **Files:**
 - Modify: `EventLog/Home/ProjectTile.swift`（及 `NewProjectTile` 所在文件）、`project.yml`（版本号）、截图测试 `FinalScreenshotUITests`
