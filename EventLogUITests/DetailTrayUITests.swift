@@ -4,9 +4,13 @@ import XCTest
 /// while typing. English, in-memory store with the demo projects.
 @MainActor
 final class DetailTrayUITests: XCTestCase {
-    private func launch(history: Bool = false, dark: Bool = false) -> XCUIApplication {
+    /// `timeScale` multiplies the tray's 6 s / 4 s timeouts. The default (30 s / 20 s) keeps them
+    /// out of every test that does not test them, so a slow step can never race a timer and a
+    /// tray that disappears was closed by what the test did.
+    private func launch(history: Bool = false, dark: Bool = false, timeScale: Double = 5) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-inMemoryStore", "-seedDemo"] + (history ? ["-seedDemoHistory"] : [])
+        app.launchArguments += ["-trayTimeScale", "\(timeScale)"]
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         XCUIDevice.shared.appearance = dark ? .dark : .light
         app.launch()
@@ -77,9 +81,28 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertEqual(tile.value as? String, before)
     }
 
-    /// Review focus 2: typing in the collapsed tray's number box, it outlasts its 6 s timeout.
+    /// Rule 1: an untouched tray closes by itself; a touch (here a press on its title) stops that,
+    /// and a value chosen afterwards starts the shorter wait. Timeouts halved: 3 s and 2 s.
+    func testTouchStopsTheTimerAndAValueRestartsIt() {
+        let app = launch(history: true, timeScale: 0.5)
+        app.buttons["tile-Water"].tapWhenHittable()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 10), "untouched: closes by itself")
+
+        app.buttons["tile-Headache"].tap()
+        let title = app.staticTexts["Logged Headache"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.press(forDuration: 0.3)
+        sleep(5)
+        XCTAssertTrue(app.buttons["tray-undo"].exists, "touched: stays past its timeout")
+        app.buttons["Severity-Medium"].tap()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 10), "a value: the shorter wait")
+    }
+
+    /// Review focus 2: typing in the collapsed tray's number box, it outlasts its timeout.
+    /// Timeouts halved (3 s, then 2 s after a value).
     func testTypingKeepsTheTrayOpen() {
-        let app = launch()
+        let app = launch(timeScale: 0.5)
         createProject(app, name: "Coffee", field: "Cups", type: "number")
         app.buttons["tile-Coffee"].tap()
         let box = app.textFields["Cups-number"]
@@ -92,7 +115,7 @@ final class DetailTrayUITests: XCTestCase {
         var frames: [CGRect] = []
         for _ in 0..<5 { frames.append(box.frame); usleep(500_000) }
         XCTAssertEqual(Set(frames.map { "\($0)" }).count, 1, "the tray keeps moving: \(frames)")
-        sleep(6)
+        sleep(2)   // 4.5 s since the tray appeared: past its 3 s
         XCTAssertTrue(app.buttons["tray-undo"].exists, "still open while typing")
         XCTAssertEqual(box.value as? String, "2")
         app.buttons["keyboard-done"].tap()
@@ -101,7 +124,7 @@ final class DetailTrayUITests: XCTestCase {
 
     /// A duration's "Set" in the collapsed tray expands it with that field's wheels showing.
     func testDurationSetExpandsTheTray() {
-        let app = launch()
+        let app = launch(timeScale: 0.5)   // 3 s: the wait below is well past it
         createProject(app, name: "Nap", field: "Slept", type: "duration")
         app.buttons["tile-Nap"].tap()
         let set = app.buttons["Slept-set"]
@@ -132,6 +155,7 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertTrue(app.textViews["Notes-text"].exists, "its first optional field")
         XCTAssertEqual(app.buttons["tray-all"].label, "All 2 details")
 
+        // The timers are stretched (30 s), so only the long press can have closed the tray.
         app.buttons["tile-Headache"].press(forDuration: 1.0)
         XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5))
@@ -164,12 +188,16 @@ final class DetailTrayUITests: XCTestCase {
             app.buttons["tile-Headache"].tap()
             XCTAssertTrue(app.buttons["tray-all"].waitForExistence(timeout: 5))
             sleep(1); shoot(app, "collapsed-\(tag)")
+            // The grid keeps room for the tray: its last tiles scroll clear of it.
+            app.swipeUp(); app.swipeUp()
+            sleep(1); shoot(app, "grid-bottom-\(tag)")
             app.buttons["Severity-Medium"].tap()
             sleep(1); shoot(app, "value-\(tag)")
             app.buttons["tray-all"].tap()
             XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
             sleep(1); shoot(app, "expanded-\(tag)")
             app.buttons["tray-done"].tap()
+            shoot(app, "expanded-closing-\(tag)")
             app.buttons["tile-Dizzy"].tap()
             XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
             app.buttons["Severity-Medium"].tap()
@@ -179,6 +207,8 @@ final class DetailTrayUITests: XCTestCase {
             app.textViews["Notes-text"].tap()
             app.typeText("Hi")
             sleep(2); shoot(app, "keyboard-\(tag)")
+            app.buttons["keyboard-done"].tap()
+            sleep(1); shoot(app, "keyboard-gone-\(tag)")
             app.terminate()
         }
     }

@@ -14,16 +14,22 @@ struct EntryFieldList: View {
     /// A touch that writes nothing: a number or text box took the keyboard, a duration's wheels
     /// were revealed.
     let onInteraction: () -> Void
+    /// The entry moved to another day (after `onValueCommitted`).
+    let onDateMoved: () -> Void
 
     @State private var inputs: [UUID: FieldInput]
     @State private var saveFailed = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(entry: Entry, tint: Color, onValueCommitted: @escaping () -> Void = {}, onInteraction: @escaping () -> Void = {}) {
+    init(
+        entry: Entry, tint: Color, onValueCommitted: @escaping () -> Void = {},
+        onInteraction: @escaping () -> Void = {}, onDateMoved: @escaping () -> Void = {}
+    ) {
         self.entry = entry
         self.tint = tint
         self.onValueCommitted = onValueCommitted
         self.onInteraction = onInteraction
+        self.onDateMoved = onDateMoved
         _inputs = State(initialValue: EntryFieldWriter.storedInputs(of: entry))
     }
 
@@ -46,11 +52,7 @@ struct EntryFieldList: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             onInteraction()
         }
-        .alert("Couldn't save", isPresented: $saveFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
-        }
+        .couldNotSaveAlert(isPresented: $saveFailed)
     }
 
     /// Date (and time of day when the project tracks it). At accessibility text sizes each label
@@ -108,6 +110,7 @@ struct EntryFieldList: View {
                 do {
                     try EntryService(context: context).move(entry, to: day)
                     onValueCommitted()
+                    onDateMoved()
                 } catch {
                     saveFailed = true
                 }

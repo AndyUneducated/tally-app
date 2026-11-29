@@ -1,3 +1,4 @@
+import Combine
 import EventLogCore
 import SwiftData
 import SwiftUI
@@ -24,7 +25,10 @@ struct DetailTray: View {
                 TrayContent(model: model, tray: tray).id(tray.id)
             }
         }
+        // Kept current (mode included), so a tray closing from its expanded state slides away
+        // expanded instead of switching to its collapsed layout and heights on the way out.
         .onChange(of: model.tray?.id) { _, _ in if let tray = model.tray { held = tray } }
+        .onChange(of: model.tray?.lifecycle) { _, _ in if let tray = model.tray { held = tray } }
     }
 }
 
@@ -39,9 +43,16 @@ private struct TrayContent: View {
     @State private var quickInputs: [UUID: FieldInput]
     @State private var saveFailed = false
     @State private var keyboardUp = false
-    /// The fitted height of the collapsed tray or the strip, measured.
+    /// The fitted height of the collapsed tray or the strip, measured. Held still while the
+    /// keyboard is up: a custom height and the keyboard would otherwise re-lay each other out
+    /// without end.
     @State private var contentHeight: CGFloat?
-    @State private var detent: PresentationDetent = .large
+    @State private var detent: PresentationDetent
+    /// True while a finger is down on the compact tray (reported once per touch).
+    @State private var isTouching = false
+    /// When the quick field last saved a value. A tap on a control is both a touch and a value,
+    /// and the touch can be reported after the value; it must not cancel the value's wait.
+    @State private var lastValueSaved: Date?
     /// A duration whose "Set" expanded the tray: its wheels show in the expanded list.
     @State private var revealedDuration: UUID?
 
@@ -56,6 +67,11 @@ private struct TrayContent: View {
         let fields = (project?.fields ?? [])
         _quickField = State(initialValue: tray.plan.quickFieldID.flatMap { id in fields.first { $0.id == id } })
         _quickInputs = State(initialValue: alive ? EntryFieldWriter.storedInputs(of: entry) : [:])
+        // Start where this tray will rest: a replacing tray at the height the last one had (its
+        // own is measured at once), so the sheet does not pass through another height first.
+        let carried: CGFloat? = model.trayHeight > 0 ? model.trayHeight : nil
+        _contentHeight = State(initialValue: carried)
+        _detent = State(initialValue: tray.lifecycle.mode == .expanded ? .large : carried.map { .height($0) } ?? .medium)
     }
 
     private var mode: TrayMode {
@@ -71,14 +87,11 @@ private struct TrayContent: View {
             }
         }
         .environment(\.projectTint, tint)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            keyboardUp = true
-            model.trayTyping(true)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardUp = false
-            model.trayTyping(false)
-        }
+        // Typing follows editing, not keyboard notifications: the keyboard hides and shows again
+        // while the sheet changes its detents, and following that bounce flips the detents back
+        // and forth without end.
+        .onReceive(Self.editingBegan) { _ in typing(true) }
+        .onReceive(Self.editingEnded) { _ in typing(false) }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -86,11 +99,7 @@ private struct TrayContent: View {
                     .accessibilityIdentifier("keyboard-done")
             }
         }
-        .alert("Couldn't save", isPresented: $saveFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
-        }
+        .couldNotSaveAlert(isPresented: $saveFailed)
         .saveFailedAlert(model)
         .presentationDetents(detents, selection: $detent)
         .presentationBackgroundInteraction(backgroundInteraction)
@@ -100,12 +109,24 @@ private struct TrayContent: View {
             // The fitted height was measured again, the keyboard came or went, or the tray expanded.
             if detent != .large || mode == .expanded { detent = resting }
         }
+        .onChange(of: contentHeight) { _, height in if let height { model.trayHeight = height } }
         .onChange(of: detent) { _, new in
             // Dragged up to full height: the same as "All n details".
             if new == .large, mode != .expanded { endEditing(); model.expandTray() }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tray")
+    }
+
+    private static let editingBegan = NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)
+        .merge(with: NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification))
+    private static let editingEnded = NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)
+        .merge(with: NotificationCenter.default.publisher(for: UITextView.textDidEndEditingNotification))
+
+    private func typing(_ typing: Bool) {
+        guard keyboardUp != typing else { return }
+        keyboardUp = typing
+        model.trayTyping(typing)
     }
 
     // MARK: - Heights
@@ -115,26 +136,26 @@ private struct TrayContent: View {
         contentHeight.map { .height($0) } ?? .medium
     }
 
-    /// Where the tray sits when not dragged. While the keyboard is up, the system's medium height:
-    /// a custom height and the keyboard re-lay each other out without end.
+    /// Where the tray sits when not dragged. With the keyboard up the collapsed tray keeps its
+    /// fitted height (frozen, see `contentHeight`) and the system lifts it above the keyboard.
     private var restingDetent: PresentationDetent {
-        switch mode {
-        case .expanded: .large
-        case .strip: fitted
-        case .collapsed: keyboardUp ? .medium : fitted
-        }
+        mode == .expanded ? .large : fitted
     }
 
     private var detents: Set<PresentationDetent> {
         switch mode {
         case .expanded: [.large]
         case .strip: [fitted]
-        case .collapsed: [restingDetent, .large]
+        // With the keyboard up the system would grow a sheet that offers `.large` to full height
+        // (dimming the grid); offering only the fitted height keeps it a tray above the keyboard.
+        case .collapsed: keyboardUp ? [fitted] : [restingDetent, .large]
         }
     }
 
     private var backgroundInteraction: PresentationBackgroundInteraction {
-        mode == .expanded ? .disabled : .enabled(upThrough: restingDetent)
+        // Undimmed at every height short of expanded (dragging to full height expands it). While
+        // the keyboard lifts the tray the system still dims the grid (seen on iOS 27.2).
+        mode == .expanded ? .disabled : .enabled
     }
 
     // MARK: - Content
@@ -173,7 +194,8 @@ private struct TrayContent: View {
                     if let field = quickField {
                         FieldSection(field: field, value: EntryFieldWriter.binding(
                             for: field, in: tray.entry, inputs: $quickInputs,
-                            onSaved: { model.trayValueCommitted() }, onFailed: { saveFailed = true }))
+                            onSaved: { lastValueSaved = .now; model.trayValueCommitted() },
+                            onFailed: { saveFailed = true }))
                             // A duration's "Set" opens the whole tray with its wheels showing.
                             .environment(\.fieldInteraction, FieldInteractionAction { revealedDuration = field.id; model.expandTray() })
                     }
@@ -184,13 +206,27 @@ private struct TrayContent: View {
             .padding(.top, mode == .strip ? 8 : 20)
             .padding(.bottom, 8)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured in
-                // Whole points, ignoring sub-2 pt changes, so the detent cannot chase its own re-layout.
+                // Whole points, ignoring sub-2 pt changes, so the detent cannot chase its own
+                // re-layout; nothing while the keyboard is up.
+                guard !keyboardUp else { return }
                 let height = measured.rounded(.up)
                 if contentHeight.map({ abs(height - $0) >= 2 }) ?? (height > 0) { contentHeight = height }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        // The sheet itself rises above the keyboard; its content keeps its layout.
+        .ignoresSafeArea(.keyboard)
+        // Any touch (a drag, a press, a tap that writes nothing) stops the auto-dismiss timer;
+        // a value written after it starts the shorter wait (see `TrayLifecycle`).
+        .simultaneousGesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard !isTouching else { return }
+                isTouching = true
+                if let saved = lastValueSaved, Date.now.timeIntervalSince(saved) < 1 { return }
+                model.trayTouched()
+            }
+            .onEnded { _ in isTouching = false })
     }
 
     private var allLink: some View {
@@ -222,7 +258,8 @@ private struct TrayContent: View {
                     EntryFieldList(
                         entry: tray.entry, tint: tint,
                         onValueCommitted: { model.trayValueCommitted() },
-                        onInteraction: { model.trayTouched() })
+                        onInteraction: { model.trayTouched() },
+                        onDateMoved: { model.trayDateMoved() })
                         .environment(\.durationToReveal, revealedDuration)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 16)

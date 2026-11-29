@@ -24,6 +24,9 @@ final class HomeModel {
     private(set) var today = LocalDay.today()
     /// The detail tray for the latest log; nil when it is closed.
     var tray: LoggedTray?
+    /// The collapsed tray's (or strip's) height, as last measured: the grid keeps that much room
+    /// at its bottom while a tray is up, and a replacing tray starts at it.
+    var trayHeight: CGFloat = 0
     /// Non-nil while the required-fields sheet should be showing for this project.
     var pendingRequired: Project?
     /// True after a failed store operation; the UI shows an alert and clears it.
@@ -199,6 +202,23 @@ final class HomeModel {
         restartTrayTimer()
     }
 
+    /// The expanded tray moved its entry to another day: the widget shows the latest log, so it
+    /// learns of this at once.
+    func trayDateMoved() {
+        guard tray != nil else { return }
+        trayWroteValues = true
+        reload()
+        widgetsDidChange()
+    }
+
+    /// The app is leaving the foreground with the tray up: values written there reach the widget
+    /// now rather than when the tray closes, which may be much later.
+    func trayFlushToWidgets() {
+        guard tray != nil, trayWroteValues else { return }
+        trayWroteValues = false
+        widgetsDidChange()
+    }
+
     /// Shows every field; the tray stays until closed.
     func expandTray() {
         tray?.lifecycle.expand()
@@ -335,10 +355,14 @@ extension View {
     /// it: the home screen passes `isActive: false` while a detail or Settings page covers it,
     /// and those pages attach their own. "OK" clears the flag, so it shows once.
     func saveFailedAlert(_ model: HomeModel, isActive: Bool = true) -> some View {
-        alert("Couldn't save", isPresented: Binding(
+        couldNotSaveAlert(isPresented: Binding(
             get: { isActive && model.saveFailed },
-            set: { if !$0 { model.saveFailed = false } })
-        ) {
+            set: { if !$0 { model.saveFailed = false } }))
+    }
+
+    /// "Couldn't save" with OK: a write the store refused.
+    func couldNotSaveAlert(isPresented: Binding<Bool>) -> some View {
+        alert("Couldn't save", isPresented: isPresented) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")

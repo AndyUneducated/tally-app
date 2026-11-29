@@ -139,6 +139,18 @@ struct HomeModelTests {
         #expect(try await eventually { model.tray == nil })
     }
 
+    /// Rule 1: any touch on the collapsed tray (a drag, a press) stops the timer outright.
+    @Test func aTouchedTrayOutlastsItsTimeout() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.02)   // 6 s -> 120 ms
+        let project = try makeProject("Cola", in: model)
+        model.tap(project)
+        model.trayTouched()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(model.tray != nil)
+        #expect(model.tray?.lifecycle.autoDismissAfter == nil)
+        _ = container
+    }
+
     /// Review focus 2: while a box in the tray has the keyboard, values typed never let it close.
     @Test func typingInTheTrayKeepsItOpen() async throws {
         let (model, container) = try makeModel(trayTimeScale: 0.02)
@@ -362,6 +374,13 @@ struct HomeModelTests {
         model.trayValueCommitted()
         #expect(reloads == expected, "not on every value")
         model.dismissTray(); changed("tray closed after values were written")
+        model.tap(project); changed("tap")
+        model.trayValueCommitted()
+        model.trayFlushToWidgets(); changed("app left the foreground with values written in the tray")
+        model.trayFlushToWidgets()
+        #expect(reloads == expected, "nothing new to tell")
+        model.trayDateMoved(); changed("entry moved to another day in the tray")
+        model.dismissTray(); changed("tray closed after the move")
         model.entryChanged(); changed("entry sheet closed")
         model.delete(entry); changed("history delete")
         _ = model.logPast(project, on: LocalDay.today().adding(days: -1)); changed("back-fill")

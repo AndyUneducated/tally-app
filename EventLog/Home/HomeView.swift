@@ -42,6 +42,8 @@ struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 24)
             }
+            // Room under the last tiles for the tray, so they can scroll clear of it.
+            .contentMargins(.bottom, model.tray != nil ? model.trayHeight : 0, for: .scrollContent)
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $detailProject) { ProjectDetailView(project: $0, model: model) }
@@ -74,6 +76,7 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             // Siri, the widget or a new day may have changed what the tiles show.
             if phase == .active { model.reload() }
+            if phase == .background { model.trayFlushToWidgets() }
         }
         // The widget opens the app for a project with required fields.
         .onOpenURL(perform: openLogLink)

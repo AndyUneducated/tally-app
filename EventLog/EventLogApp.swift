@@ -34,7 +34,14 @@ struct EventLogApp: App {
             // Siri only resolves `\(\.$project)` phrases for projects registered here; `HomeModel`
             // registers again whenever the project list changes.
             EventLogShortcuts.updateAppShortcutParameters()
-            launch = .ready(container: container, model: HomeModel(context: container.mainContext))
+            #if DEBUG
+            // UI tests: `-trayTimeScale 5` stretches the tray's timeouts so they cannot race a test.
+            let scale = UserDefaults.standard.double(forKey: "trayTimeScale")
+            let model = HomeModel(context: container.mainContext, trayTimeScale: scale > 0 ? scale : 1)
+            #else
+            let model = HomeModel(context: container.mainContext)
+            #endif
+            launch = .ready(container: container, model: model)
         } catch {
             Logger(subsystem: "dev.sinceapp.app", category: "store").error("Launch failed: \(error)")
             launch = .failed

@@ -34,6 +34,27 @@ struct DetailPageFailureTests {
         return project
     }
 
+    /// Undo refused: the tray stays (its alert shows over it, Undo can be tried again) and the
+    /// entry is still there.
+    @Test func refusedUndoKeepsTheTrayAndTheEntry() throws {
+        let (model, container, failSwitch) = try makeModel()
+        let project = try makeProject("Cola", in: model, container: container)
+        model.tap(project)
+        let tray = try #require(model.tray)
+        failSwitch.failing = true
+        model.undo()
+        #expect(model.saveFailed)
+        #expect(model.tray?.id == tray.id)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Entry>()) == 1)
+        #expect(model.summary(for: project).todayCount == 1)
+
+        failSwitch.failing = false
+        model.saveFailed = false
+        model.undo()
+        #expect(model.tray == nil)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Entry>()) == 0)
+    }
+
     @Test func failedDeleteKeepsThePageAndTheProjectAndRaisesTheAlert() throws {
         let (model, container, failSwitch) = try makeModel()
         let project = try makeProject("Cola", in: model, container: container)
