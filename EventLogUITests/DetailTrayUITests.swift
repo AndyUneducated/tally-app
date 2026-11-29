@@ -99,6 +99,23 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 10), "a value: the shorter wait")
     }
 
+    /// A value typed (saved outside any tap on a control) is not counted against the next
+    /// touch: a press on the tray afterwards still stops the timer. Timeouts halved.
+    func testTouchAfterTypingStillStopsTheTimer() {
+        let app = launch(timeScale: 0.5)
+        createProject(app, name: "Coffee", field: "Cups", type: "number")
+        app.buttons["tile-Coffee"].tap()
+        let box = app.textFields["Cups-number"]
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        box.tap()
+        box.typeText("2")
+        app.buttons["keyboard-done"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        app.staticTexts["Logged Coffee"].press(forDuration: 0.3)
+        sleep(4)   // past the 2 s wait the typed value started
+        XCTAssertTrue(app.buttons["tray-undo"].exists, "the press counted as a touch")
+    }
+
     /// Review focus 2: typing in the collapsed tray's number box, it outlasts its timeout.
     /// Timeouts halved (3 s, then 2 s after a value).
     func testTypingKeepsTheTrayOpen() {

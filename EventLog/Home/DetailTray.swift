@@ -51,12 +51,14 @@ private struct TrayContent: View {
     /// The content's height as last measured, kept while typing too; `contentHeight` takes it
     /// when typing ends.
     @State private var measuredHeight: CGFloat?
-    /// The current touch on the compact tray was already reported (it moved).
+    /// True while a finger is down on the compact tray; the system resets it when the touch ends
+    /// or is cancelled (say, by the scroll view), so a cancelled touch cannot leave state behind.
+    @GestureState private var isPressing = false
+    /// The current touch was already reported (it moved).
     @State private var touchReported = false
-    /// Values the quick field has saved, and how many had been saved when the last touch ended:
-    /// a touch during which one was saved was a tap on a control, not a mere touch.
-    @State private var valuesSaved = 0
-    @State private var valuesSavedBeforeTouch = 0
+    /// When the quick field last saved a value. A touch that ends with a value saved around its
+    /// end was a tap on a control, not a mere touch.
+    @State private var lastValueSaved: ContinuousClock.Instant?
     /// A duration whose "Set" expanded the tray: its wheels show in the expanded list.
     @State private var revealedDuration: UUID?
 
@@ -141,19 +143,35 @@ private struct TrayContent: View {
         if contentHeight.map({ abs(measured - $0) >= 2 }) ?? true { contentHeight = measured }
     }
 
-    /// A touch on the compact tray ended. Decided after the touch's own events have run: if it
-    /// saved a value it was a tap on a control (the value's wait applies); otherwise, unless
-    /// already reported as a drag, it is a touch and stops the timer.
+    /// A finger on the compact tray moved: more than a few points is a drag or a scroll, which
+    /// never saves a value, so it is reported at once.
+    private func touchChanged(_ drag: DragGesture.Value) {
+        guard !touchReported, hypot(drag.translation.width, drag.translation.height) > 8 else { return }
+        touchReported = true
+        model.trayTouched()
+    }
+
+    /// A touch on the compact tray ended without moving. A control's action fires at the same
+    /// touch-up, and inside a scroll view this gesture's events can arrive before or after it,
+    /// so the decision is made a moment later by time, not by order: a value saved within
+    /// `tapWindow` of the touch's end means a tap on a control (the value's wait applies);
+    /// otherwise it is a touch and stops the timer. Values typed earlier are well outside it.
     private func touchEnded() {
         let reported = touchReported
         touchReported = false
+        guard !reported else { return }
+        let ended = ContinuousClock.now
+        let trayID = tray.id
         Task { @MainActor in
-            await Task.yield()
-            let savedDuringTouch = valuesSaved != valuesSavedBeforeTouch
-            valuesSavedBeforeTouch = valuesSaved
-            if !savedDuringTouch, !reported { model.trayTouched() }
+            try? await Task.sleep(for: Self.tapWindow)
+            if let saved = lastValueSaved, saved > ended - Self.tapWindow * 2 { return }
+            guard model.tray?.id == trayID else { return }
+            model.trayTouched()
         }
     }
+
+    /// How far around a touch's end a value it saved may land (before: 2×, after: 1×).
+    private static let tapWindow: Duration = .milliseconds(150)
 
     // MARK: - Heights
 
@@ -220,7 +238,7 @@ private struct TrayContent: View {
                     if let field = quickField {
                         FieldSection(field: field, value: EntryFieldWriter.binding(
                             for: field, in: tray.entry, inputs: $quickInputs,
-                            onSaved: { valuesSaved += 1; model.trayValueCommitted() },
+                            onSaved: { lastValueSaved = .now; model.trayValueCommitted() },
                             onFailed: { saveFailed = true }))
                             // A duration's "Set" opens the whole tray with its wheels showing.
                             .environment(\.fieldInteraction, FieldInteractionAction { revealedDuration = field.id; model.expandTray() })
@@ -243,16 +261,15 @@ private struct TrayContent: View {
         // The sheet itself rises above the keyboard; its content keeps its layout.
         .ignoresSafeArea(.keyboard)
         // Any touch (a drag, a press, a tap that writes nothing) stops the auto-dismiss timer;
-        // a value written after it starts the shorter wait (see `TrayLifecycle`).
-        // A touch that moves is a drag or a scroll, reported at once; any other touch is decided
-        // when it ends.
+        // a value written by it starts the shorter wait instead (see `TrayLifecycle`).
         .simultaneousGesture(DragGesture(minimumDistance: 0)
-            .onChanged { drag in
-                guard !touchReported, hypot(drag.translation.width, drag.translation.height) > 8 else { return }
-                touchReported = true
-                model.trayTouched()
-            }
+            .updating($isPressing) { _, pressing, _ in pressing = true }
+            .onChanged(touchChanged)
             .onEnded { _ in touchEnded() })
+        // Ended or cancelled: a cancelled touch (no `onEnded`) must not carry over to the next.
+        .onChange(of: isPressing) { _, pressing in
+            if !pressing { touchReported = false }
+        }
     }
 
     private var allLink: some View {
@@ -303,4 +320,3 @@ private struct TrayContent: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
-
