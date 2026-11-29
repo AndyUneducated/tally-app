@@ -24,14 +24,16 @@ public struct ProjectService {
         save = { try $0.save() }
     }
 
-    /// Tests only: `save` stands in for `ModelContext.save()` (of this context, or of the short-lived
-    /// one a deletion goes through) so a refused save can be simulated.
+    #if DEBUG
+    /// Tests only (not in release builds): `save` stands in for `ModelContext.save()` (of this
+    /// context, or of the short-lived one a deletion goes through) so a refused save can be simulated.
     @_spi(Testing)
     public init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) {
         self.context = context
         draftJournal = nil
         self.save = save
     }
+    #endif
 
     /// A service whose changes stay pending (recorded in `journal`) until the caller saves.
     init(context: ModelContext, draftJournal: WriteJournal) {

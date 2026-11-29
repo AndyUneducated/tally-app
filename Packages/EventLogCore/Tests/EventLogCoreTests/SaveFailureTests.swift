@@ -31,16 +31,15 @@ import Testing
         projects = ProjectService(context: context, save: save)
     }
 
-    /// Nothing left pending would change the store: a successful save now writes nothing.
+    /// Nothing left pending would change the store: after a successful save every attribute of
+    /// every row (read through a fresh context) is what it was.
     func commitsNothingMore() throws -> Bool {
-        let counts = [try storedCount(Project.self), try storedCount(FieldDefinition.self),
-                      try storedCount(Entry.self), try storedCount(FieldValue.self)]
+        let before = try StoreSnapshot(container)
         let wasFailing = failSwitch.failing
         failSwitch.failing = false
         defer { failSwitch.failing = wasFailing }
         try context.save()
-        return counts == [try storedCount(Project.self), try storedCount(FieldDefinition.self),
-                          try storedCount(Entry.self), try storedCount(FieldValue.self)]
+        return try StoreSnapshot(container) == before
     }
 
     /// What a fresh context reads from the store, ignoring anything pending in `context`.

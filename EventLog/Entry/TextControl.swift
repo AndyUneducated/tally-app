@@ -34,7 +34,7 @@ struct TextControl: View {
                 // After the sheet has finished presenting: focusing earlier brings the keyboard up
                 // without its toolbar ("±" and Done).
                 guard autofocus else { return }
-                try? await Task.sleep(for: .milliseconds(450))
+                guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }   // view gone
                 focused = true
             }
             .onChange(of: text) { _, new in

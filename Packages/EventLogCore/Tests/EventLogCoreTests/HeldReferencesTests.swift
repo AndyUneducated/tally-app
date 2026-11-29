@@ -69,16 +69,21 @@ struct HeldReferencesTests {
         func readAll() -> String {
             var parts: [String] = []
             for p in [project, other] {
-                parts.append("\(p.name)|\(p.isArchived)|\(p.sortIndex)|\(p.colorIndex)|f\(p.fields?.count ?? -1)|e\(p.entries?.count ?? -1)")
+                parts.append("\(p.name)|\(p.isArchived)|\(p.sortIndex)|\(p.colorIndex)|\(p.symbolName ?? "nil")|\(p.tracksTime)"
+                             + "|f\(p.fields?.count ?? -1)|e\(p.entries?.count ?? -1)")
                 for f in (p.fields ?? []).sorted(by: { $0.sortIndex < $1.sortIndex }) { _ = f.name; _ = f.values?.count; _ = f.project?.name }
                 for e in p.entries ?? [] { _ = e.dayKey; _ = e.values?.count; _ = e.project?.name }
             }
             for f in [number, scale, unused, rating] {
-                parts.append("\(f.name)|\(f.type)|\(f.ratingMax)|\(f.sortIndex)|\(f.options.map(\.label))|\(f.options.map(\.isRemoved))|v\(f.values?.count ?? -1)|\(f.project?.name ?? "nil")")
+                parts.append("\(f.name)|\(f.type)|\(f.ratingMax)|\(f.sortIndex)|\(f.options.map(\.label))|\(f.options.map(\.isRemoved))"
+                             + "|\(f.unit ?? "nil")|\(f.decimals)|\(f.isRequired)|\(f.isDisabled)|v\(f.values?.count ?? -1)|\(f.project?.name ?? "nil")")
             }
             for e in [entry, second] {
                 parts.append("\(e.dayKey)|\(e.occurredAt != nil)|v\(e.values?.count ?? -1)|\(e.project?.name ?? "nil")")
-                for v in e.values ?? [] { _ = v.number; _ = v.field?.name; _ = v.entry?.dayKey }
+                for v in (e.values ?? []).sorted(by: { ($0.field?.sortIndex ?? 0) < ($1.field?.sortIndex ?? 0) }) {
+                    parts.append("  \(v.number.map { "\($0)" } ?? "nil")|\(v.bool.map { "\($0)" } ?? "nil")|\(v.text ?? "nil")"
+                                 + "|\(v.optionIDs.count)|\(v.field?.name ?? "nil")|\(v.entry?.dayKey ?? -1)")
+                }
             }
             parts.append("\(value.number ?? -1)|\(value.entry?.dayKey ?? -1)|\(value.field?.name ?? "nil")")
             return parts.joined(separator: "\n")
@@ -166,6 +171,7 @@ struct HeldReferencesTests {
         let held = try Held()
         let countsBefore = try held.counts()
         let storedBefore = try held.storedCounts()
+        let snapshotBefore = try StoreSnapshot(held.container)   // a fresh context: held objects stay unread
 
         #expect(throws: (any Error).self) { try held.failOnce(scenario) }
 
@@ -175,9 +181,12 @@ struct HeldReferencesTests {
         #expect(try held.storedCounts() == storedBefore, "\(scenario): store changed")
         #expect(held.project.isDeleted == false && held.entry.isDeleted == false && held.value.isDeleted == false)
 
-        // Nothing pending commits later: a later successful save leaves the store as it was.
+        #expect(try StoreSnapshot(held.container) == snapshotBefore, "\(scenario): the store changed")
+
+        // Nothing pending commits later: a later successful save leaves every attribute as it was.
         try held.context.save()
         #expect(try held.storedCounts() == storedBefore, "\(scenario): a pending change was committed later")
+        #expect(try StoreSnapshot(held.container) == snapshotBefore, "\(scenario): a pending change changed data on the next save")
         #expect(held.readAll() == before, "\(scenario): a pending change surfaced on the next save")
 
         // A retry of a write works once.

@@ -1,4 +1,8 @@
+#if DEBUG
 @_spi(Testing) import EventLogCore
+#else
+import EventLogCore
+#endif
 import Foundation
 import Observation
 import SwiftData
@@ -29,27 +33,50 @@ final class HomeModel {
     @ObservationIgnored private let widgetsDidChange: () -> Void
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
 
+    #if DEBUG
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
     ///   default re-registers project names with Siri.
     /// - Parameter widgetsDidChange: told after every change a widget shows (entries, the project
     ///   list, its order); the default reloads the widget timelines.
-    /// - Parameter save: tests only: stands in for `ModelContext.save()` in the services, so a
-    ///   refused save can be simulated. nil means the real save.
-    init(
+    /// - Parameter save: tests only (debug builds only): stands in for `ModelContext.save()` in the
+    ///   services, so a refused save can be simulated. nil means the real save.
+    convenience init(
         context: ModelContext,
         toastDuration: Duration = .seconds(5),
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
         widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
         save: ((ModelContext) throws -> Void)? = nil
     ) {
+        self.init(
+            context: context,
+            projectService: save.map { ProjectService(context: context, save: $0) } ?? ProjectService(context: context),
+            entryService: save.map { EntryService(context: context, save: $0) } ?? EntryService(context: context),
+            toastDuration: toastDuration, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
+    }
+    #else
+    /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
+    ///   default re-registers project names with Siri.
+    /// - Parameter widgetsDidChange: told after every change a widget shows (entries, the project
+    ///   list, its order); the default reloads the widget timelines.
+    convenience init(
+        context: ModelContext,
+        toastDuration: Duration = .seconds(5),
+        projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
+        widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+    ) {
+        self.init(
+            context: context, projectService: ProjectService(context: context), entryService: EntryService(context: context),
+            toastDuration: toastDuration, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
+    }
+    #endif
+
+    private init(
+        context: ModelContext, projectService: ProjectService, entryService: EntryService,
+        toastDuration: Duration, projectListDidChange: @escaping () -> Void, widgetsDidChange: @escaping () -> Void
+    ) {
         self.context = context
-        if let save {
-            projectService = ProjectService(context: context, save: save)
-            entryService = EntryService(context: context, save: save)
-        } else {
-            projectService = ProjectService(context: context)
-            entryService = EntryService(context: context)
-        }
+        self.projectService = projectService
+        self.entryService = entryService
         self.toastDuration = toastDuration
         self.projectListDidChange = projectListDidChange
         self.widgetsDidChange = widgetsDidChange

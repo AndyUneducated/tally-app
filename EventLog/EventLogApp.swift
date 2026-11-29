@@ -24,6 +24,9 @@ struct EventLogApp: App {
             }
             #endif
             let container = try SharedStore.container()
+            // Fields a project editor detached but could not purge (the app was killed between
+            // its save and the purge). App only: the widget never edits projects.
+            ProjectService(context: container.mainContext).purgeDetachedFields()
             #if DEBUG
             if arguments.contains("-seedDemo") { try DemoSeed.run(in: container.mainContext) }
             if arguments.contains("-seedDemoHistory") { try DemoSeed.runHistory(in: container.mainContext) }

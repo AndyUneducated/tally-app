@@ -148,7 +148,15 @@ struct EntrySheet: View {
                 guard !isDeleted, let context = entry.modelContext else { return }
                 guard inputs[field.id] != new else { return }
                 inputs[field.id] = new
-                do { try EntryService(context: context).setValue(new, for: field, in: entry) } catch { saveFailed = true }
+                let service = EntryService(context: context)
+                do {
+                    try service.setValue(new, for: field, in: entry)
+                } catch {
+                    // Show what is stored again, so the refused value is not displayed as saved
+                    // and choosing it once more is not skipped as "unchanged".
+                    inputs[field.id] = service.input(for: field, in: entry)
+                    saveFailed = true
+                }
             })
     }
 

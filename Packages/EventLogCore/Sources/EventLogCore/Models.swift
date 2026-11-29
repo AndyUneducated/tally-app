@@ -16,6 +16,10 @@ import SwiftData
     public init() {}
 }
 
+/// A field of a project. A field the project editor removed is first detached (`project == nil`)
+/// and deleted right after the editor's save, or at the next launch
+/// (`ProjectService.purgeDetachedFields`). Code that enumerates fields other than through a
+/// project's `fields` (a fetch of all `FieldDefinition`s) must skip those with `project == nil`.
 @Model public final class FieldDefinition {
     public var id: UUID = UUID()
     public var name: String = ""
