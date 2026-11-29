@@ -137,6 +137,77 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tray-done"].exists, "the expanded tray never closes by itself")
     }
 
+    /// Logs Dizzy through its required-fields sheet; its tray offers the Notes box.
+    private func logDizzy(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["tile-Dizzy"].tapWhenHittable()
+        XCTAssertTrue(app.buttons["required-done"].waitForExistence(timeout: 5))
+        app.buttons["Severity-Medium"].tap()
+        app.buttons["required-done"].tap()
+        let notes = app.textViews["Notes-text"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 5))
+        return notes
+    }
+
+    /// A long note in the collapsed tray: the box keeps its height (scrolling inside), and once
+    /// editing ends "All n details" is still on screen and tappable.
+    func testLongNoteKeepsTheTrayWhole() {
+        let app = launch()
+        let notes = logDizzy(app)
+        notes.tap()
+        notes.typeText("one\ntwo\nthree\nfour\nfive\nsix")
+        app.buttons["keyboard-done"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        let all = app.buttons["tray-all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5))
+        XCTAssertTrue(all.isHittable, "All n details stays on screen")
+        all.tap()
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5))
+    }
+
+    /// The sheet's own panning still works on the collapsed tray: dragged up it expands.
+    func testDraggingTheTrayUpExpandsIt() {
+        let app = launch()
+        app.buttons["tile-Headache"].tapWhenHittable()
+        let title = app.staticTexts["Logged Headache"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -500)))
+        XCTAssertTrue(app.buttons["tray-done"].waitForExistence(timeout: 5), "expanded")
+        XCTAssertTrue(app.buttons["Pain-7"].waitForExistence(timeout: 5))
+    }
+
+    /// Dragged down, the collapsed tray closes; the entry stays logged.
+    func testDraggingTheTrayDownClosesIt() {
+        let app = launch()
+        let tile = app.buttons["tile-Headache"]
+        tile.tapWhenHittable()
+        let title = app.staticTexts["Logged Headache"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 400)))
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5), "closed")
+        XCTAssertEqual(tile.value as? String, "Today")
+    }
+
+    /// While typing in the collapsed tray (the grid behind is dimmed by the system), a tap on a
+    /// tile still logs it: its tray replaces the one being typed in.
+    func testTileTapWhileTypingInTheTray() {
+        let app = launch()
+        let notes = logDizzy(app)
+        notes.tap()
+        notes.typeText("Hi")
+        XCTAssertTrue(app.keyboards.firstMatch.exists)
+        let headache = app.buttons["tile-Headache"]
+        XCTAssertEqual(headache.value as? String, "Never")
+        headache.tap()
+        let logged = app.staticTexts["Logged Headache"].waitForExistence(timeout: 5)
+        let record = XCTAttachment(string: "tile tap while typing: logged=\(logged), tile=\(headache.value as? String ?? "?")")
+        record.lifetime = .keepAlways
+        add(record)
+        XCTAssertTrue(logged, "the tile under the dimmed grid logs")
+        XCTAssertEqual(headache.value as? String, "Today")
+    }
+
     /// Review focus 5: one sheet at a time. A tile with required fields tapped under the tray
     /// swaps the tray for the required-fields sheet; "Log" there ends in the tray; touching and
     /// holding a tile closes the tray for the detail page.
@@ -207,8 +278,17 @@ final class DetailTrayUITests: XCTestCase {
             app.textViews["Notes-text"].tap()
             app.typeText("Hi")
             sleep(2); shoot(app, "keyboard-\(tag)")
+            app.typeText("\ntwo\nthree\nfour\nfive\nsix")
+            sleep(1); shoot(app, "long-note-typing-\(tag)")
             app.buttons["keyboard-done"].tap()
             sleep(1); shoot(app, "keyboard-gone-\(tag)")
+            // The grid scrolled to the bottom, then the tray dragged away.
+            app.swipeUp(); app.swipeUp()
+            sleep(1); shoot(app, "grid-bottom-before-close-\(tag)")
+            let title = app.staticTexts["Logged Dizzy"]
+            let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 400)))
+            sleep(1); shoot(app, "grid-bottom-after-close-\(tag)")
             app.terminate()
         }
     }

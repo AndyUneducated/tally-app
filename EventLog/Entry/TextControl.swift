@@ -5,6 +5,9 @@ import SwiftUI
 struct TextControl: View {
     let field: FieldDefinition
     @Binding var value: FieldInput?
+    /// Fixed height (scrolling inside itself) instead of growing with its lines; see
+    /// `EnvironmentValues.fixedHeightTextBox`.
+    @Environment(\.fixedHeightTextBox) private var fixedHeight
     @State private var text: String
     @FocusState private var focused: Bool
     private let autofocus: Bool
@@ -20,7 +23,7 @@ struct TextControl: View {
         TextEditor(text: $text)
             .focused($focused)
             .scrollContentBackground(.hidden)
-            .frame(minHeight: 80)
+            .frame(minHeight: 80, maxHeight: fixedHeight ? 80 : .infinity)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text("Optional")
@@ -43,4 +46,10 @@ struct TextControl: View {
                 if value != next { value = next }
             }
     }
+}
+
+extension EnvironmentValues {
+    /// The collapsed detail tray holds still while the keyboard is up, so its text box must not
+    /// grow with its lines.
+    @Entry var fixedHeightTextBox = false
 }

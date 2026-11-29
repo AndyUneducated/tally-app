@@ -6,6 +6,7 @@ final class LaunchTests: XCTestCase {
         let app = XCUIApplication()
         // Fresh in-memory store and English, so the expected texts are stable.
         app.launchArguments += ["-inMemoryStore", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += ["-trayTimeScale", "5"]   // the tray's timeouts cannot race a step
         app.launch()
         return app
     }

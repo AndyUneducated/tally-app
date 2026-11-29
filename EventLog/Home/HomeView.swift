@@ -44,6 +44,8 @@ struct HomeView: View {
             }
             // Room under the last tiles for the tray, so they can scroll clear of it.
             .contentMargins(.bottom, model.tray != nil ? model.trayHeight : 0, for: .scrollContent)
+            // Eased as the tray comes and goes, so the grid does not jump when it closes.
+            .animation(.easeOut(duration: 0.3), value: model.tray != nil)
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $detailProject) { ProjectDetailView(project: $0, model: model) }
@@ -222,7 +224,12 @@ struct HomeView: View {
                 }
         } else {
             base
-                .onTapGesture { model.tap(project) }
+                .onTapGesture {
+                    // A box in the tray may be typing: the keyboard goes before the tray changes,
+                    // or the sheet and the keyboard re-lay each other out without end.
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    model.tap(project)
+                }
                 .onLongPressGesture {
                     didLongPress = true
                     detailProject = project

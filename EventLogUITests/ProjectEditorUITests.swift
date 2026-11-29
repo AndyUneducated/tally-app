@@ -13,6 +13,7 @@ final class ProjectEditorUITests: XCTestCase {
     private func launch(chinese: Bool = false, dark: Bool = false, seed: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-inMemoryStore"] + (seed ? ["-seedDemo"] : [])
+        app.launchArguments += ["-trayTimeScale", "5"]   // the tray's timeouts cannot race a step
         app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         XCUIDevice.shared.appearance = dark ? .dark : .light
         app.launch()

@@ -48,11 +48,15 @@ private struct TrayContent: View {
     /// without end.
     @State private var contentHeight: CGFloat?
     @State private var detent: PresentationDetent
-    /// True while a finger is down on the compact tray (reported once per touch).
-    @State private var isTouching = false
-    /// When the quick field last saved a value. A tap on a control is both a touch and a value,
-    /// and the touch can be reported after the value; it must not cancel the value's wait.
-    @State private var lastValueSaved: Date?
+    /// The content's height as last measured, kept while typing too; `contentHeight` takes it
+    /// when typing ends.
+    @State private var measuredHeight: CGFloat?
+    /// The current touch on the compact tray was already reported (it moved).
+    @State private var touchReported = false
+    /// Values the quick field has saved, and how many had been saved when the last touch ended:
+    /// a touch during which one was saved was a tap on a control, not a mere touch.
+    @State private var valuesSaved = 0
+    @State private var valuesSavedBeforeTouch = 0
     /// A duration whose "Set" expanded the tray: its wheels show in the expanded list.
     @State private var revealedDuration: UUID?
 
@@ -127,6 +131,28 @@ private struct TrayContent: View {
         guard keyboardUp != typing else { return }
         keyboardUp = typing
         model.trayTyping(typing)
+        // The content may have changed while its height was held: take it now.
+        if !typing { adopt(measuredHeight) }
+    }
+
+    /// Whole points, ignoring sub-2 pt changes, so the detent cannot chase its own re-layout.
+    private func adopt(_ measured: CGFloat?) {
+        guard let measured, measured > 0 else { return }
+        if contentHeight.map({ abs(measured - $0) >= 2 }) ?? true { contentHeight = measured }
+    }
+
+    /// A touch on the compact tray ended. Decided after the touch's own events have run: if it
+    /// saved a value it was a tap on a control (the value's wait applies); otherwise, unless
+    /// already reported as a drag, it is a touch and stops the timer.
+    private func touchEnded() {
+        let reported = touchReported
+        touchReported = false
+        Task { @MainActor in
+            await Task.yield()
+            let savedDuringTouch = valuesSaved != valuesSavedBeforeTouch
+            valuesSavedBeforeTouch = valuesSaved
+            if !savedDuringTouch, !reported { model.trayTouched() }
+        }
     }
 
     // MARK: - Heights
@@ -194,10 +220,11 @@ private struct TrayContent: View {
                     if let field = quickField {
                         FieldSection(field: field, value: EntryFieldWriter.binding(
                             for: field, in: tray.entry, inputs: $quickInputs,
-                            onSaved: { lastValueSaved = .now; model.trayValueCommitted() },
+                            onSaved: { valuesSaved += 1; model.trayValueCommitted() },
                             onFailed: { saveFailed = true }))
                             // A duration's "Set" opens the whole tray with its wheels showing.
                             .environment(\.fieldInteraction, FieldInteractionAction { revealedDuration = field.id; model.expandTray() })
+                            .environment(\.fixedHeightTextBox, true)
                     }
                     if tray.plan.showsAllLink { allLink }
                 }
@@ -206,11 +233,9 @@ private struct TrayContent: View {
             .padding(.top, mode == .strip ? 8 : 20)
             .padding(.bottom, 8)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured in
-                // Whole points, ignoring sub-2 pt changes, so the detent cannot chase its own
-                // re-layout; nothing while the keyboard is up.
-                guard !keyboardUp else { return }
-                let height = measured.rounded(.up)
-                if contentHeight.map({ abs(height - $0) >= 2 }) ?? (height > 0) { contentHeight = height }
+                measuredHeight = measured.rounded(.up)
+                // Held while the keyboard is up; taken when typing ends.
+                if !keyboardUp { adopt(measuredHeight) }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -219,14 +244,15 @@ private struct TrayContent: View {
         .ignoresSafeArea(.keyboard)
         // Any touch (a drag, a press, a tap that writes nothing) stops the auto-dismiss timer;
         // a value written after it starts the shorter wait (see `TrayLifecycle`).
+        // A touch that moves is a drag or a scroll, reported at once; any other touch is decided
+        // when it ends.
         .simultaneousGesture(DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                guard !isTouching else { return }
-                isTouching = true
-                if let saved = lastValueSaved, Date.now.timeIntervalSince(saved) < 1 { return }
+            .onChanged { drag in
+                guard !touchReported, hypot(drag.translation.width, drag.translation.height) > 8 else { return }
+                touchReported = true
                 model.trayTouched()
             }
-            .onEnded { _ in isTouching = false })
+            .onEnded { _ in touchEnded() })
     }
 
     private var allLink: some View {
@@ -277,3 +303,4 @@ private struct TrayContent: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
+

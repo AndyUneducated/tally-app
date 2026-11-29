@@ -7,6 +7,7 @@ final class CoreFlowUITests: XCTestCase {
     private func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-inMemoryStore", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += ["-trayTimeScale", "5"]   // the tray's timeouts cannot race a step
         XCUIDevice.shared.appearance = .light
         app.launch()
         return app
