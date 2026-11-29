@@ -24,17 +24,24 @@ struct ProjectTile: View {
                     }
                 }
             }
-            Spacer(minLength: 0)
+            // The name block hangs from the same spot under the header in every tile, so names
+            // line up across a row whatever the neighbour's name or status looks like.
             Text(project.name)
-                .scaledFont(14, weight: .medium, relativeTo: .subheadline)
-                .foregroundStyle(Theme.textSecondary)
+                .scaledFont(18, weight: .semibold, relativeTo: .headline)
+                .foregroundStyle(Theme.textPrimary)
                 .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-            StatusLine(relative: relative)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 10)
+            TileStatusLine(relative: relative)
+                .padding(.top, 3)
+            Spacer(minLength: 0)
         }
         .padding(12)
         .frame(minHeight: minHeight)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.tile, in: .rect(cornerRadius: Theme.Radius.tile))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.tile).stroke(Theme.tileBorder, lineWidth: 1))
         .contentShape(.rect(cornerRadius: Theme.Radius.tile))
@@ -61,7 +68,7 @@ struct NewProjectTile: View {
         .padding(.horizontal, 8)
         .foregroundStyle(Theme.textMuted)
         .frame(minHeight: minHeight)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.tile)
                 .strokeBorder(Theme.tileDash, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))

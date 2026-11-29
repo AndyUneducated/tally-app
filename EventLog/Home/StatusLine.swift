@@ -85,3 +85,31 @@ struct StatusLine: View {
         }
     }
 }
+
+/// The status on a home tile: one small secondary line under the project name. Digits stay
+/// monospaced, words proportional, both at the same small size and in the secondary color.
+struct TileStatusLine: View {
+    let relative: RelativeDay
+    var size: CGFloat = 13
+
+    var body: some View {
+        let parts = StatusText(relative).parts
+        // Chinese writes the digit and its unit together ("3天前"); English keeps a space.
+        let isChinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true
+        let gap: CGFloat = isChinese && relative.isDaysAgo ? 0 : 4
+        HStack(alignment: .firstTextBaseline, spacing: gap) {
+            ForEach(parts.indices, id: \.self) { index in
+                switch parts[index] {
+                case .number(let text):
+                    Text(verbatim: text).scaledFont(size, weight: .medium, design: .monospaced, relativeTo: .footnote)
+                case .word(let text):
+                    Text(verbatim: text).scaledFont(size, weight: .medium, relativeTo: .footnote)
+                }
+            }
+        }
+        .foregroundStyle(Theme.textSecondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

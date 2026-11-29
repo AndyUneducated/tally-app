@@ -62,7 +62,8 @@ enum DemoSeed {
         let entries = EntryService(context: context)
         let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
         let today = LocalDay.today()
-        for (name, daysAgo) in [(chinese ? "跑步" : "Run", 3), (chinese ? "喝水" : "Water", 1)] {
+        for (name, daysAgo) in [(chinese ? "跑步" : "Run", 3), (chinese ? "喝水" : "Water", 1),
+                                (chinese ? "每周物理治疗课程安排" : "Physical therapy session", 2)] {
             let project = try projects.createProject(name: name)
             _ = try entries.logPast(project, on: today.adding(days: -daysAgo))
         }
