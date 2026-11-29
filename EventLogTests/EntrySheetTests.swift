@@ -23,7 +23,14 @@ struct EntrySheetTests {
         let rowIDs = Set((entry.values ?? []).map(\.id))
 
         let window = try #require(Self.makeWindow())
-        window.rootViewController = UIHostingController(rootView: EntrySheet(entry: entry))
+        // The view must be gone before this test's container is released: a live EntrySheet
+        // reading models of a released container crashes the whole test process.
+        weak var mounted: UIHostingController<EntrySheet>?
+        do {
+            let hosting = UIHostingController(rootView: EntrySheet(entry: entry))
+            mounted = hosting
+            window.rootViewController = hosting
+        }
         window.makeKeyAndVisible()
         // The number box must actually be on screen, showing the rounded value, or the test proves nothing.
         let rendered = try await Self.eventually { Self.textFields(in: window).contains { $0.text == "38.6" } }
@@ -34,11 +41,15 @@ struct EntrySheetTests {
         #expect(gone)
         await Task.yield()   // let the controls' onDisappear commits run
         window.isHidden = true
+        window.rootViewController = nil
+        let released = try await Self.eventually { mounted == nil }
+        #expect(released, "the entry sheet was torn down")
 
         #expect(entries.input(for: temperature, in: entry) == .number(38.55))
         #expect(entries.input(for: notes, in: entry) == nil)
         #expect(Set((entry.values ?? []).map(\.id)) == rowIDs)
         #expect(entry.values?.count == 1)
+        withExtendedLifetime(container) {}
     }
 
     private static func textFields(in view: UIView) -> [UITextField] {

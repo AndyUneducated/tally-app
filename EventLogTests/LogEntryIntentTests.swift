@@ -5,8 +5,9 @@ import EventLogCore
 @testable import EventLog
 
 /// Uses an injected in-memory container, never the real App Group store. Cross-container sharing of
-/// the on-disk store is covered by the Core package tests.
-@MainActor
+/// the on-disk store is covered by the Core package tests. Serialized: every test swaps the
+/// process-wide `SharedStore` and awaits in between, so parallel tests would read each other's store.
+@MainActor @Suite(.serialized)
 struct LogEntryIntentTests {
     @Test func performLogsOneEntryAndNamesTheProject() async throws {
         let container = try Store.container(inMemory: true)

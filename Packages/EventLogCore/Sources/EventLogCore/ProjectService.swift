@@ -13,39 +13,44 @@ public struct ProjectService {
     public nonisolated static let paletteCount = 10
 
     private let context: ModelContext
-    /// False while `ProjectDraft` batches a whole editor session into one save.
-    private let savesImmediately: Bool
-    private let save: () throws -> Void
+    /// Set while `ProjectDraft` batches a whole editor session into one save: every change is
+    /// recorded there and nothing is saved here.
+    private let draftJournal: WriteJournal?
+    private let save: (ModelContext) throws -> Void
 
     public init(context: ModelContext) {
         self.context = context
-        savesImmediately = true
-        save = Self.saving(context)
+        draftJournal = nil
+        save = { try $0.save() }
     }
 
-    /// Tests only: `save` stands in for `context.save()` so a refused save can be simulated.
+    /// Tests only: `save` stands in for `ModelContext.save()` (of this context, or of the short-lived
+    /// one a deletion goes through) so a refused save can be simulated.
     @_spi(Testing)
-    public init(context: ModelContext, save: @escaping () throws -> Void) {
+    public init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) {
         self.context = context
-        savesImmediately = true
+        draftJournal = nil
         self.save = save
     }
 
-    /// A service whose mutations stay pending until the caller saves (or rolls back).
-    init(context: ModelContext, savesImmediately: Bool) {
+    /// A service whose changes stay pending (recorded in `journal`) until the caller saves.
+    init(context: ModelContext, draftJournal: WriteJournal) {
         self.context = context
-        self.savesImmediately = savesImmediately
-        save = Self.saving(context)
+        self.draftJournal = draftJournal
+        save = { try $0.save() }
     }
 
-    /// Saves, or on failure throws with the context rolled back, so nothing stays pending and a
-    /// retry cannot write the same change twice. Does nothing while a draft batches the changes.
-    private func commit() throws {
-        guard savesImmediately else { return }
+    /// The journal one write records into: the draft's, or a fresh one.
+    private func journal() -> WriteJournal { draftJournal ?? WriteJournal() }
+
+    /// Saves, or on failure undoes exactly this write (see `WriteJournal`) and throws. Does nothing
+    /// while a draft batches the changes.
+    private func commit(_ journal: WriteJournal) throws {
+        guard draftJournal == nil else { return }
         do {
-            try save()
+            try save(context)
         } catch {
-            context.rollbackResolvingRelationships()
+            journal.undo(in: context)
             throw error
         }
     }
@@ -58,12 +63,14 @@ public struct ProjectService {
     public func createProject(name: String) throws -> Project {
         let trimmed = try Self.trimmed(name)
         let existing = try context.fetch(FetchDescriptor<Project>())
+        let journal = journal()
         let project = Project()
         project.name = trimmed
         project.sortIndex = (existing.map(\.sortIndex).max() ?? -1) + 1
         project.colorIndex = Self.nextColorIndex(existing.map(\.colorIndex))
         context.insert(project)
-        try commit()
+        journal.inserted(project)
+        try commit(journal)
         return project
     }
 
@@ -73,8 +80,11 @@ public struct ProjectService {
     }
 
     public func rename(_ project: Project, to name: String) throws {
-        project.name = try Self.trimmed(name)
-        try commit()
+        let trimmed = try Self.trimmed(name)
+        let journal = journal()
+        journal.willEdit(project)
+        project.name = trimmed
+        try commit(journal)
     }
 
     public func activeProjects() throws -> [Project] {
@@ -89,19 +99,25 @@ public struct ProjectService {
 
     /// Rewrites `sortIndex` to follow the array order.
     public func reorder(_ projects: [Project]) throws {
-        for (index, project) in projects.enumerated() { project.sortIndex = index }
-        try commit()
+        let journal = journal()
+        for (index, project) in projects.enumerated() {
+            journal.willEdit(project)
+            project.sortIndex = index
+        }
+        try commit(journal)
     }
 
     public func setArchived(_ project: Project, _ archived: Bool) throws {
+        let journal = journal()
+        journal.willEdit(project)
         project.isArchived = archived
-        try commit()
+        try commit(journal)
     }
 
-    /// Cascades to the project's fields, entries and values.
+    /// Cascades to the project's fields, entries and values. Goes through the store at once
+    /// (`deleteThroughStore`); not available inside a draft.
     public func delete(_ project: Project) throws {
-        context.delete(project)
-        try commit()
+        try context.deleteThroughStore(project, save: save)
     }
 
     // MARK: - Fields
@@ -113,9 +129,11 @@ public struct ProjectService {
         field.name = trimmed
         field.type = type
         field.sortIndex = ((project.fields ?? []).map(\.sortIndex).max() ?? -1) + 1
+        let journal = journal()
         context.insert(field)
+        journal.inserted(field)
         field.project = project
-        try commit()
+        try commit(journal)
         return field
     }
 
@@ -125,28 +143,50 @@ public struct ProjectService {
 
     public func changeType(of field: FieldDefinition, to type: FieldType) throws {
         guard !hasData(field) else { throw ProjectServiceError.typeLockedByData }
+        let journal = journal()
+        journal.willEdit(field)
         field.type = type
-        try commit()
+        try commit(journal)
     }
 
     /// 5 or 10 (anything from 10 up is 10). Locked once the field has data: stored ratings would
     /// change meaning.
     public func changeRatingMax(of field: FieldDefinition, to max: Int) throws {
         guard !hasData(field) else { throw ProjectServiceError.ratingMaxLockedByData }
+        let journal = journal()
+        journal.willEdit(field)
         field.ratingMax = max >= 10 ? 10 : 5
-        try commit()
+        try commit(journal)
     }
 
     /// A field with data must be disabled instead (`isDisabled = true`), which keeps its history.
     public func deleteField(_ field: FieldDefinition) throws {
         guard !hasData(field) else { throw ProjectServiceError.fieldHasData }
-        context.delete(field)
-        try commit()
+        if let draftJournal {
+            // Inside a draft the deletion must be part of the draft's one save, and it must be
+            // undoable without a rollback: detach the field (it disappears from the project);
+            // `purgeDetachedFields` deletes it once the draft has been saved.
+            draftJournal.willEdit(field)
+            field.project = nil
+            return
+        }
+        try context.deleteThroughStore(field, save: save)
     }
 
     public func reorderFields(_ fields: [FieldDefinition]) throws {
-        for (index, field) in fields.enumerated() { field.sortIndex = index }
-        try commit()
+        let journal = journal()
+        for (index, field) in fields.enumerated() {
+            journal.willEdit(field)
+            field.sortIndex = index
+        }
+        try commit(journal)
+    }
+
+    /// Deletes fields a draft detached from their project (see `deleteField`). Best effort: a field
+    /// left over is invisible and is purged after the next draft save.
+    public func purgeDetachedFields() {
+        let detached = (try? context.fetch(FetchDescriptor<FieldDefinition>(predicate: #Predicate { $0.project == nil }))) ?? []
+        for field in detached { try? context.deleteThroughStore(field, save: save) }
     }
 
     public func activeFields(of project: Project) -> [FieldDefinition] {
@@ -174,8 +214,10 @@ public struct ProjectService {
             option = FieldOption(label: trimmed)
             options.append(option)
         }
+        let journal = journal()
+        journal.willEdit(field)
         field.options = options   // reassign: in-place mutation of a Codable attribute may not be tracked
-        try commit()
+        try commit(journal)
         return option
     }
 
@@ -192,8 +234,10 @@ public struct ProjectService {
         } else {
             options.removeAll { $0.id == optionID }
         }
+        let journal = journal()
+        journal.willEdit(field)
         field.options = options
-        try commit()
+        try commit(journal)
     }
 
     public func renameOption(_ optionID: UUID, in field: FieldDefinition, to label: String) throws {
@@ -201,8 +245,10 @@ public struct ProjectService {
         var options = field.options
         guard let index = options.firstIndex(where: { $0.id == optionID }) else { return }
         options[index].label = trimmed
+        let journal = journal()
+        journal.willEdit(field)
         field.options = options
-        try commit()
+        try commit(journal)
     }
 
     /// Puts the options in the order of `ids`; options not listed keep their relative order after
@@ -211,8 +257,10 @@ public struct ProjectService {
         guard !(field.type == .scale && hasData(field)) else { throw ProjectServiceError.fieldHasData }
         let byID = Dictionary(field.options.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let listed = Set(ids)
+        let journal = journal()
+        journal.willEdit(field)
         field.options = ids.compactMap { byID[$0] } + field.options.filter { !listed.contains($0.id) }
-        try commit()
+        try commit(journal)
     }
 
     public func activeOptions(of field: FieldDefinition) -> [FieldOption] {
@@ -221,9 +269,6 @@ public struct ProjectService {
 
     // MARK: - Private
 
-    private static func saving(_ context: ModelContext) -> () throws -> Void {
-        { try context.save() }
-    }
 
     private static func trimmed(_ name: String) throws -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -21,9 +21,9 @@ struct DetailPageFailureTests {
         let failSwitch = FailSwitch()
         let model = HomeModel(
             context: context, projectListDidChange: {}, widgetsDidChange: {},
-            save: {
+            save: { saving in
                 if failSwitch.failing { throw Refused() }
-                try context.save()
+                try saving.save()
             })
         return (model, container, failSwitch)
     }

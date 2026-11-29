@@ -23,12 +23,24 @@ import Testing
         let context = ModelContext(container)
         self.context = context
         let failSwitch = failSwitch
-        let save: () throws -> Void = {
+        let save: (ModelContext) throws -> Void = { saving in
             if failSwitch.failing { throw Refused() }
-            try context.save()
+            try saving.save()
         }
         entries = EntryService(context: context, save: save)
         projects = ProjectService(context: context, save: save)
+    }
+
+    /// Nothing left pending would change the store: a successful save now writes nothing.
+    func commitsNothingMore() throws -> Bool {
+        let counts = [try storedCount(Project.self), try storedCount(FieldDefinition.self),
+                      try storedCount(Entry.self), try storedCount(FieldValue.self)]
+        let wasFailing = failSwitch.failing
+        failSwitch.failing = false
+        defer { failSwitch.failing = wasFailing }
+        try context.save()
+        return counts == [try storedCount(Project.self), try storedCount(FieldDefinition.self),
+                          try storedCount(Entry.self), try storedCount(FieldValue.self)]
     }
 
     /// What a fresh context reads from the store, ignoring anything pending in `context`.
@@ -46,7 +58,7 @@ import Testing
     #expect(try store.context.fetchCount(FetchDescriptor<Entry>()) == 0)
     #expect(try store.storedCount(Entry.self) == 0)
     #expect((project.entries ?? []).isEmpty)
-    #expect(store.context.hasChanges == false)
+    #expect(try store.commitsNothingMore())
 
     store.failSwitch.failing = false
     try store.entries.logNow(project)
@@ -63,7 +75,7 @@ import Testing
     #expect(throws: FailingStore.Refused.self) { try store.entries.delete(entry) }
     #expect(entry.isDeleted == false)
     #expect(store.context.deletedModelsArray.isEmpty)
-    #expect(store.context.hasChanges == false)
+    #expect(try store.commitsNothingMore())
     #expect(try store.context.fetchCount(FetchDescriptor<Entry>()) == 1)
     #expect(try store.storedCount(Entry.self) == 1)
 }
@@ -81,7 +93,7 @@ import Testing
     #expect(throws: FailingStore.Refused.self) { try store.entries.setValue(nil, for: field, in: entry) }
     #expect(store.entries.input(for: field, in: entry) == .number(1))
     #expect(try store.storedCount(FieldValue.self) == 1)
-    #expect(store.context.hasChanges == false)
+    #expect(try store.commitsNothingMore())
 }
 
 @Test @MainActor func failedLogWithValuesCreatesNothing() throws {
@@ -111,7 +123,7 @@ import Testing
     #expect(throws: FailingStore.Refused.self) { try store.projects.delete(project) }
     #expect(project.isDeleted == false)
     #expect(try store.context.fetchCount(FetchDescriptor<Project>()) == 1)
-    #expect(store.context.hasChanges == false)
+    #expect(try store.commitsNothingMore())
 
     store.failSwitch.failing = false
     try store.projects.createProject(name: "Soda")

@@ -18,16 +18,17 @@ public enum QuickLogOutcome: Equatable {
 @MainActor
 public struct EntryService {
     private let context: ModelContext
-    private let save: () throws -> Void
+    private let save: (ModelContext) throws -> Void
 
     public init(context: ModelContext) {
         self.context = context
-        save = Self.saving(context)
+        save = { try $0.save() }
     }
 
-    /// Tests only: `save` stands in for `context.save()` so a refused save can be simulated.
+    /// Tests only: `save` stands in for `ModelContext.save()` (of this context, or of the short-lived
+    /// one a deletion goes through) so a refused save can be simulated.
     @_spi(Testing)
-    public init(context: ModelContext, save: @escaping () throws -> Void) {
+    public init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) {
         self.context = context
         self.save = save
     }
@@ -36,8 +37,9 @@ public struct EntryService {
     /// (the UI collects them first).
     @discardableResult
     public func logNow(_ project: Project, now: Date = .now, calendar: Calendar = .current) throws -> Entry {
-        let entry = makeEntry(in: project, day: LocalDay(date: now, calendar: calendar), occurredAt: now)
-        try commit()
+        let journal = WriteJournal()
+        let entry = makeEntry(in: project, day: LocalDay(date: now, calendar: calendar), occurredAt: now, journal: journal)
+        try commit(journal)
         return entry
     }
 
@@ -63,8 +65,9 @@ public struct EntryService {
     /// Back-fill: no time of day.
     @discardableResult
     public func logPast(_ project: Project, on day: LocalDay) throws -> Entry {
-        let entry = makeEntry(in: project, day: day, occurredAt: nil)
-        try commit()
+        let journal = WriteJournal()
+        let entry = makeEntry(in: project, day: day, occurredAt: nil, journal: journal)
+        try commit(journal)
         return entry
     }
 
@@ -86,21 +89,22 @@ public struct EntryService {
         let missing = requiredFields(of: project).map(\.id).filter { !provided.contains($0) }
         guard missing.isEmpty else { throw EntryServiceError.missingRequired(missing) }
 
+        let journal = WriteJournal()
         let entry = makeEntry(
             in: project,
             day: day ?? LocalDay(date: now, calendar: calendar),
-            occurredAt: day == nil ? now : nil)
+            occurredAt: day == nil ? now : nil,
+            journal: journal)
         for (field, input) in normalized {
-            insertValue(input, for: field, in: entry)
+            insertValue(input, for: field, in: entry, journal: journal)
         }
-        try commit()
+        try commit(journal)
         return entry
     }
 
     /// Shared by undo and delete.
     public func delete(_ entry: Entry) throws {
-        context.delete(entry)
-        try commit()
+        try context.deleteThroughStore(entry, save: save)
     }
 
     /// nil, blank text and empty options all mean "unset" and remove the FieldValue row.
@@ -108,16 +112,17 @@ public struct EntryService {
         let normalized = try input.flatMap { try Self.normalized($0, for: field) }
         let existing = (entry.values ?? []).first { $0.field?.id == field.id }
         guard let normalized else {
-            if let existing { context.delete(existing) }
-            try commit()
+            if let existing { try context.deleteThroughStore(existing, save: save) }
             return
         }
+        let journal = WriteJournal()
         if let existing {
+            journal.willEdit(existing)
             apply(normalized, to: existing)
         } else {
-            insertValue(normalized, for: field, in: entry)
+            insertValue(normalized, for: field, in: entry, journal: journal)
         }
-        try commit()
+        try commit(journal)
     }
 
     public func input(for field: FieldDefinition, in entry: Entry) -> FieldInput? {
@@ -151,40 +156,42 @@ public struct EntryService {
 
     /// Changes the day; the time of day no longer applies.
     public func move(_ entry: Entry, to day: LocalDay) throws {
+        let journal = WriteJournal()
+        journal.willEdit(entry)
         entry.dayKey = day.key
         entry.occurredAt = nil
-        try commit()
+        try commit(journal)
     }
 
     // MARK: - Private
 
-    private static func saving(_ context: ModelContext) -> () throws -> Void {
-        { try context.save() }
-    }
 
-    /// Saves, or on failure throws with the context rolled back, so nothing stays pending and a
-    /// retry cannot write the same change twice.
-    private func commit() throws {
+    /// Saves, or on failure undoes exactly this write (see `WriteJournal`) and throws, so nothing
+    /// stays pending, a retry cannot write the same change twice, and every object a screen holds
+    /// stays readable.
+    private func commit(_ journal: WriteJournal) throws {
         do {
-            try save()
+            try save(context)
         } catch {
-            context.rollbackResolvingRelationships()
+            journal.undo(in: context)
             throw error
         }
     }
 
-    private func makeEntry(in project: Project, day: LocalDay, occurredAt: Date?) -> Entry {
+    private func makeEntry(in project: Project, day: LocalDay, occurredAt: Date?, journal: WriteJournal) -> Entry {
         let entry = Entry()
         entry.dayKey = day.key
         entry.occurredAt = occurredAt
         context.insert(entry)
+        journal.inserted(entry)
         entry.project = project
         return entry
     }
 
-    private func insertValue(_ input: FieldInput, for field: FieldDefinition, in entry: Entry) {
+    private func insertValue(_ input: FieldInput, for field: FieldDefinition, in entry: Entry, journal: WriteJournal) {
         let value = FieldValue()
         context.insert(value)
+        journal.inserted(value)
         value.entry = entry
         value.field = field
         apply(input, to: value)

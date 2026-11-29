@@ -213,36 +213,45 @@ public struct ProjectDraft {
 
     /// Writes the draft: creates the project or updates the existing one. All or nothing: the
     /// current store is checked first, everything is written with a single save, and any error
-    /// rolls the context back, so a failed Done leaves the store as it was and a retry cannot
-    /// duplicate anything.
+    /// undoes exactly the changes of this apply (a `WriteJournal`, never a context rollback), so a
+    /// failed Done leaves the store as it was, a retry cannot duplicate anything, and the objects
+    /// Home and the editor hold stay readable. Removed fields are detached in that save and their
+    /// rows purged right after it.
     @discardableResult
     public func apply(in context: ModelContext) throws -> Project {
         try apply(in: context, beforeSave: {})
     }
 
     func apply(in context: ModelContext, beforeSave: () throws -> Void) throws -> Project {
+        let journal = WriteJournal()
         do {
-            let project = try stage(in: context)
+            let project = try stage(in: context, journal: journal)
             try beforeSave()
             if context.hasChanges { try context.save() }
+            ProjectService(context: context).purgeDetachedFields()
             return project
         } catch {
-            context.rollbackResolvingRelationships()
+            journal.undo(in: context)
             throw error
         }
     }
 
     /// Makes every change in `context` without saving. Writes only what differs from the store.
     func stage(in context: ModelContext) throws -> Project {
+        try stage(in: context, journal: WriteJournal())
+    }
+
+    /// As `stage(in:)`, recording every change in `journal`.
+    func stage(in context: ModelContext, journal: WriteJournal) throws -> Project {
         guard canSave else { throw ProjectServiceError.emptyName }
-        let service = ProjectService(context: context, savesImmediately: false)
+        let service = ProjectService(context: context, draftJournal: journal)
         if let project {
             try validate(against: project, service: service)
-            try write(to: project, service: service)
+            try write(to: project, service: service, journal: journal)
             return project
         }
         let created = try service.createProject(name: name)
-        try write(to: created, service: service)
+        try write(to: created, service: service, journal: journal)
         return created
     }
 
@@ -264,7 +273,8 @@ public struct ProjectDraft {
         }
     }
 
-    private func write(to project: Project, service: ProjectService) throws {
+    private func write(to project: Project, service: ProjectService, journal: WriteJournal) throws {
+        journal.willEdit(project)
         if name.trimmingCharacters(in: .whitespacesAndNewlines) != project.name { try service.rename(project, to: name) }
         if project.colorIndex != colorIndex { project.colorIndex = colorIndex }
         if project.symbolName != symbolName { project.symbolName = symbolName }
@@ -276,7 +286,7 @@ public struct ProjectDraft {
         var ordered: [FieldDefinition] = []
         for draft in fields {
             if draft.isPersisted && stored[draft.id] == nil { continue }   // deleted elsewhere meanwhile
-            ordered.append(try write(draft, to: project, existing: stored[draft.id], service: service))
+            ordered.append(try write(draft, to: project, existing: stored[draft.id], service: service, journal: journal))
         }
         let storedOrder = (project.fields ?? []).filter { !removedFieldIDs.contains($0.id) }
             .sorted { $0.sortIndex < $1.sortIndex }.map(\.id)
@@ -285,11 +295,13 @@ public struct ProjectDraft {
     }
 
     private func write(
-        _ draft: DraftField, to project: Project, existing: FieldDefinition?, service: ProjectService
+        _ draft: DraftField, to project: Project, existing: FieldDefinition?, service: ProjectService,
+        journal: WriteJournal
     ) throws -> FieldDefinition {
         let field: FieldDefinition
         if let existing {
             field = existing
+            journal.willEdit(field)
             if field.type != draft.type { try service.changeType(of: field, to: draft.type) }
         } else {
             field = try service.addField(to: project, name: draft.name, type: draft.type)

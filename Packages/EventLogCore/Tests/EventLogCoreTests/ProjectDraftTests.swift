@@ -489,7 +489,9 @@ private struct Injected: Error {}
 
     #expect(throws: Injected.self) { try draft.apply(in: fx.context, beforeSave: { throw Injected() }) }
     #expect(try Snapshot(fx.context) == before)
-    #expect(!fx.context.hasChanges)
+    // Undone, not rolled back: whatever is still pending changes nothing when saved.
+    try fx.context.save()
+    #expect(try Snapshot(ModelContext(fx.context.container)) == before)
 
     try draft.apply(in: fx.context)
     #expect(try fx.count(FieldDefinition.self) == 2)
@@ -508,7 +510,9 @@ private struct Injected: Error {}
     #expect(throws: Injected.self) { try draft.apply(in: fx.context, beforeSave: { throw Injected() }) }
     #expect(try fx.count(Project.self) == 0)
     #expect(try fx.count(FieldDefinition.self) == 0)
-    #expect(!fx.context.hasChanges)
+    try fx.context.save()   // nothing left pending that a later save would write
+    #expect(try ModelContext(fx.context.container).fetchCount(FetchDescriptor<Project>()) == 0)
+    #expect(try ModelContext(fx.context.container).fetchCount(FetchDescriptor<FieldDefinition>()) == 0)
     // Retrying gives one project with one field.
     try draft.apply(in: fx.context)
     #expect(try fx.count(Project.self) == 1)

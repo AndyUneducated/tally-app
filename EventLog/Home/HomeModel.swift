@@ -33,14 +33,14 @@ final class HomeModel {
     ///   default re-registers project names with Siri.
     /// - Parameter widgetsDidChange: told after every change a widget shows (entries, the project
     ///   list, its order); the default reloads the widget timelines.
-    /// - Parameter save: tests only: stands in for `context.save()` in the services, so a refused
-    ///   save can be simulated. nil means the real save.
+    /// - Parameter save: tests only: stands in for `ModelContext.save()` in the services, so a
+    ///   refused save can be simulated. nil means the real save.
     init(
         context: ModelContext,
         toastDuration: Duration = .seconds(5),
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
         widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
-        save: (() throws -> Void)? = nil
+        save: ((ModelContext) throws -> Void)? = nil
     ) {
         self.context = context
         if let save {
