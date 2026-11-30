@@ -99,6 +99,18 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 10), "a value: the shorter wait")
     }
 
+    /// 0.6: a stationary hold longer than the time left must not close the tray under the finger:
+    /// after half a second the hold counts as a touch. Timeouts halved (3 s untouched).
+    func testAHoldLongerThanTheTimerKeepsTheTray() {
+        let app = launch(history: true, timeScale: 0.5)
+        app.buttons["tile-Headache"].tapWhenHittable()
+        let title = app.staticTexts["Logged Headache"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.press(forDuration: 4.5)
+        sleep(4)
+        XCTAssertTrue(app.buttons["tray-undo"].exists, "held past its timeout: stays")
+    }
+
     /// A value typed (saved outside any tap on a control) is not counted against the next
     /// touch: a press on the tray afterwards still stops the timer. Timeouts halved.
     func testTouchAfterTypingStillStopsTheTimer() {

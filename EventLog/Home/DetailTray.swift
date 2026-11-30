@@ -59,6 +59,13 @@ private struct TrayContent: View {
     /// When the quick field last saved a value. A touch that ends with a value saved around its
     /// end was a tap on a control, not a mere touch.
     @State private var lastValueSaved: ContinuousClock.Instant?
+    /// Reports a stationary hold as a touch after `holdDelay` (cancelled when the touch ends), so
+    /// a finger resting on the tray longer than the time left never has it close underneath.
+    @State private var holdTask: Task<Void, Never>?
+    /// The bottom safe area the sheet adds below its content (the home indicator's band); the
+    /// fitted height leaves it out so no empty band shows under the last row.
+    @State private var bottomInset: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// A duration whose "Set" expanded the tray: its wheels show in the expanded list.
     @State private var revealedDuration: UUID?
 
@@ -146,10 +153,30 @@ private struct TrayContent: View {
     /// A finger on the compact tray moved: more than a few points is a drag or a scroll, which
     /// never saves a value, so it is reported at once.
     private func touchChanged(_ drag: DragGesture.Value) {
+        if holdTask == nil, !touchReported { startHoldTimer() }
         guard !touchReported, hypot(drag.translation.width, drag.translation.height) > 8 else { return }
+        reportTouch()
+    }
+
+    private func reportTouch() {
+        holdTask?.cancel()
+        holdTask = nil
         touchReported = true
         model.trayTouched()
     }
+
+    /// Started on touch-down: a touch still down (and unreported) after `holdDelay` is a touch.
+    /// A control that saves a value at the end of a long press still restarts the shorter wait.
+    private func startHoldTimer() {
+        let trayID = tray.id
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: Self.holdDelay)
+            guard !Task.isCancelled, isPressing, !touchReported, model.tray?.id == trayID else { return }
+            reportTouch()
+        }
+    }
+
+    private static let holdDelay: Duration = .milliseconds(500)
 
     /// A touch on the compact tray ended without moving. A control's action fires at the same
     /// touch-up, and inside a scroll view this gesture's events can arrive before or after it,
@@ -157,6 +184,8 @@ private struct TrayContent: View {
     /// `tapWindow` of the touch's end means a tap on a control (the value's wait applies);
     /// otherwise it is a touch and stops the timer. Values typed earlier are well outside it.
     private func touchEnded() {
+        holdTask?.cancel()
+        holdTask = nil
         let reported = touchReported
         touchReported = false
         guard !reported else { return }
@@ -177,8 +206,11 @@ private struct TrayContent: View {
 
     /// The fitted height: the measured content (its top padding leaves the grabber's room).
     private var fitted: PresentationDetent {
-        contentHeight.map { .height($0) } ?? .medium
+        contentHeight.map { .height(max(44, $0 - bottomInset + (mode == .strip ? 0 : Self.bottomMargin))) } ?? .medium
     }
+
+    /// Room kept under the last row, so it does not sit against the sheet's rounded corner.
+    private static let bottomMargin: CGFloat = 8
 
     /// Where the tray sits when not dragged. With the keyboard up the collapsed tray keeps its
     /// fitted height (frozen, see `contentHeight`) and the system lifts it above the keyboard.
@@ -204,29 +236,57 @@ private struct TrayContent: View {
 
     // MARK: - Content
 
+    /// At accessibility text sizes the title gets the full width (a long name wraps instead of
+    /// truncating) and Undo (and Done) sit on their own row below, at the trailing edge.
+    @ViewBuilder
     private var titleRow: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(tint)
-                .accessibilityHidden(true)
-            Text("Logged \(projectName)")
-                .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
-                .foregroundStyle(Theme.textPrimary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Undo") { endEditing(); withAnimation { model.undo() } }
-                .scaledFont(15, relativeTo: .subheadline)
-                .buttonStyle(.textTarget)
-                .accessibilityIdentifier("tray-undo")
-            if mode == .expanded {
-                // The expanded tray's one primary action.
-                Button("Done") { endEditing(); model.dismissTray() }
-                    .scaledFont(15, relativeTo: .subheadline)
-                    .buttonStyle(.primary)
-                    .accessibilityIdentifier("tray-done")
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    checkmark
+                    title.lineLimit(4)
+                }
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    actions
+                }
             }
+        } else {
+            HStack(spacing: 8) {
+                checkmark
+                title.lineLimit(2)
+                actions
+            }
+            .frame(minHeight: 44)
         }
-        .frame(minHeight: 44)
+    }
+
+    private var checkmark: some View {
+        Image(systemName: "checkmark.circle.fill")
+            .foregroundStyle(tint)
+            .accessibilityHidden(true)
+    }
+
+    private var title: some View {
+        Text("Logged \(projectName)")
+            .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
+            .foregroundStyle(Theme.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button("Undo") { endEditing(); withAnimation { model.undo() } }
+            .scaledFont(15, relativeTo: .subheadline)
+            .buttonStyle(.textTarget)
+            .accessibilityIdentifier("tray-undo")
+        if mode == .expanded {
+            // The expanded tray's one primary action.
+            Button("Done") { endEditing(); model.dismissTray() }
+                .scaledFont(15, relativeTo: .subheadline)
+                .buttonStyle(.primary)
+                .accessibilityIdentifier("tray-done")
+        }
     }
 
     /// The strip or the collapsed tray: as tall as its content.
@@ -258,8 +318,15 @@ private struct TrayContent: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        // The sheet itself rises above the keyboard; its content keeps its layout.
+        // The sheet itself rises above the keyboard; its content keeps its layout. The bottom
+        // band is not content room: the fitted height leaves it out (see `fitted`).
         .ignoresSafeArea(.keyboard)
+        .ignoresSafeArea(.container, edges: .bottom)
+        .background {
+            Color.clear.onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+                if !keyboardUp { bottomInset = inset.rounded() }
+            }
+        }
         // Any touch (a drag, a press, a tap that writes nothing) stops the auto-dismiss timer;
         // a value written by it starts the shorter wait instead (see `TrayLifecycle`).
         .simultaneousGesture(DragGesture(minimumDistance: 0)
@@ -268,7 +335,11 @@ private struct TrayContent: View {
             .onEnded { _ in touchEnded() })
         // Ended or cancelled: a cancelled touch (no `onEnded`) must not carry over to the next.
         .onChange(of: isPressing) { _, pressing in
-            if !pressing { touchReported = false }
+            if !pressing {
+                touchReported = false
+                holdTask?.cancel()
+                holdTask = nil
+            }
         }
     }
 
