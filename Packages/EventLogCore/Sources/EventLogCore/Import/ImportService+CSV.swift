@@ -1,0 +1,211 @@
+import Foundation
+import SwiftData
+
+extension ImportService {
+    /// What `importCSV` would do: rows imported and rows skipped. Writes nothing.
+    public func previewCSV(_ table: CSVTable, plan: CSVImportPlan) throws -> CSVImportResult {
+        try runCSV(table, plan: plan, journal: nil)
+    }
+
+    /// Imports every row that reads; the others are skipped and listed. One save; new fields and
+    /// options are created only when at least one row is imported.
+    @discardableResult
+    public func importCSV(_ table: CSVTable, plan: CSVImportPlan) throws -> CSVImportResult {
+        let journal = WriteJournal()
+        let result = try runCSV(table, plan: plan, journal: journal)
+        if result.importedRows > 0 { try commit(journal) }
+        return result
+    }
+
+    /// One mapped column while rows are read: the field's type and its options, with the ones rows
+    /// add appended.
+    private struct ColumnTarget {
+        var name: String
+        var type: FieldType
+        var ratingMax: Int
+        var field: FieldDefinition?
+        var options: [FieldOption]
+        var optionsChanged = false
+
+        /// A live option first, then a removed one, by label in any case; else a new one when allowed.
+        mutating func optionID(for label: String, canAdd: Bool) -> UUID? {
+            let matches = options.filter { $0.label.caseInsensitiveCompare(label) == .orderedSame }
+            if let match = matches.first(where: { !$0.isRemoved }) ?? matches.first { return match.id }
+            guard canAdd else { return nil }
+            let option = FieldOption(label: label)
+            options.append(option)
+            optionsChanged = true
+            return option.id
+        }
+    }
+
+    private struct ParsedRow {
+        var day: LocalDay
+        var time: Date?
+        var values: [(column: Int, input: FieldInput)]
+    }
+
+    private func runCSV(_ table: CSVTable, plan: CSVImportPlan, journal: WriteJournal?) throws -> CSVImportResult {
+        var project: Project?
+        var newName: String?
+        switch plan.target {
+        case .existing(let id):
+            guard let found = try context.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.id == id })).first else {
+                throw ImportError.projectNotFound
+            }
+            project = found
+        case .newProject(let name):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { throw ImportError.emptyProjectName }
+            newName = trimmed
+        }
+
+        var targets: [Int: ColumnTarget] = [:]
+        var timeColumn: Int?
+        for (index, column) in plan.columns.enumerated() where index != plan.dateColumn && index < table.header.count {
+            switch column {
+            case .ignore:
+                break
+            case .time:
+                if timeColumn == nil { timeColumn = index }
+            case .field(let id):
+                guard let field = (project?.fields ?? []).first(where: { $0.id == id }) else { continue }
+                targets[index] = ColumnTarget(name: table.header[index], type: field.type, ratingMax: field.ratingMax,
+                                              field: field, options: field.options)
+            case .newField(let name, let type):
+                let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                targets[index] = ColumnTarget(name: trimmed.isEmpty ? table.header[index] : trimmed, type: type,
+                                              ratingMax: 5, field: nil, options: [])
+            }
+        }
+        let columns = targets.keys.sorted()
+
+        var parsed: [ParsedRow] = []
+        var skipped: [CSVSkippedRow] = []
+        rows: for row in table.rows {
+            let dateText = table.cell(row, plan.dateColumn)
+            guard let date = CSVDate.parse(dateText) else {
+                skipped.append(CSVSkippedRow(line: row.line, problem: .dateNotRecognised(value: dateText)))
+                continue
+            }
+            var time = date.time
+            if let timeColumn {
+                let text = table.cell(row, timeColumn)
+                if !text.isEmpty {
+                    guard let parsedTime = CSVDate.parse(text)?.time else {
+                        skipped.append(CSVSkippedRow(line: row.line, problem: .timeNotRecognised(value: text)))
+                        continue
+                    }
+                    time = parsedTime
+                }
+            }
+            var staged = targets
+            var values: [(column: Int, input: FieldInput)] = []
+            for column in columns {
+                let text = table.cell(row, column)
+                guard !text.isEmpty else { continue }
+                let raw = column < row.fields.count ? row.fields[column] : text
+                switch Self.convert(text, raw: raw, into: &staged[column]!) {
+                case .success(let input): if let input { values.append((column, input)) }
+                case .failure(let problem):
+                    skipped.append(CSVSkippedRow(line: row.line, problem: problem.problem))
+                    continue rows
+                }
+            }
+            targets = staged
+            parsed.append(ParsedRow(day: date.day, time: time, values: values))
+        }
+
+        guard let journal, !parsed.isEmpty else {
+            return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: project?.id)
+        }
+
+        let projects = ProjectService(context: context, draftJournal: journal)
+        let target = try project ?? projects.createProject(name: newName ?? "")
+        for index in columns {
+            guard var column = targets[index] else { continue }
+            if let field = column.field {
+                if column.optionsChanged {
+                    journal.willEdit(field)
+                    field.options = column.options
+                }
+            } else {
+                let field = try projects.addField(to: target, name: column.name, type: column.type)
+                field.options = column.options
+                column.field = field
+            }
+            targets[index] = column
+        }
+        for row in parsed {
+            let entry = Entry()
+            entry.dayKey = row.day.key
+            entry.occurredAt = row.time
+            context.insert(entry)
+            journal.inserted(entry)
+            entry.project = target
+            for (column, input) in row.values {
+                guard let field = targets[column]?.field else { continue }
+                let value = FieldValue()
+                context.insert(value)
+                journal.inserted(value)
+                value.entry = entry
+                value.field = field
+                switch input {
+                case .number(let n): value.number = n
+                case .bool(let b): value.bool = b
+                case .text(let s): value.text = s
+                case .options(let ids): value.optionIDs = ids
+                }
+            }
+        }
+        return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: target.id)
+    }
+
+    private struct Problem: Error {
+        var problem: CSVRowProblem
+    }
+
+    /// `text` is the trimmed cell (not empty); `raw` the cell as written (kept for text fields).
+    private static func convert(_ text: String, raw: String, into column: inout ColumnTarget) -> Result<FieldInput?, Problem> {
+        let name = column.name
+        switch column.type {
+        case .number:
+            guard let n = CSVValues.number(text) else { return .failure(Problem(problem: .notANumber(column: name, value: text))) }
+            return .success(.number(n))
+        case .count:
+            guard let n = CSVValues.number(text), n == n.rounded(), n >= 0 else {
+                return .failure(Problem(problem: .notAWholeNumber(column: name, value: text)))
+            }
+            return .success(.number(n))
+        case .rating:
+            guard let n = CSVValues.number(text) else { return .failure(Problem(problem: .notANumber(column: name, value: text))) }
+            guard n == n.rounded(), n >= 1, n <= Double(column.ratingMax) else {
+                return .failure(Problem(problem: .outOfRange(column: name, value: text)))
+            }
+            return .success(.number(n))
+        case .duration:
+            guard let n = CSVValues.minutes(text), n >= 0 else { return .failure(Problem(problem: .notADuration(column: name, value: text))) }
+            return .success(.number(n))
+        case .boolean:
+            guard let b = CSVValues.bool(text) else { return .failure(Problem(problem: .notYesOrNo(column: name, value: text))) }
+            return .success(.bool(b))
+        case .text:
+            return .success(.text(raw))
+        case .scale:
+            guard let id = column.optionID(for: text, canAdd: false) else {
+                return .failure(Problem(problem: .unknownLevel(column: name, value: text)))
+            }
+            return .success(.options([id]))
+        case .singleChoice:
+            return .success(.options([column.optionID(for: text, canAdd: true)!]))
+        case .multiTag:
+            var ids: [UUID] = []
+            for label in text.split(whereSeparator: { $0 == ";" || $0 == "；" }) {
+                let trimmed = label.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.isEmpty, let id = column.optionID(for: trimmed, canAdd: true), !ids.contains(id) else { continue }
+                ids.append(id)
+            }
+            return .success(ids.isEmpty ? nil : .options(ids))
+        }
+    }
+}

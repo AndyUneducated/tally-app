@@ -116,21 +116,34 @@ public enum ExportDates {
     }
 
     /// ISO 8601 with milliseconds and the offset of `timeZone`: `2026-11-30T12:32:13.456+08:00`.
+    /// Rounded to the millisecond; `parseTimestamp` reads it back to the same millisecond.
     public static func timestamp(_ date: Date, in timeZone: TimeZone) -> String {
+        let milliseconds = Int64((date.timeIntervalSince1970 * 1000).rounded())
+        let (seconds, fraction) = milliseconds.quotientAndRemainder(dividingBy: 1000)
+        let wholeSeconds = fraction < 0 ? seconds - 1 : seconds
         let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        formatter.formatOptions = [.withInternetDateTime]
         formatter.timeZone = timeZone
-        var text = formatter.string(from: date)
+        var text = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(wholeSeconds)))
         if text.hasSuffix("Z") { text = String(text.dropLast()) + "+00:00" }
-        return text
+        let split = text.index(text.startIndex, offsetBy: 19)   // after `YYYY-MM-DDTHH:MM:SS`
+        return text[..<split] + String(format: ".%03d", (fraction + 1000) % 1000) + text[split...]
     }
 
-    /// ISO 8601 date and time with an offset, with or without fractional seconds.
+    /// ISO 8601 date and time with an offset (`Z` or `±HH:MM`), with or without fractional
+    /// seconds; the fraction is kept to the millisecond.
     public static func parseTimestamp(_ text: String) -> Date? {
+        var whole = text
+        var milliseconds = 0.0
+        if let dot = text.firstIndex(of: "."), text.distance(from: text.startIndex, to: dot) == 19 {
+            let digits = text[text.index(after: dot)...].prefix { $0.isASCII && $0.isNumber }
+            guard !digits.isEmpty, let value = Double("0." + digits) else { return nil }
+            milliseconds = (value * 1000).rounded()
+            whole = String(text[..<dot]) + String(text[text.index(after: dot)...].dropFirst(digits.count))
+        }
         let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: text) { return date }
         formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: text)
+        guard let date = formatter.date(from: whole) else { return nil }
+        return Date(timeIntervalSince1970: (date.timeIntervalSince1970 * 1000 + milliseconds) / 1000)
     }
 }
