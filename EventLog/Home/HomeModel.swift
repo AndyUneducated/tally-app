@@ -32,7 +32,8 @@ final class HomeModel {
     /// True after a failed store operation; the UI shows an alert and clears it.
     var saveFailed = false
 
-    @ObservationIgnored private let context: ModelContext
+    /// Also read by `DataTransfer` (export and import).
+    @ObservationIgnored let context: ModelContext
     @ObservationIgnored private let projectService: ProjectService
     @ObservationIgnored private let entryService: EntryService
     /// Multiplies the tray's timeouts; tests shorten them.

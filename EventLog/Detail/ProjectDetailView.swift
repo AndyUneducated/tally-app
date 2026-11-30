@@ -16,6 +16,7 @@ struct ProjectDetailView: View {
     @State private var entryToDelete: Entry?
     @State private var projectToDelete: Project?
     @State private var confirmingArchive = false
+    @State private var exportFailed = false
     @State private var page = ProjectDetailPage()
     /// Bumped after anything that changes entries, so the list and the card are read afresh.
     @State private var refresh = 0
@@ -24,6 +25,7 @@ struct ProjectDetailView: View {
         case editor, pickDate
         case required(LocalDay)
         case entry(Entry)
+        case share(DataTransfer.ExportFile)
 
         var id: String {
             switch self {
@@ -31,6 +33,7 @@ struct ProjectDetailView: View {
             case .pickDate: "pickDate"
             case .required(let day): "required-\(day.key)"
             case .entry(let entry): "entry-\(entry.id)"
+            case .share(let file): "share-\(file.url.path)"
             }
         }
     }
@@ -93,6 +96,10 @@ struct ProjectDetailView: View {
                 RequiredFieldsSheet(project: project, day: day) { followUp = .openEntry($0) }
             case .entry(let entry):
                 EntrySheet(entry: entry)
+            case .share(let file):
+                ShareSheet(url: file.url)
+                    .presentationDetents([.medium, .large])
+                    .ignoresSafeArea()
             }
         }
         .alert("Delete this entry?", isPresented: Binding(get: { entryToDelete != nil }, set: { if !$0 { entryToDelete = nil } })) {
@@ -111,6 +118,11 @@ struct ProjectDetailView: View {
         } message: {
             Text("It will leave the home screen. You can restore it in Settings.")
         }
+        .alert("Couldn't export", isPresented: $exportFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The export file couldn't be created. Try again.")
+        }
         .projectDeleteAlert($projectToDelete) { delete($0) }
         .saveFailedAlert(model)
         .onAppear { didLongPress = true }
@@ -122,6 +134,8 @@ struct ProjectDetailView: View {
                 .accessibilityIdentifier("detail-edit")
             Button { sheet = .pickDate } label: { Label("Log a past entry", systemImage: "calendar.badge.plus") }
                 .accessibilityIdentifier("detail-add-past")
+            Button(action: exportProject) { Label("Export this project", systemImage: "square.and.arrow.up") }
+                .accessibilityIdentifier("detail-export")
             Divider()
             Button { confirmingArchive = true } label: { Label("Archive", systemImage: "archivebox") }
                 .accessibilityIdentifier("detail-archive")
@@ -156,6 +170,10 @@ struct ProjectDetailView: View {
                 sheet = .entry(entry)
             }
         }
+    }
+
+    private func exportProject() {
+        do { sheet = .share(try DataTransfer(model: model).export(project)) } catch { exportFailed = true }
     }
 
     private func archive() {

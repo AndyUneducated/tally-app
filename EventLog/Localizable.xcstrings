@@ -1723,6 +1723,570 @@
           }
         }
       }
+    },
+    "Export all data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出全部数据"
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入…"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据"
+          }
+        }
+      }
+    },
+    "Exports a .zip file: each project as a CSV table, all data as JSON, and a README that explains them. Import takes such a file back, or any CSV table.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出一个 .zip 文件：每个项目一张 CSV 表格、JSON 格式的全部数据，以及一份说明文件。导入可读回这样的文件，或任意 CSV 表格。"
+          }
+        }
+      }
+    },
+    "Couldn't export": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出"
+          }
+        }
+      }
+    },
+    "The export file couldn't be created. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法生成导出文件，请重试。"
+          }
+        }
+      }
+    },
+    "Couldn't import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导入"
+          }
+        }
+      }
+    },
+    "Import complete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入完成"
+          }
+        }
+      }
+    },
+    "This file was exported by a newer version of Since (format %@). Update the app to import it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件由更新版本的“多久了”导出（格式 %@），请先更新 App 再导入。"
+          }
+        }
+      }
+    },
+    "This JSON file isn't a Since export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 JSON 文件不是“多久了”的导出数据。"
+          }
+        }
+      }
+    },
+    "This .zip file has no data.json, so it isn't a Since export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 .zip 文件中没有 data.json，不是“多久了”的导出包。"
+          }
+        }
+      }
+    },
+    "The file can't be read. It may be damaged.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取此文件，文件可能已损坏。"
+          }
+        }
+      }
+    },
+    "The file's data is damaged, so nothing was imported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件中的数据有误，未导入任何内容。"
+          }
+        }
+      }
+    },
+    "The CSV file needs a header row and at least one row of data.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV 文件需要一行表头和至少一行数据。"
+          }
+        }
+      }
+    },
+    "The project no longer exists.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该项目已不存在。"
+          }
+        }
+      }
+    },
+    "Enter a name for the new project.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入新项目的名称。"
+          }
+        }
+      }
+    },
+    "The import wasn't saved, and nothing changed. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入未能保存，数据没有任何变化。请重试。"
+          }
+        }
+      }
+    },
+    "New projects": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新项目"
+          }
+        }
+      }
+    },
+    "New entries": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新记录"
+          }
+        }
+      }
+    },
+    "New fields": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新字段"
+          }
+        }
+      }
+    },
+    "New options": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新选项"
+          }
+        }
+      }
+    },
+    "Entries already here": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有的记录"
+          }
+        }
+      }
+    },
+    "Entries already here are skipped, never overwritten.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有的记录会跳过，不会被覆盖。"
+          }
+        }
+      }
+    },
+    "Everything in this file is already here. Nothing to import.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件中的内容都已存在，没有需要导入的。"
+          }
+        }
+      }
+    },
+    "Import data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入数据"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
+    "New projects: %lld. New entries: %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新项目：%1$lld 个；新记录：%2$lld 条。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New projects: %1$lld. New entries: %2$lld."
+          }
+        }
+      }
+    },
+    "Date column": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期列"
+          }
+        }
+      }
+    },
+    "Dates like 2026-11-30, 2026/11/30 or 2026-11-30T08:15:00+08:00.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持 2026-11-30、2026/11/30 或 2026-11-30T08:15:00+08:00 这样的日期。"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列"
+          }
+        }
+      }
+    },
+    "Import CSV": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 CSV"
+          }
+        }
+      }
+    },
+    "Import into": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入到"
+          }
+        }
+      }
+    },
+    "Project name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目名称"
+          }
+        }
+      }
+    },
+    "Ignore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略"
+          }
+        }
+      }
+    },
+    "Time of day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时刻"
+          }
+        }
+      }
+    },
+    "New field (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新字段（%@）"
+          }
+        }
+      }
+    },
+    "Rows to import: %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将导入的行：%lld"
+          }
+        }
+      }
+    },
+    "And %lld more skipped rows.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 行被跳过。"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览"
+          }
+        }
+      }
+    },
+    "Rows skipped: %lld. They are left out; the other rows are imported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过的行：%lld。这些行不会导入，其余行照常导入。"
+          }
+        }
+      }
+    },
+    "Rows imported: %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入的行：%lld。"
+          }
+        }
+      }
+    },
+    "Rows skipped: %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过的行：%lld。"
+          }
+        }
+      }
+    },
+    "Line %lld: date not recognised (“%@”)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行：无法识别日期（“%2$@”）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld: date not recognised (“%2$@”)"
+          }
+        }
+      }
+    },
+    "Line %lld: time not recognised (“%@”)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行：无法识别时刻（“%2$@”）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld: time not recognised (“%2$@”)"
+          }
+        }
+      }
+    },
+    "Line %lld, %@: “%@” isn't a number": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行，%2$@：“%3$@”不是数字"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld, %2$@: “%3$@” isn't a number"
+          }
+        }
+      }
+    },
+    "Line %lld, %@: “%@” isn't a whole number": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行，%2$@：“%3$@”不是整数"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld, %2$@: “%3$@” isn't a whole number"
+          }
+        }
+      }
+    },
+    "Line %lld, %@: “%@” isn't a number of minutes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行，%2$@：“%3$@”不是分钟数"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld, %2$@: “%3$@” isn't a number of minutes"
+          }
+        }
+      }
+    },
+    "Line %lld, %@: “%@” isn't yes or no": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行，%2$@：“%3$@”不是“是”或“否”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld, %2$@: “%3$@” isn't yes or no"
+          }
+        }
+      }
+    },
+    "Line %lld, %@: “%@” is out of range": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行，%2$@：“%3$@”超出范围"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld, %2$@: “%3$@” is out of range"
+          }
+        }
+      }
+    },
+    "Line %lld, %@: “%@” isn't one of the levels": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行，%2$@：“%3$@”不是已有的档位"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld, %2$@: “%3$@” isn't one of the levels"
+          }
+        }
+      }
+    },
+    "Export this project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出此项目"
+          }
+        }
+      }
     }
   }
 }

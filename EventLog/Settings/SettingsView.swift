@@ -1,15 +1,17 @@
 import EventLogCore
 import SwiftUI
 
-/// Archived projects (restore or delete) and the app version.
+/// Export and import, archived projects (restore or delete) and the app version.
 struct SettingsView: View {
     let model: HomeModel
 
     @State private var archived: [Project] = []
     @State private var projectToDelete: Project?
+    @State private var transfer = TransferState()
 
     var body: some View {
         List {
+            DataSection(state: transfer, transfer: DataTransfer(model: model))
             Section {
                 if archived.isEmpty {
                     Text("No archived projects")
@@ -42,6 +44,8 @@ struct SettingsView: View {
             if model.delete(project) { reload() }
         }
         .saveFailedAlert(model)
+        .dataTransferPresentation(transfer, transfer: DataTransfer(model: model))
+        .onChange(of: transfer.sheet == nil) { reload() }   // an import may have added archived projects
         .onAppear(perform: reload)
     }
 
