@@ -22,6 +22,8 @@ struct CSVImportSheet: View {
     @State private var newName = ""
     @State private var dateColumn = 0
     @State private var choices: [Int: Choice] = [:]
+    /// The type of each column that becomes a new field (inferred, changeable).
+    @State private var newTypes: [Int: FieldType] = [:]
     @State private var preview: CSVImportResult?
     @State private var failure: String?
 
@@ -92,16 +94,20 @@ struct CSVImportSheet: View {
         }
     }
 
-    private func columnPicker(_ column: Int) -> some View {
-        let type = table.inferredType(of: column) ?? .text
+    @ViewBuilder private func columnPicker(_ column: Int) -> some View {
         let sample = table.values(in: column).first
-        return Picker(selection: Binding(get: { choices[column] ?? .ignore }, set: { choices[column] = $0 })) {
+        // A field another column already goes to is not offered: one field takes one column.
+        let taken = Set(choices.compactMap { key, choice -> UUID? in
+            if key != column, key != dateColumn, case .field(let id) = choice { return id }
+            return nil
+        })
+        Picker(selection: Binding(get: { choices[column] ?? .ignore }, set: { choices[column] = $0 })) {
             Text("Ignore").tag(Choice.ignore)
             if table.values(in: column).allSatisfy({ CSVDate.parse($0)?.time != nil }) {
                 Text("Time of day").tag(Choice.time)
             }
-            Text("New field (\(type.title))").tag(Choice.newField)
-            ForEach(targetFields) { field in
+            Text("New field").tag(Choice.newField)
+            ForEach(targetFields.filter { !taken.contains($0.id) }) { field in
                 Text(verbatim: field.name).tag(Choice.field(field.id))
             }
         } label: {
@@ -116,6 +122,17 @@ struct CSVImportSheet: View {
             }
         }
         .listRowBackground(Theme.tile)
+        if choices[column] == .newField {
+            Picker("Type", selection: Binding(get: { newType(column) }, set: { newTypes[column] = $0 })) {
+                ForEach(FieldType.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .listRowBackground(Theme.tile)
+            .accessibilityIdentifier("csv-type-\(column)")
+        }
+    }
+
+    private func newType(_ column: Int) -> FieldType {
+        newTypes[column] ?? table.inferredType(of: column) ?? .text
     }
 
     @ViewBuilder private var previewSection: some View {
@@ -161,7 +178,7 @@ struct CSVImportSheet: View {
             case .ignore: .ignore
             case .time: .time
             case .field(let id): .field(id)
-            case .newField: .newField(name: table.header[column], type: table.inferredType(of: column) ?? .text)
+            case .newField: .newField(name: table.header[column], type: newType(column))
             }
         }
         return CSVImportPlan(target: targetID.map(CSVImportPlan.Target.existing) ?? .newProject(name: trimmedName.isEmpty ? "-" : trimmedName),
@@ -187,7 +204,9 @@ struct CSVImportSheet: View {
                 next[column] = column == suggested.dateColumn && table.inferredType(of: column) != nil ? .newField : .ignore
             case .time: next[column] = .time
             case .field(let id): next[column] = .field(id)
-            case .newField: next[column] = .newField
+            case .newField(_, let type):
+                next[column] = .newField
+                newTypes[column] = type
             }
         }
         choices = next
@@ -221,6 +240,7 @@ struct CSVImportSheet: View {
         case .notYesOrNo(let column, let value): return String(localized: "Line \(line), \(column): “\(value)” isn't yes or no")
         case .outOfRange(let column, let value): return String(localized: "Line \(line), \(column): “\(value)” is out of range")
         case .unknownLevel(let column, let value): return String(localized: "Line \(line), \(column): “\(value)” isn't one of the levels")
+        case .unmatchedQuote: return String(localized: "Line \(line): a quote is never closed")
         }
     }
 }

@@ -60,4 +60,23 @@ struct DataTransferTests {
         #expect(changes == 1)
         _ = (sourceContainer, container)
     }
+
+    @Test func aPickedFileIsReadOffTheMainActorAndTheExportIsRemovedAfterSharing() async throws {
+        let (model, container) = try makeModel()
+        var draft = model.newDraft()
+        draft.name = "Cola"
+        #expect(model.save(draft))
+        let file = try DataTransfer(model: model).export()
+        guard case .since(let document) = try await DataTransfer.read(file.url) else {
+            Issue.record("not read as a Since export")
+            return
+        }
+        #expect(document.projects.map(\.name) == ["Cola"])
+
+        let state = TransferState()
+        state.sheet = .share(file)
+        state.sheet = nil
+        #expect(!FileManager.default.fileExists(atPath: file.url.path))
+        _ = container
+    }
 }

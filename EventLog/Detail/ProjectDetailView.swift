@@ -17,6 +17,8 @@ struct ProjectDetailView: View {
     @State private var projectToDelete: Project?
     @State private var confirmingArchive = false
     @State private var exportFailed = false
+    /// The sheet that is up, so its export file can be removed once it closes.
+    @State private var lastSheet: DetailSheet?
     @State private var page = ProjectDetailPage()
     /// Bumped after anything that changes entries, so the list and the card are read afresh.
     @State private var refresh = 0
@@ -86,6 +88,7 @@ struct ProjectDetailView: View {
         .navigationTitle(Text(verbatim: project.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { menu } }
+        .onChange(of: sheet?.id) { if let sheet { lastSheet = sheet } }
         .sheet(item: $sheet, onDismiss: sheetDismissed) { sheet in
             switch sheet {
             case .editor:
@@ -156,6 +159,8 @@ struct ProjectDetailView: View {
     // MARK: - Actions
 
     private func sheetDismissed() {
+        if case .share(let file) = lastSheet { DataTransfer.discard(file) }
+        lastSheet = nil
         refresh += 1
         model.entryChanged()   // an entry sheet may have changed values or the day
         guard let next = followUp else { return }

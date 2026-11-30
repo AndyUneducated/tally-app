@@ -31,13 +31,24 @@ struct DataTransfer {
         return ExportFile(url: url)
     }
 
-    /// Reads a file the importer picked (outside the sandbox, hence the security scope).
-    func read(_ url: URL) throws -> ImportSource {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let data: Data
-        do { data = try Data(contentsOf: url) } catch { throw ImportError.unreadable }
-        return try ImportSource.read(data)
+    /// Reads a file the importer picked (outside the sandbox, hence the security scope), off the
+    /// main actor: a big file must not freeze the screen. Files over the import limit are refused
+    /// before they are read.
+    static func read(_ url: URL) async throws -> ImportSource {
+        try await Task.detached(priority: .userInitiated) {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            guard size <= ImportSource.sizeLimit else { throw ImportError.tooLarge }
+            let data: Data
+            do { data = try Data(contentsOf: url, options: .mappedIfSafe) } catch { throw ImportError.unreadable }
+            return try ImportSource.read(data)
+        }.value
+    }
+
+    /// Removes an exported file once its share sheet has closed.
+    static func discard(_ file: ExportFile) {
+        try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
     }
 
     func summarize(_ document: ExportDocument) throws -> SinceImportSummary {
@@ -90,6 +101,10 @@ struct DataTransfer {
             "The project no longer exists."
         case .emptyProjectName:
             "Enter a name for the new project."
+        case .tooLarge:
+            "The file is too large to import (over 256 MB)."
+        case .fieldMappedTwice:
+            "Two columns go to the same field. Choose a different field for one of them."
         case nil:
             "The import wasn't saved, and nothing changed. Try again."
         }

@@ -18,12 +18,19 @@ struct SinceImportSheet: View {
                     row("New entries", summary.newEntries)
                     if summary.newFields > 0 { row("New fields", summary.newFields) }
                     if summary.newOptions > 0 { row("New options", summary.newOptions) }
+                    row("New values", summary.newValues)
                     row("Entries already here", summary.existingEntries)
+                    if skipped > 0 { row("Skipped as invalid", skipped) }
                 } footer: {
-                    if summary.hasChanges {
-                        Text("Entries already here are skipped, never overwritten.")
-                    } else {
-                        Text("Everything in this file is already here. Nothing to import.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        if summary.hasChanges {
+                            Text("Entries already here are skipped, never overwritten.")
+                        } else {
+                            Text("Everything in this file is already here. Nothing to import.")
+                        }
+                        if skipped > 0 {
+                            Text("Some items in the file can't be read by this version or clash with others; they are left out.")
+                        }
                     }
                 }
             }
@@ -48,6 +55,10 @@ struct SinceImportSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var skipped: Int {
+        summary.skippedValues + summary.skippedFields + summary.skippedEntries + summary.skippedOptions
     }
 
     private func row(_ title: LocalizedStringResource, _ value: Int) -> some View {

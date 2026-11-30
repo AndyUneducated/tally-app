@@ -26,7 +26,12 @@ final class TransferState {
         let text: String
     }
 
-    var sheet: Sheet?
+    var sheet: Sheet? {
+        didSet {
+            // The exported file is only needed while its share sheet is up.
+            if case .share(let file) = oldValue, sheet?.id != oldValue?.id { DataTransfer.discard(file) }
+        }
+    }
     var choosingFile = false
     var message: Message?
     /// Shown once the sheet has finished closing (an alert cannot rise over a closing sheet).
@@ -109,20 +114,20 @@ private struct DataTransferPresentation: ViewModifier {
     }
 
     private func open(_ url: URL) {
-        let next: TransferState.Sheet
-        do {
-            switch try transfer.read(url) {
-            case .since(let document):
-                next = .since(document, try transfer.summarize(document))
-            case .csv(let table):
-                next = .csv(table, suggestedName: url.deletingPathExtension().lastPathComponent)
-            }
-        } catch {
-            state.message = .init(title: "Couldn't import", text: String(localized: DataTransfer.message(for: error)))
-            return
-        }
-        // The file picker is still closing; a sheet asked for now may not appear.
         Task { @MainActor in
+            let next: TransferState.Sheet
+            do {
+                switch try await DataTransfer.read(url) {
+                case .since(let document):
+                    next = .since(document, try transfer.summarize(document))
+                case .csv(let table):
+                    next = .csv(table, suggestedName: url.deletingPathExtension().lastPathComponent)
+                }
+            } catch {
+                state.message = .init(title: "Couldn't import", text: String(localized: DataTransfer.message(for: error)))
+                return
+            }
+            // The file picker may still be closing; a sheet asked for then may not appear.
             try? await Task.sleep(for: .milliseconds(400))
             state.sheet = next
         }
