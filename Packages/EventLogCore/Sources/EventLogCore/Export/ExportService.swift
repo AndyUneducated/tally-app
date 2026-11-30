@@ -57,7 +57,8 @@ public struct ExportService {
         let entries = (project.entries ?? []).sorted(by: entryOrder)
         return ExportProject(
             id: project.id, name: project.name, colorIndex: project.colorIndex, symbolName: project.symbolName,
-            sortIndex: project.sortIndex, tracksTime: project.tracksTime, isArchived: project.isArchived,
+            sortIndex: project.sortIndex, tracksTime: project.tracksTime, predictsNext: project.predictsNext,
+            remindsWhenOverdue: project.remindsWhenOverdue, isArchived: project.isArchived,
             createdAt: ExportDates.timestamp(project.createdAt, in: timeZone),
             fields: fields.map { field in
                 ExportField(

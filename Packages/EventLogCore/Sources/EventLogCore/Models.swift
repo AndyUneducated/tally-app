@@ -8,6 +8,10 @@ import SwiftData
     public var symbolName: String? = nil
     public var sortIndex: Int = 0
     public var tracksTime: Bool = false
+    /// Shows "next around …" on the detail page (spec 7.2); only while the global switch is on.
+    public var predictsNext: Bool = false
+    /// A local notification when the predicted day has passed; only with `predictsNext`.
+    public var remindsWhenOverdue: Bool = false
     public var isArchived: Bool = false
     public var createdAt: Date = Date.now
     @Relationship(deleteRule: .cascade, inverse: \FieldDefinition.project) public var fields: [FieldDefinition]? = []

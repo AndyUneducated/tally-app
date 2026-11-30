@@ -134,6 +134,11 @@ public struct ProjectDraft {
     public var name = ""
     public var colorIndex: Int
     public var symbolName: String?
+    /// Advanced options (spec 7.2). The editor shows them only while their global switch is on;
+    /// an untouched value is never written, so turning a switch off keeps what is stored.
+    public var tracksTime = false
+    public var predictsNext = false
+    public var remindsWhenOverdue = false
     public private(set) var fields: [DraftField] = []
     /// nil for a new project.
     public let project: Project?
@@ -144,12 +149,14 @@ public struct ProjectDraft {
         var name: String
         var colorIndex: Int
         var symbolName: String?
+        var advanced: [Bool]
         var fields: [DraftField]
         var removedFieldIDs: [UUID]
     }
 
     private var state: State {
-        State(name: name, colorIndex: colorIndex, symbolName: symbolName, fields: fields, removedFieldIDs: removedFieldIDs)
+        State(name: name, colorIndex: colorIndex, symbolName: symbolName,
+              advanced: [tracksTime, predictsNext, remindsWhenOverdue], fields: fields, removedFieldIDs: removedFieldIDs)
     }
 
     /// True once anything differs from what the editor opened with.
@@ -168,6 +175,9 @@ public struct ProjectDraft {
         name = project.name
         colorIndex = project.colorIndex
         symbolName = project.symbolName
+        tracksTime = project.tracksTime
+        predictsNext = project.predictsNext
+        remindsWhenOverdue = project.remindsWhenOverdue
         fields = (project.fields ?? [])
             .sorted { $0.sortIndex < $1.sortIndex }
             .map { DraftField($0, hasData: service.hasData($0)) }
@@ -278,6 +288,9 @@ public struct ProjectDraft {
         if name.trimmingCharacters(in: .whitespacesAndNewlines) != project.name { try service.rename(project, to: name) }
         if project.colorIndex != colorIndex { project.colorIndex = colorIndex }
         if project.symbolName != symbolName { project.symbolName = symbolName }
+        if project.tracksTime != tracksTime { project.tracksTime = tracksTime }
+        if project.predictsNext != predictsNext { project.predictsNext = predictsNext }
+        if project.remindsWhenOverdue != remindsWhenOverdue { project.remindsWhenOverdue = remindsWhenOverdue }
 
         let stored = Dictionary((project.fields ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for id in removedFieldIDs {

@@ -29,12 +29,15 @@ final class WriteJournal {
     /// `model` (already in the store) is about to be edited: remember its attributes once.
     func willEdit(_ project: Project) {
         remember(project) { [name = project.name, color = project.colorIndex, symbol = project.symbolName,
-                             sort = project.sortIndex, tracksTime = project.tracksTime, archived = project.isArchived] in
+                             sort = project.sortIndex, tracksTime = project.tracksTime, archived = project.isArchived,
+                             predicts = project.predictsNext, reminds = project.remindsWhenOverdue] in
             if project.name != name { project.name = name }
             if project.colorIndex != color { project.colorIndex = color }
             if project.symbolName != symbol { project.symbolName = symbol }
             if project.sortIndex != sort { project.sortIndex = sort }
             if project.tracksTime != tracksTime { project.tracksTime = tracksTime }
+            if project.predictsNext != predicts { project.predictsNext = predicts }
+            if project.remindsWhenOverdue != reminds { project.remindsWhenOverdue = reminds }
             if project.isArchived != archived { project.isArchived = archived }
         }
     }

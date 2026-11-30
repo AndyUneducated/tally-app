@@ -20,7 +20,7 @@ struct StoreSnapshot: Equatable, CustomStringConvertible {
         var lines: [String] = []
         for p in try fresh.fetch(FetchDescriptor<Project>()) {
             lines.append("P \(p.id) name=\(p.name) color=\(p.colorIndex) symbol=\(p.symbolName ?? "nil") sort=\(p.sortIndex) "
-                         + "tracksTime=\(p.tracksTime) archived=\(p.isArchived) created=\(t(p.createdAt))")
+                         + "tracksTime=\(p.tracksTime) predicts=\(p.predictsNext) reminds=\(p.remindsWhenOverdue) archived=\(p.isArchived) created=\(t(p.createdAt))")
         }
         for f in try fresh.fetch(FetchDescriptor<FieldDefinition>()) {
             let options = f.options.map { "\($0.id):\($0.label):\($0.isRemoved)" }.joined(separator: ",")

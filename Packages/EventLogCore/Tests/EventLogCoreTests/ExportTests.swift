@@ -38,7 +38,7 @@ struct ExportTests {
         let fixture = try ExportFixture()
         let root = try json(try export(fixture).1)
         #expect(root["format"] as? String == "since-export")
-        #expect(root["formatVersion"] as? String == "1.0")
+        #expect(root["formatVersion"] as? String == "1.1")
         #expect(root["exportedAt"] as? String == "2026-11-30T20:00:00.000+08:00")
         let projects = try #require(root["projects"] as? [[String: Any]])
         #expect(projects.count == 2)
@@ -101,7 +101,7 @@ struct ExportTests {
         for expected in ["data.json", "schema.json", "`csv/头疼 Headache.csv`", "## 头疼 Headache", "YYYY-MM-DD",
                          "ISO 8601", "1 = `轻` · 2 = `中` · 3 = `重`", "`Wine, red` (removed)", "disabled",
                          "°C", "out of 10", "minutes", "`true` / `false`", "archived", "`; `", "unset",
-                         fixture.headache.id.uuidString, "Format version: 1.0"] {
+                         fixture.headache.id.uuidString, "Format version: 1.1"] {
             #expect(readme.contains(expected), "README lacks \(expected)")
         }
     }

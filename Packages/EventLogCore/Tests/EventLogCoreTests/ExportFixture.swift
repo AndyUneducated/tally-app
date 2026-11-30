@@ -29,6 +29,8 @@ struct ExportFixture {
         archived = headache   // replaced below
         headache.tracksTime = true
         headache.symbolName = "bolt.fill"
+        headache.predictsNext = true
+        headache.remindsWhenOverdue = true
         func add(_ name: String, _ type: FieldType, _ options: [String] = []) throws -> FieldDefinition {
             let field = try projects.addField(to: headache, name: name, type: type)
             for option in options { try projects.addOption(to: field, label: option) }

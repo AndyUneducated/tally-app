@@ -100,6 +100,8 @@ public struct ImportService {
                     model.symbolName = p.symbolName
                     model.sortIndex = sort
                     model.tracksTime = p.tracksTime
+                    model.predictsNext = p.predictsNext
+                    model.remindsWhenOverdue = p.remindsWhenOverdue
                     model.isArchived = p.isArchived
                     model.createdAt = ExportDates.parseTimestamp(p.createdAt)!
                     context.insert(model)

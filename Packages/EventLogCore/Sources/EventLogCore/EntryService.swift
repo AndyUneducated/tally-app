@@ -4,6 +4,8 @@ import SwiftData
 public enum EntryServiceError: Error, Equatable {
     case typeMismatch
     case missingRequired([UUID])
+    /// An hour outside 0...23 or a minute outside 0...59.
+    case invalidTime
 }
 
 /// What a one-tap log from outside the app (Siri, the widget) did.
@@ -162,6 +164,26 @@ public struct EntryService {
         journal.willEdit(entry)
         entry.dayKey = day.key
         entry.occurredAt = nil
+        try commit(journal)
+    }
+
+    /// Precise time (spec 7.2): the entry happened at `hour`:`minute` of its own day in
+    /// `calendar`'s time zone. The day key never changes; a time that daylight saving skips
+    /// becomes the next valid time of that day.
+    public func setTime(of entry: Entry, hour: Int, minute: Int, calendar: Calendar = .current) throws {
+        guard (0..<24).contains(hour), (0..<60).contains(minute) else { throw EntryServiceError.invalidTime }
+        let day = entry.day
+        var components = DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute)
+        components.second = 0
+        guard var date = calendar.date(from: components) else { throw EntryServiceError.invalidTime }
+        // Never let a skipped hour spill the instant into another day.
+        if LocalDay(date: date, calendar: calendar) != day,
+           let noon = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) {
+            date = noon
+        }
+        let journal = WriteJournal()
+        journal.willEdit(entry)
+        entry.occurredAt = date
         try commit(journal)
     }
 

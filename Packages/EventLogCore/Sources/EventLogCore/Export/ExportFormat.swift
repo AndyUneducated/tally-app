@@ -6,9 +6,10 @@ import Foundation
 ///
 /// Versioning: `formatVersion` is "major.minor". A reader accepts any minor version of a major
 /// version it knows (minor versions only add optional keys) and rejects other majors.
+/// 1.1 added `predictsNext` and `remindsWhenOverdue` to projects (absent in 1.0: both off).
 public struct ExportDocument: Codable, Equatable, Sendable {
     public static let formatName = "since-export"
-    public static let currentVersion = "1.0"
+    public static let currentVersion = "1.1"
     public static let supportedMajorVersion = 1
 
     public var format: String = ExportDocument.formatName
@@ -29,10 +30,33 @@ public struct ExportProject: Codable, Equatable, Sendable {
     public var symbolName: String?
     public var sortIndex: Int
     public var tracksTime: Bool
+    /// Since 1.1; read as false when absent.
+    public var predictsNext: Bool = false
+    /// Since 1.1; read as false when absent.
+    public var remindsWhenOverdue: Bool = false
     public var isArchived: Bool
     public var createdAt: String
     public var fields: [ExportField]
     public var entries: [ExportEntry]
+}
+
+extension ExportProject {
+    /// Accepts 1.0 projects, which have no advanced options.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        colorIndex = try c.decode(Int.self, forKey: .colorIndex)
+        symbolName = try c.decodeIfPresent(String.self, forKey: .symbolName)
+        sortIndex = try c.decode(Int.self, forKey: .sortIndex)
+        tracksTime = try c.decode(Bool.self, forKey: .tracksTime)
+        predictsNext = try c.decodeIfPresent(Bool.self, forKey: .predictsNext) ?? false
+        remindsWhenOverdue = try c.decodeIfPresent(Bool.self, forKey: .remindsWhenOverdue) ?? false
+        isArchived = try c.decode(Bool.self, forKey: .isArchived)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        fields = try c.decode([ExportField].self, forKey: .fields)
+        entries = try c.decode([ExportEntry].self, forKey: .entries)
+    }
 }
 
 public struct ExportField: Codable, Equatable, Sendable {

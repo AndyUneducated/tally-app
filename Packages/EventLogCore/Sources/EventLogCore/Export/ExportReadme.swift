@@ -40,6 +40,10 @@ enum ExportReadme {
         and report that sample size. A **required** field had to be filled when logging (from when it \
         became required; older entries may lack it). A **disabled** field is no longer offered when \
         logging but its past values are kept.
+        - Optional advanced settings of a project (format 1.1; absent in older files means `false`): \
+        `tracksTime` (show and edit the time of day), `predictsNext` (predict the next time from the \
+        median gap between days with entries), `remindsWhenOverdue` (a notification when that day has \
+        passed). They only take effect while the matching switch is on in the app's Settings.
 
         ## Formats
 
@@ -89,6 +93,10 @@ enum ExportReadme {
         out += project.tracksTime
             ? "- Records the time of day: entries logged live have a `time`.\n"
             : "- Shows dates only in the app (live entries still have a `time`).\n"
+        if project.predictsNext {
+            out += "- Predicts the next time from the median gap between days with entries (`predictsNext`)"
+            out += project.remindsWhenOverdue ? " and reminds when it is overdue (`remindsWhenOverdue`).\n" : ".\n"
+        }
         guard !project.fields.isEmpty else { return out + "- No fields: an entry only says that it happened.\n" }
         let columns = ExportPackage.csvHeader(for: project).dropFirst(2)
         out += "\n| Field | CSV column | Type | Details |\n|---|---|---|---|\n"
