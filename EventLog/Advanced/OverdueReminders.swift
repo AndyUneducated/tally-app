@@ -15,34 +15,29 @@ protocol NotificationScheduling: AnyObject {
 
 @MainActor
 final class UserNotificationScheduler: NotificationScheduling {
-    private let center = UNUserNotificationCenter.current()
+    private let center: any OverdueNotificationCenter
+    private var work: Task<Void, Never>?
 
+    init(center: any OverdueNotificationCenter = SystemNotificationCenter()) {
+        self.center = center
+    }
+
+    /// One async step per call (stale removed, then the plan added), each waiting for the one
+    /// before: a slow removal from an earlier sync can never remove what a later sync added.
     func replaceOverdueReminders(with reminders: [OverdueReminder]) {
-        let wanted = Set(reminders.map(\.identifier))
+        let previous = work
         let center = center
-        Task {
-            let stale = await center.pendingNotificationRequests().map(\.identifier)
-                .filter { $0.hasPrefix(OverdueReminderPlan.identifierPrefix) && !wanted.contains($0) }
-            center.removePendingNotificationRequests(withIdentifiers: stale)
-        }
-        for reminder in reminders {
-            let content = UNMutableNotificationContent()
-            content.body = Self.body(for: reminder)
-            content.sound = .default
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-            // The same identifier replaces a pending request.
-            center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
+        work = Task {
+            await previous?.value
+            await OverdueNotifications.apply(reminders, to: center)
         }
     }
+
+    /// Tests: returns once every replacement asked for so far has reached the center.
+    func waitUntilIdle() async { await work?.value }
 
     func requestAuthorization() async -> Bool {
-        (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-    }
-
-    /// "It's been about 7 days since Haircut." / "距上次理发大约已经 7 天了。"
-    static func body(for reminder: OverdueReminder) -> String {
-        String(localized: "reminder.body \(String(localized: "reminder.days \(reminder.days)")) \(reminder.projectName)")
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 }
 

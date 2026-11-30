@@ -30,24 +30,7 @@ final class AdvancedSettingsModel {
     }
 
     /// The App Group suite; a volatile suite (emptied once per launch) under tests and UI tests.
-    static let appDefaults: UserDefaults = {
-        if AppEnvironment.isTesting {
-            let name = "dev.sinceapp.tests.advanced"
-            let suite = UserDefaults(suiteName: name)!
-            suite.removePersistentDomain(forName: name)
-            return suite
-        }
-        return UserDefaults(suiteName: Store.appGroupID) ?? .standard
-    }()
-}
-
-enum AppEnvironment {
-    /// Unit tests (the app is their host) or UI tests (`-inMemoryStore`): no real settings, no
-    /// notification prompts.
-    static let isTesting: Bool = {
-        let info = ProcessInfo.processInfo
-        return info.environment["XCTestConfigurationFilePath"] != nil || info.arguments.contains("-inMemoryStore")
-    }()
+    static var appDefaults: UserDefaults { AppEnvironment.advancedDefaults }
 }
 
 extension EnvironmentValues {

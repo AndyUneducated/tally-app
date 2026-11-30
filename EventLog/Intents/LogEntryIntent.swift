@@ -115,6 +115,11 @@ struct LogEntryIntent: AppIntent {
     @MainActor
     private func finished(_ entry: Entry) -> some IntentResult & ProvidesDialog {
         WidgetCenter.shared.reloadAllTimelines()
+        // The project's overdue reminder was planned from its previous entry: re-plan it now
+        // rather than when the app next opens.
+        if let project = entry.project, let context = entry.modelContext {
+            OverdueNotifications.replan(projectID: project.id, in: context)
+        }
         return .result(dialog: "Logged \(entry.project?.name ?? project.name)")
     }
 

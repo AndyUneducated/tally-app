@@ -57,6 +57,7 @@ targets:
     sources:
       - EventLogWidgets
       - EventLog/Intents/LogEntryIntent.swift   # shared with the app: the widget button runs it
+      - EventLog/Advanced/OverdueNotifications.swift   # the intent re-plans the logged project's reminder
     dependencies:
       - package: EventLogCore
     entitlements:
