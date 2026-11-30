@@ -46,8 +46,12 @@ struct MediumWidgetView: View {
                     Text(project.name)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        // Explicit: inside a `Link` (a project with required fields) the text
+                        // would otherwise take the accent colour.
+                        .foregroundStyle(Color.primary)
                     DaysSinceText(days: project.daysSinceLast, font: .caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)

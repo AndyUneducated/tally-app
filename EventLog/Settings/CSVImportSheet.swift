@@ -123,7 +123,7 @@ struct CSVImportSheet: View {
         }
         .listRowBackground(Theme.tile)
         if choices[column] == .newField {
-            Picker("Type", selection: Binding(get: { newType(column) }, set: { newTypes[column] = $0 })) {
+            Picker("Field type", selection: Binding(get: { newType(column) }, set: { newTypes[column] = $0 })) {
                 ForEach(FieldType.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .listRowBackground(Theme.tile)

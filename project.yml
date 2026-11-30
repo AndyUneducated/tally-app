@@ -51,6 +51,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app
         GENERATE_INFOPLIST_FILE: NO
+      configs:
+        # The import samples (`-debugImportSample`) ship in Debug builds only.
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "debug-sample*"
   EventLogWidgets:
     type: app-extension
     platform: iOS
@@ -88,6 +92,24 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/EventLog.app/EventLog
         BUNDLE_LOADER: $(TEST_HOST)
+  EventLogWidgetRenderTests:
+    # Renders the widget views to PNG (DEBUG). Unhosted: it compiles the widget's view files
+    # itself (an app extension cannot be linked into a test).
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - EventLogWidgetRenderTests
+      - EventLogWidgets/ProjectWidgetViews.swift
+      - EventLogWidgets/MediumWidgetView.swift
+      - EventLogWidgets/WidgetData.swift
+      - EventLog/Intents/LogEntryIntent.swift
+      - EventLog/Advanced/OverdueNotifications.swift
+    dependencies:
+      - package: EventLogCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app.widgetrendertests
+        GENERATE_INFOPLIST_FILE: YES
   EventLogUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -104,7 +126,7 @@ schemes:
       targets:
         EventLog: all
     test:
-      targets: [EventLogTests, EventLogUITests]
+      targets: [EventLogTests, EventLogWidgetRenderTests, EventLogUITests]
   EventLogWidgets:
     build:
       targets:

@@ -340,6 +340,16 @@
         }
       }
     },
+    "Field type": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字段类型"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "zh-Hans": {

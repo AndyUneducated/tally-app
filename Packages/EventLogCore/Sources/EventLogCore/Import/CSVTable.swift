@@ -38,8 +38,9 @@ public struct CSVTable: Equatable, Sendable {
     }
 
     /// The type a new field for this column gets, by what at least 90% of its non-empty cells read
-    /// as (the rest are skipped and listed on import): a number; a duration written `H:MM`; yes or
-    /// no (yes/no, true/false, 是/否 …); else at most 8 distinct values → single choice; else text.
+    /// as (the rest are skipped and listed on import): a number; a duration in minutes or `H:MM`; yes or
+    /// no (yes/no, true/false, 是/否 …); else at most 8 distinct values of which one repeats →
+    /// single choice; else text. A duration column may mix plain minutes with `H:MM`.
     /// nil for an empty column.
     public func inferredType(of column: Int) -> FieldType? {
         let values = values(in: column)
@@ -48,9 +49,12 @@ public struct CSVTable: Equatable, Sendable {
             Double(values.filter(reads).count) >= 0.9 * Double(values.count)
         }
         if mostly({ CSVValues.number($0) != nil }) { return .number }
-        if mostly({ $0.contains(":") && CSVValues.minutes($0) != nil }) { return .duration }
+        // Minutes, some written as h:mm ("45", "1:30").
+        if values.contains(where: { $0.contains(":") }), mostly({ CSVValues.minutes($0) != nil }) { return .duration }
         if mostly({ CSVValues.bool($0) != nil && CSVValues.number($0) == nil }) { return .boolean }
-        return Set(values).count <= 8 ? .singleChoice : .text
+        // A few labels that come back are choices; values that never repeat are free text.
+        let distinct = Set(values).count
+        return distinct <= 8 && distinct < values.count ? .singleChoice : .text
     }
 }
 

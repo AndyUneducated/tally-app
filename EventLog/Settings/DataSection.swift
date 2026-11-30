@@ -104,6 +104,9 @@ private struct DataTransferPresentation: ViewModifier {
                 guard case .success(let url) = result else { return }
                 open(url)
             }
+            #if DEBUG
+            .task { openDebugSample() }
+            #endif
             .alert(Text(state.message?.title ?? "Import complete"),
                    isPresented: Binding(get: { state.message != nil }, set: { if !$0 { state.message = nil } }),
                    presenting: state.message) { _ in
@@ -132,6 +135,17 @@ private struct DataTransferPresentation: ViewModifier {
             state.sheet = next
         }
     }
+
+    #if DEBUG
+    /// `-debugImportSample since|csv` (DEBUG only): opens a bundled sample as if it had been
+    /// picked, once per launch, so screenshots can reach the import sheets past the file picker.
+    private func openDebugSample() {
+        guard !DebugImportSample.opened,
+              let url = DebugImportSample.url(for: UserDefaults.standard.string(forKey: "debugImportSample")) else { return }
+        DebugImportSample.opened = true
+        open(url)
+    }
+    #endif
 
     /// An import sheet finished: close it, then show `message` (nil: cancelled).
     private func finish(_ message: TransferState.Message?) {

@@ -9,7 +9,17 @@ struct ProjectWidgetView: View {
     let entry: ProjectWidgetEntry
 
     var body: some View {
-        if let project = entry.projects.first {
+        ProjectWidgetFace(project: entry.projects.first, family: family)
+    }
+}
+
+/// The single-project widget for a given family (the render tests pass the family directly).
+struct ProjectWidgetFace: View {
+    let project: WidgetProject?
+    let family: WidgetFamily
+
+    var body: some View {
+        if let project {
             switch family {
             case .accessoryCircular: circular(project)
             case .accessoryRectangular: rectangular(project)
@@ -36,9 +46,11 @@ struct ProjectWidgetView: View {
 
     private func small(_ project: WidgetProject) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            // Two lines fit above the button: a long name wraps instead of truncating.
             Text(project.name)
                 .font(.headline)
-                .lineLimit(1)
+                .lineLimit(2)
+                .minimumScaleFactor(0.9)
             DaysSinceText(days: project.daysSinceLast, font: .caption)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)

@@ -200,6 +200,21 @@ struct CSVImportTests {
         #expect(Set(values.compactMap(\.number)) == [1e7, 1e12, -1e12])
     }
 
+    /// Seen in the 0.6 import screenshots: a short file's free-text notes (every value
+    /// different) and a minutes column with one "1:30" were both offered as single choice.
+    @Test func shortColumnsAreInferredByWhatTheyHold() throws {
+        let t = try table("""
+            date,Notes,Lasted,Where,Mood
+            2026-11-01,Woke up with it,45,Home,good
+            2026-11-02,After a long meeting,1:30,Office,bad
+            2026-11-03,Short one,20,Home,good
+            """)
+        #expect(t.inferredType(of: 1) == .text, "all different: free text")
+        #expect(t.inferredType(of: 2) == .duration, "minutes, one written as h:mm")
+        #expect(t.inferredType(of: 3) == .singleChoice, "a value repeats: choices")
+        #expect(t.inferredType(of: 4) == .singleChoice)
+    }
+
     @Test func emptyOrHeaderOnlyFilesAreRefused() {
         #expect(throws: ImportError.emptyCSV) { try CSVTable(records: []) }
         #expect(throws: ImportError.emptyCSV) { try CSVTable(records: CSV.parse(Data("a,b\n".utf8))) }
