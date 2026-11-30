@@ -20,6 +20,8 @@ struct ProjectDetailView: View {
     /// The sheet that is up, so its export file can be removed once it closes.
     @State private var lastSheet: DetailSheet?
     @State private var page = ProjectDetailPage()
+    @State private var statistics = StatisticsLoader()
+    @State private var showsStatistics = false
     /// Bumped after anything that changes entries, so the list and the card are read afresh.
     @State private var refresh = 0
 
@@ -60,6 +62,13 @@ struct ProjectDetailView: View {
                 SinceLastCard(summary: model.summary(for: project))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+            }
+            Section {
+                DetailStatisticsCard(statistics: statistics.statistics, color: Theme.projectColor(project.colorIndex)) {
+                    showsStatistics = true
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
             Section {
                 let entries = sortedEntries
@@ -126,6 +135,9 @@ struct ProjectDetailView: View {
         } message: {
             Text("The export file couldn't be created. Try again.")
         }
+        .navigationDestination(isPresented: $showsStatistics) { StatisticsView(project: project, model: model) }
+        // Once per appearance and after each change here (an entry edited, deleted or added).
+        .task(id: refresh) { await statistics.load(project, today: model.today) }
         .projectDeleteAlert($projectToDelete) { delete($0) }
         .saveFailedAlert(model)
         .onAppear { didLongPress = true }
