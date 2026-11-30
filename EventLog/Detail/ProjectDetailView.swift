@@ -22,6 +22,7 @@ struct ProjectDetailView: View {
     @State private var page = ProjectDetailPage()
     @State private var statistics = StatisticsLoader()
     @State private var showsStatistics = false
+    @State private var showsSiri = false
     /// Bumped after anything that changes entries, so the list and the card are read afresh.
     @State private var refresh = 0
 
@@ -114,6 +115,7 @@ struct ProjectDetailView: View {
                     .ignoresSafeArea()
             }
         }
+        .sheet(isPresented: $showsSiri) { AddToSiriSheet(project: project) }
         .alert("Delete this entry?", isPresented: Binding(get: { entryToDelete != nil }, set: { if !$0 { entryToDelete = nil } })) {
             Button("Delete", role: .destructive) {
                 if let entry = entryToDelete { model.delete(entry); refresh += 1 }
@@ -152,6 +154,8 @@ struct ProjectDetailView: View {
                 .accessibilityIdentifier("detail-add-past")
             Button(action: exportProject) { Label("Export this project", systemImage: "square.and.arrow.up") }
                 .accessibilityIdentifier("detail-export")
+            Button { showsSiri = true } label: { Label("Add to Siri", systemImage: "mic") }
+                .accessibilityIdentifier("detail-add-siri")
             Divider()
             Button { confirmingArchive = true } label: { Label("Archive", systemImage: "archivebox") }
                 .accessibilityIdentifier("detail-archive")

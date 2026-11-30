@@ -37,14 +37,14 @@ struct LogEntryIntentTests {
         #expect(try await ProjectQuery().entities(matching: "spi").isEmpty)
     }
 
-    @Test func performRefusesAProjectWithRequiredFieldsAndLogsNothing() async throws {
+    @Test func performRefusesAProjectWithAFieldSiriCannotAskAndLogsNothing() async throws {
         let container = try Store.container(inMemory: true)
         SharedStore.install(container)
         defer { SharedStore.install(nil) }
 
         let service = ProjectService(context: container.mainContext)
         let project = try service.createProject(name: "Pain")
-        let field = try service.addField(to: project, name: "Level", type: .rating)
+        let field = try service.addField(to: project, name: "Tags", type: .multiTag)
         field.isRequired = true
         try container.mainContext.save()
 
@@ -70,5 +70,11 @@ struct LogEntryIntentTests {
             _ = try await LogEntryIntent(project: ProjectEntity(id: project.id, name: project.name)).perform()
         }
         #expect(project.entries?.isEmpty == true)
+    }
+
+    @Test func invalidAnswerErrorNamesTheFieldAndSaysNothingWasLogged() {
+        let message = String(localized: LogEntryError.invalidAnswer(fieldName: "Level").localizedStringResource)
+        #expect(message.contains("Level"))
+        #expect(message.contains("Nothing was logged"))
     }
 }
