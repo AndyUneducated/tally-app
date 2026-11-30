@@ -51,27 +51,44 @@ public struct ImportService {
 
     // MARK: - Since export
 
-    /// Counts (journal nil) or performs (journal set) the merge.
+    /// Where a value of the file may go: the field's type, the field (when writing) and its option ids.
+    private struct FieldTarget {
+        var type: FieldType
+        var model: FieldDefinition?
+        var optionIDs: Set<UUID>
+    }
+
+    /// Counts (journal nil) or performs (journal set) the merge. Both take exactly the same
+    /// decisions, so a summary always matches the import that follows it.
+    ///
+    /// A malformed file cannot plant one UUID twice: a field or entry id seen earlier in the file
+    /// is skipped (and counted), and so is an option id that belongs to another field here or
+    /// earlier in the file. A field of a type this app does not know is skipped with its values.
     private func merge(_ document: ExportDocument, journal: WriteJournal?) throws -> SinceImportSummary {
         try validate(document)
         var summary = SinceImportSummary()
         var projects = Dictionary(try context.fetch(FetchDescriptor<Project>()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let fields = Dictionary(
+        let storedFields = Dictionary(
             try context.fetch(FetchDescriptor<FieldDefinition>()).filter { $0.project != nil }.map { ($0.id, $0) },
             uniquingKeysWith: { a, _ in a })
-        var entries = Dictionary(try context.fetch(FetchDescriptor<Entry>()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let storedEntries = Dictionary(try context.fetch(FetchDescriptor<Entry>()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var valueIDs = Set(try context.fetch(FetchDescriptor<FieldValue>()).map(\.id))
-        var knownProjectIDs = Set(projects.keys)
-        var knownEntryIDs = Set(entries.keys)
+        var optionOwners: [UUID: UUID] = [:]
+        for field in storedFields.values {
+            for option in field.options where optionOwners[option.id] == nil { optionOwners[option.id] = field.id }
+        }
+        var seenProjectIDs = Set(projects.keys)
+        var seenFieldIDs = Set<UUID>()
+        var seenEntryIDs = Set<UUID>()
         var usedSorts = Set(projects.values.map(\.sortIndex))
 
         for p in document.projects {
             var project = projects[p.id]
-            if knownProjectIDs.contains(p.id) {
+            if seenProjectIDs.contains(p.id) {
                 summary.existingProjects += 1
             } else {
                 summary.newProjects += 1
-                knownProjectIDs.insert(p.id)
+                seenProjectIDs.insert(p.id)
                 let sort = usedSorts.contains(p.sortIndex) ? (usedSorts.max() ?? -1) + 1 : p.sortIndex
                 usedSorts.insert(sort)
                 if let journal {
@@ -91,14 +108,19 @@ public struct ImportService {
                 }
             }
 
-            // The fields values of this project may go to: id → (type, model when writing).
-            var targets: [UUID: (type: FieldType, model: FieldDefinition?)] = [:]
+            var targets: [UUID: FieldTarget] = [:]
             var usedFieldSorts = Set((project?.fields ?? []).map(\.sortIndex))
             for f in p.fields {
-                if let existing = fields[f.id] {
-                    guard existing.project?.id == p.id else { continue }
-                    let known = Set(existing.options.map(\.id))
-                    let added = f.options.filter { !known.contains($0.id) }
+                guard seenFieldIDs.insert(f.id).inserted, let type = FieldType(rawValue: f.type) else {
+                    summary.skippedFields += 1
+                    continue
+                }
+                if let existing = storedFields[f.id] {
+                    guard existing.project?.id == p.id else {
+                        summary.skippedFields += 1
+                        continue
+                    }
+                    let added = Self.claim(f.options, for: f.id, owners: &optionOwners, summary: &summary)
                     if !added.isEmpty {
                         summary.newOptions += added.count
                         if let journal {
@@ -106,10 +128,11 @@ public struct ImportService {
                             existing.options = existing.options + added
                         }
                     }
-                    targets[f.id] = (existing.type, existing)
-                } else if targets[f.id] == nil {
+                    targets[f.id] = FieldTarget(type: existing.type, model: existing,
+                                                optionIDs: Set(existing.options.map(\.id) + added.map(\.id)))
+                } else {
                     summary.newFields += 1
-                    let type = FieldType(rawValue: f.type)!   // validated
+                    let options = Self.claim(f.options, for: f.id, owners: &optionOwners, summary: &summary)
                     let sort = usedFieldSorts.contains(f.sortIndex) ? (usedFieldSorts.max() ?? -1) + 1 : f.sortIndex
                     usedFieldSorts.insert(sort)
                     var model: FieldDefinition?
@@ -124,30 +147,33 @@ public struct ImportService {
                         field.unit = f.unit
                         field.decimals = f.decimals
                         field.ratingMax = f.ratingMax
-                        field.options = f.options
+                        field.options = options
                         context.insert(field)
                         journal.inserted(field)
                         field.project = project
                         model = field
                     }
-                    targets[f.id] = (type, model)
+                    targets[f.id] = FieldTarget(type: type, model: model, optionIDs: Set(options.map(\.id)))
                 }
             }
 
             for e in p.entries {
+                guard seenEntryIDs.insert(e.id).inserted else {
+                    summary.skippedEntries += 1
+                    continue
+                }
                 var entry: Entry?
                 var filled: Set<UUID> = []
-                if knownEntryIDs.contains(e.id) {
-                    if let existing = entries[e.id], existing.project?.id != p.id {
-                        summary.skippedValues += e.values.filter { !valueIDs.contains($0.id) }.count
+                if let existing = storedEntries[e.id] {
+                    guard existing.project?.id == p.id else {
+                        summary.skippedEntries += 1
                         continue
                     }
                     summary.existingEntries += 1
-                    entry = entries[e.id]
-                    filled = Set((entry?.values ?? []).compactMap { $0.field?.id })
+                    entry = existing
+                    filled = Set((existing.values ?? []).compactMap { $0.field?.id })
                 } else {
                     summary.newEntries += 1
-                    knownEntryIDs.insert(e.id)
                     if let journal, let project {
                         let model = Entry()
                         model.id = e.id
@@ -157,12 +183,11 @@ public struct ImportService {
                         context.insert(model)
                         journal.inserted(model)
                         model.project = project
-                        entries[e.id] = model
                         entry = model
                     }
                 }
                 for v in e.values where !valueIDs.contains(v.id) {
-                    guard let target = targets[v.fieldId], Self.fits(v.value, target.type), !filled.contains(v.fieldId) else {
+                    guard let target = targets[v.fieldId], Self.fits(v.value, target), !filled.contains(v.fieldId) else {
                         summary.skippedValues += 1
                         continue
                     }
@@ -189,13 +214,30 @@ public struct ImportService {
         return summary
     }
 
+    /// The options of `options` that are new to the field `fieldID`, which it now owns. An option
+    /// another field already owns is skipped and counted; one the field already has is left out.
+    private static func claim(
+        _ options: [FieldOption], for fieldID: UUID, owners: inout [UUID: UUID], summary: inout SinceImportSummary
+    ) -> [FieldOption] {
+        var claimed: [FieldOption] = []
+        for option in options {
+            switch owners[option.id] {
+            case nil:
+                owners[option.id] = fieldID
+                claimed.append(option)
+            case fieldID?:
+                continue
+            default:
+                summary.skippedOptions += 1
+            }
+        }
+        return claimed
+    }
+
     /// Everything the merge force-unwraps, checked before anything is written.
     private func validate(_ document: ExportDocument) throws {
         for p in document.projects {
             guard ExportDates.parseTimestamp(p.createdAt) != nil else { throw ImportError.invalidData("project \(p.id): createdAt") }
-            for f in p.fields where FieldType(rawValue: f.type) == nil {
-                throw ImportError.invalidData("field \(f.id): unknown type \(f.type)")
-            }
             for e in p.entries {
                 guard ExportDates.parseDay(e.date) != nil, ExportDates.parseTimestamp(e.createdAt) != nil,
                       e.time.map({ ExportDates.parseTimestamp($0) != nil }) ?? true else {
@@ -205,14 +247,15 @@ public struct ImportService {
         }
     }
 
-    private static func fits(_ value: ExportScalar, _ type: FieldType) -> Bool {
-        switch (value, type) {
+    /// The value is of the field's kind, and every option it names is one of that field's.
+    private static func fits(_ value: ExportScalar, _ target: FieldTarget) -> Bool {
+        switch (value, target.type) {
         case (.number(let n), .number), (.number(let n), .count), (.number(let n), .rating), (.number(let n), .duration):
             return n.isFinite
         case (.bool, .boolean), (.text, .text):
             return true
         case (.options(let ids), .scale), (.options(let ids), .singleChoice), (.options(let ids), .multiTag):
-            return !ids.isEmpty
+            return !ids.isEmpty && ids.allSatisfy(target.optionIDs.contains)
         default:
             return false
         }

@@ -79,7 +79,7 @@ enum ExportReadme {
 
     private static func section(for project: ExportProject, csvName: String) -> String {
         let dates = project.entries.map(\.date)
-        var out = "## \(project.name)\n\n"
+        var out = "## \(heading(project.name))\n\n"
         out += "- Table: `\(csvName)`\n"
         out += "- Project id: `\(project.id.uuidString)`\n"
         out += "- Entries: \(project.entries.count)"
@@ -90,16 +90,18 @@ enum ExportReadme {
             ? "- Records the time of day: entries logged live have a `time`.\n"
             : "- Shows dates only in the app (live entries still have a `time`).\n"
         guard !project.fields.isEmpty else { return out + "- No fields: an entry only says that it happened.\n" }
-        out += "\n| Field | Type | Details |\n|---|---|---|\n"
-        for field in project.fields {
-            out += "| \(cell(field.name)) | `\(field.type)` | \(cell(details(of: field))) |\n"
+        let columns = ExportPackage.csvHeader(for: project).dropFirst(2)
+        out += "\n| Field | CSV column | Type | Details |\n|---|---|---|---|\n"
+        for (field, column) in zip(project.fields, columns) {
+            out += "| \(cell(field.name)) | \(cell(code(column))) | `\(field.type)` | \(cell(details(of: field))) |\n"
         }
         return out
     }
 
     private static func details(of field: ExportField) -> String {
         var parts: [String] = []
-        let options = field.options.map { $0.isRemoved ? "\($0.label) (removed)" : $0.label }
+        // Labels in code spans, separated by " · ": a label may itself contain commas.
+        let options = field.options.map { $0.isRemoved ? "\(code($0.label)) (removed)" : code($0.label) }
         switch FieldType(rawValue: field.type) {
         case .number:
             if let unit = field.unit, !unit.isEmpty { parts.append("unit: \(unit)") }
@@ -110,15 +112,30 @@ enum ExportReadme {
             parts.append("in minutes")
         case .scale:
             let levels = options.indices.map { "\($0 + 1) = \(options[$0])" }
-            parts.append("levels in order, lowest first: " + (levels.isEmpty ? "none" : levels.joined(separator: ", ")))
+            parts.append("levels in order, lowest first: " + (levels.isEmpty ? "none" : levels.joined(separator: " · ")))
         case .singleChoice, .multiTag:
-            parts.append("options: " + (options.isEmpty ? "none" : options.joined(separator: ", ")))
+            parts.append("options: " + (options.isEmpty ? "none" : options.joined(separator: " · ")))
         case .count, .boolean, .text, nil:
             break
         }
         if field.isRequired { parts.append("required") }
         if field.isDisabled { parts.append("disabled (no longer offered; past values kept)") }
         return parts.joined(separator: "; ")
+    }
+
+    /// `text` as a Markdown code span (double backticks when it holds one).
+    private static func code(_ text: String) -> String {
+        text.contains("`") ? "`` \(text) ``" : "`\(text)`"
+    }
+
+    /// A user's name safe as a Markdown heading: Markdown punctuation is backslash-escaped.
+    private static func heading(_ text: String) -> String {
+        var out = ""
+        for character in text.replacingOccurrences(of: "\n", with: " ") {
+            if "\\`*_[]<>#|".contains(character) { out.append("\\") }
+            out.append(character)
+        }
+        return out
     }
 
     /// Text safe inside a Markdown table cell.

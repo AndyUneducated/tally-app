@@ -60,6 +60,13 @@ extension ImportService {
             newName = trimmed
         }
 
+        // Two columns on one field would each stage their own copy of its options and give an
+        // entry two values for it.
+        var mapped = Set<UUID>()
+        for (index, column) in plan.columns.enumerated() where index != plan.dateColumn {
+            if case .field(let id) = column, !mapped.insert(id).inserted { throw ImportError.fieldMappedTwice }
+        }
+
         var targets: [Int: ColumnTarget] = [:]
         var timeColumn: Int?
         for (index, column) in plan.columns.enumerated() where index != plan.dateColumn && index < table.header.count {
@@ -83,6 +90,10 @@ extension ImportService {
         var parsed: [ParsedRow] = []
         var skipped: [CSVSkippedRow] = []
         rows: for row in table.rows {
+            guard !row.malformed else {
+                skipped.append(CSVSkippedRow(line: row.line, problem: .unmatchedQuote))
+                continue
+            }
             let dateText = table.cell(row, plan.dateColumn)
             guard let date = CSVDate.parse(dateText) else {
                 skipped.append(CSVSkippedRow(line: row.line, problem: .dateNotRecognised(value: dateText)))
@@ -120,6 +131,22 @@ extension ImportService {
             return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: project?.id)
         }
 
+        // Nothing below may leave half an import pending: any throw undoes what was inserted.
+        let target: Project
+        do {
+            target = try write(parsed, into: project, newName: newName, columns: columns, targets: targets, journal: journal)
+        } catch {
+            journal.undo(in: context)
+            throw error
+        }
+        return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: target.id)
+    }
+
+    private func write(
+        _ parsed: [ParsedRow], into project: Project?, newName: String?, columns: [Int],
+        targets: [Int: ColumnTarget], journal: WriteJournal
+    ) throws -> Project {
+        var targets = targets
         let projects = ProjectService(context: context, draftJournal: journal)
         let target = try project ?? projects.createProject(name: newName ?? "")
         for index in columns {
@@ -158,7 +185,7 @@ extension ImportService {
                 }
             }
         }
-        return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: target.id)
+        return target
     }
 
     private struct Problem: Error {

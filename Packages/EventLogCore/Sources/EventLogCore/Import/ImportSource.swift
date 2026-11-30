@@ -17,6 +17,10 @@ public enum ImportError: Error, Equatable {
     case projectNotFound
     /// A new project for a CSV import needs a name.
     case emptyProjectName
+    /// The file, or what it would unpack to, is over the import limit (256 MB).
+    case tooLarge
+    /// A CSV import plan maps two columns onto the same field.
+    case fieldMappedTwice
 }
 
 /// What a picked file holds: a Since export (a ZIP archive or its bare `data.json`) or a CSV table.
@@ -24,12 +28,23 @@ public enum ImportSource: Sendable {
     case since(ExportDocument)
     case csv(CSVTable)
 
+    /// The largest file an import reads (and the most a ZIP archive may unpack to).
+    public static let sizeLimit = ZipReader.defaultLimit
+
+    /// Pure and `Sendable`: run it off the main actor, it can take a while on a big file.
     public static func read(_ data: Data) throws -> ImportSource {
+        guard data.count <= sizeLimit else { throw ImportError.tooLarge }
         if data.starts(with: [0x50, 0x4B, 0x03, 0x04]) || data.starts(with: [0x50, 0x4B, 0x05, 0x06]) {
-            let files: [ZipFile]
-            do { files = try ZipReader.files(in: data) } catch { throw ImportError.unreadable }
-            // `data.json` at the top, or inside one folder (an archive re-zipped on a Mac).
-            let candidates = files.filter { $0.path == "data.json" || $0.path.hasSuffix("/data.json") }
+            // Only `data.json` is unpacked (at the top, or inside a folder when the archive was
+            // re-zipped on a Mac); the CSV copies are never needed to import.
+            let candidates: [ZipFile]
+            do {
+                candidates = try ZipReader.files(in: data, including: { $0 == "data.json" || $0.hasSuffix("/data.json") })
+            } catch ZipError.tooLarge {
+                throw ImportError.tooLarge
+            } catch {
+                throw ImportError.unreadable
+            }
             guard let json = candidates.min(by: { $0.path.count < $1.path.count }) else { throw ImportError.noDataFile }
             return .since(try document(from: json.data))
         }

@@ -10,13 +10,24 @@ public enum ZipError: Error, Equatable {
     case unsupported
     /// A file's content does not match its CRC-32.
     case checksumMismatch(path: String)
+    /// An entry, or all the entries read together, would unpack to more than the limit.
+    case tooLarge
 }
 
 /// A minimal ZIP reader for what `ZipWriter` writes and what macOS and common tools produce:
 /// stored or deflated files, UTF-8 or ASCII names, sizes taken from the central directory (so
 /// archives written with data descriptors also read). Folder entries are skipped.
 public enum ZipReader {
-    public static func files(in archive: Data) throws -> [ZipFile] {
+    /// At most this many bytes are unpacked from one archive (each entry and all together).
+    public static let defaultLimit = 256 * 1024 * 1024
+
+    /// - Parameters:
+    ///   - limit: the most the read entries may unpack to, checked against their declared sizes
+    ///     before anything is allocated; inflating never writes past an entry's declared size.
+    ///   - including: which entries to read; the others are neither inflated nor checked.
+    public static func files(
+        in archive: Data, limit: Int = defaultLimit, including: (String) -> Bool = { _ in true }
+    ) throws -> [ZipFile] {
         let bytes = [UInt8](archive)
         guard let end = endRecordOffset(bytes) else { throw ZipError.notAZip }
         let count = Int(bytes.le16(at: end + 10))
@@ -25,6 +36,7 @@ public enum ZipReader {
         guard cursor + centralSize <= end else { throw ZipError.damaged }
 
         var files: [ZipFile] = []
+        var total = 0
         for _ in 0..<count {
             guard cursor + 46 <= bytes.count, bytes.le32(at: cursor) == 0x0201_4B50 else { throw ZipError.damaged }
             let flags = bytes.le16(at: cursor + 8)
@@ -44,7 +56,11 @@ public enum ZipReader {
                   method == 0 || method == 8 else { throw ZipError.unsupported }
             let path = String(validating: nameBytes, as: UTF8.self)
                 ?? String(decoding: nameBytes.map { $0 < 0x80 ? $0 : UInt8(ascii: "_") }, as: UTF8.self)
-            if path.hasSuffix("/") { continue }
+            if path.hasSuffix("/") || !including(path) { continue }
+            // Declared sizes are checked before anything is allocated; inflating below never
+            // writes past the declared size, so a lying header cannot get past the limit either.
+            total += Int(size)
+            guard Int(size) <= limit, total <= limit else { throw ZipError.tooLarge }
 
             guard localOffset + 30 <= bytes.count, bytes.le32(at: localOffset) == 0x0403_4B50 else { throw ZipError.damaged }
             let start = localOffset + 30 + Int(bytes.le16(at: localOffset + 26)) + Int(bytes.le16(at: localOffset + 28))

@@ -63,6 +63,8 @@ public enum CSVRowProblem: Equatable, Sendable {
     case outOfRange(column: String, value: String)
     /// A level that is not one of the field's levels (levels are never added by an import).
     case unknownLevel(column: String, value: String)
+    /// A quote opened in this row is never closed; the row is left out, the rows after it are read.
+    case unmatchedQuote
 }
 
 public struct CSVSkippedRow: Equatable, Sendable {
@@ -95,6 +97,12 @@ public struct SinceImportSummary: Equatable, Sendable {
     /// Values that could not be placed: their field is unknown or of another type, or the entry
     /// already has a value for that field.
     public var skippedValues: Int
+    /// Fields of a type this app does not know, or whose id another field in the file already has.
+    public var skippedFields = 0
+    /// Entries whose id appears earlier in the file, or belongs to another project here.
+    public var skippedEntries = 0
+    /// Options whose id another field (here or earlier in the file) already has.
+    public var skippedOptions = 0
 
     public init(newProjects: Int = 0, newFields: Int = 0, newOptions: Int = 0, newEntries: Int = 0, newValues: Int = 0,
                 existingProjects: Int = 0, existingEntries: Int = 0, skippedValues: Int = 0) {

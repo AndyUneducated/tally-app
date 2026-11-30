@@ -99,7 +99,7 @@ struct ExportTests {
         let fixture = try ExportFixture()
         let readme = try text(try export(fixture).1, "README.md")
         for expected in ["data.json", "schema.json", "`csv/头疼 Headache.csv`", "## 头疼 Headache", "YYYY-MM-DD",
-                         "ISO 8601", "1 = 轻, 2 = 中, 3 = 重", "Wine, red (removed)", "disabled",
+                         "ISO 8601", "1 = `轻` · 2 = `中` · 3 = `重`", "`Wine, red` (removed)", "disabled",
                          "°C", "out of 10", "minutes", "`true` / `false`", "archived", "`; `", "unset",
                          fixture.headache.id.uuidString, "Format version: 1.0"] {
             #expect(readme.contains(expected), "README lacks \(expected)")

@@ -37,12 +37,19 @@ public struct CSVTable: Equatable, Sendable {
         }
     }
 
-    /// The type a new field for this column gets: all numbers → number; at most 8 distinct values →
-    /// single choice; otherwise text. nil for an empty column.
+    /// The type a new field for this column gets, by what at least 90% of its non-empty cells read
+    /// as (the rest are skipped and listed on import): a number; a duration written `H:MM`; yes or
+    /// no (yes/no, true/false, 是/否 …); else at most 8 distinct values → single choice; else text.
+    /// nil for an empty column.
     public func inferredType(of column: Int) -> FieldType? {
         let values = values(in: column)
         guard !values.isEmpty else { return nil }
-        if values.allSatisfy({ CSVValues.number($0) != nil }) { return .number }
+        func mostly(_ reads: (String) -> Bool) -> Bool {
+            Double(values.filter(reads).count) >= 0.9 * Double(values.count)
+        }
+        if mostly({ CSVValues.number($0) != nil }) { return .number }
+        if mostly({ $0.contains(":") && CSVValues.minutes($0) != nil }) { return .duration }
+        if mostly({ CSVValues.bool($0) != nil && CSVValues.number($0) == nil }) { return .boolean }
         return Set(values).count <= 8 ? .singleChoice : .text
     }
 }

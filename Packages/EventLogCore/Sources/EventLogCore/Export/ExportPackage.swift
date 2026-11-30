@@ -32,7 +32,7 @@ public enum ExportPackage {
 
     static func dataJSON(_ document: ExportDocument) -> Data {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]   // stable diffs
         // Every value is finite (non-finite numbers are not exported), so this cannot fail.
         return (try? encoder.encode(document)) ?? Data()
     }
@@ -40,8 +40,7 @@ public enum ExportPackage {
     /// Header (`date`, `time`, then one column per field by `sortIndex`) and one row per entry.
     static func csvRows(for project: ExportProject) -> [[String]] {
         let fields = project.fields
-        let header = FileNames.unique(["date", "time"] + fields.map(\.name))
-        var rows = [header]
+        var rows = [csvHeader(for: project)]
         for entry in project.entries {
             let byField = Dictionary(entry.values.map { ($0.fieldId, $0.value) }, uniquingKeysWith: { a, _ in a })
             var row = [entry.date, entry.time ?? ""]
@@ -51,6 +50,11 @@ public enum ExportPackage {
             rows.append(row)
         }
         return rows
+    }
+
+    /// `date`, `time`, then the field names; a name taken by an earlier column gets ` (2)`.
+    static func csvHeader(for project: ExportProject) -> [String] {
+        FileNames.unique(["date", "time"] + project.fields.map(\.name))
     }
 
     /// Numbers plainly (`38.5`, `2`), booleans `true`/`false`, options by label (`; ` between tags).
