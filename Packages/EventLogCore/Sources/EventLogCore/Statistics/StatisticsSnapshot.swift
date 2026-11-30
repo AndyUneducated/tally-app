@@ -28,6 +28,23 @@ public struct StatsField: Sendable, Equatable, Identifiable {
         self.options = options
     }
 
+    /// The largest duration statistics accept: 10 million minutes (about 19 years).
+    public static let maxDurationMinutes = 1e7
+
+    /// Whether a number can be a value of this field: a rating is a whole number from 1 to its
+    /// maximum, a duration 0 ... `maxDurationMinutes` minutes, a count a whole number from 0, any
+    /// number finite. Values that fail are left out of the statistics (imports and old builds
+    /// could store them).
+    public func accepts(_ n: Double) -> Bool {
+        guard n.isFinite else { return false }
+        switch type {
+        case .rating: return n == n.rounded() && n >= 1 && n <= Double(ratingMax)
+        case .duration: return n >= 0 && n <= Self.maxDurationMinutes
+        case .count: return n == n.rounded() && n >= 0 && n <= StatisticsText.limit
+        default: return abs(n) <= StatisticsText.limit
+        }
+    }
+
     @MainActor
     public init(_ field: FieldDefinition) {
         self.init(id: field.id, name: field.name, type: field.type, isDisabled: field.isDisabled,
@@ -74,26 +91,32 @@ public struct StatisticsSnapshot: Sendable {
     /// - Parameter calendar: only the hour of day uses it; days come from the stored day keys.
     @MainActor
     public init(project: Project, calendar: Calendar = .current) {
-        let fields = (project.fields ?? []).sorted { $0.sortIndex < $1.sortIndex }
-        let types = Dictionary(fields.map { ($0.id, $0.type) }, uniquingKeysWith: { first, _ in first })
+        let fields = (project.fields ?? []).sorted { $0.sortIndex < $1.sortIndex }.map(StatsField.init)
+        let byID = Dictionary(fields.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let entries = (project.entries ?? []).map { entry -> StatsEntry in
             var values: [UUID: StatsValue] = [:]
+            // Two values for one field (never written by the app, but possible in a store) resolve
+            // the same way every time: the greatest value id wins.
+            var chosen: [UUID: String] = [:]
             for value in entry.values ?? [] {
-                guard let id = value.field?.id, let type = types[id], let converted = Self.convert(value, type: type)
+                guard let id = value.field?.id, let field = byID[id], let converted = Self.convert(value, field: field)
                 else { continue }
+                let key = value.id.uuidString
+                if let previous = chosen[id], previous > key { continue }
+                chosen[id] = key
                 values[id] = converted
             }
             let hour = entry.occurredAt.map { calendar.component(.hour, from: $0) }
             return StatsEntry(day: entry.day, hour: hour, values: values)
         }
-        self.init(tracksTime: project.tracksTime, fields: fields.map(StatsField.init), entries: entries)
+        self.init(tracksTime: project.tracksTime, fields: fields, entries: entries)
     }
 
     @MainActor
-    private static func convert(_ value: FieldValue, type: FieldType) -> StatsValue? {
-        switch type {
+    private static func convert(_ value: FieldValue, field: StatsField) -> StatsValue? {
+        switch field.type {
         case .number, .count, .rating, .duration:
-            return value.number.flatMap { $0.isFinite ? .number($0) : nil }
+            return value.number.flatMap { field.accepts($0) ? .number($0) : nil }
         case .boolean:
             return value.bool.map(StatsValue.bool)
         case .text:

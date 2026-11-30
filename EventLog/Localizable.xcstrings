@@ -2416,16 +2416,6 @@
         }
       }
     },
-    "By time of day": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按时段"
-          }
-        }
-      }
-    },
     "stats.timed %lld %lld": {
       "localizations": {
         "zh-Hans": {
@@ -3012,6 +3002,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "每周平均档位"
+          }
+        }
+      }
+    },
+    "Since your first entry": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自第一次记录起"
+          }
+        }
+      }
+    },
+    "Hour of day (current time zone)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时段（当前时区）"
           }
         }
       }

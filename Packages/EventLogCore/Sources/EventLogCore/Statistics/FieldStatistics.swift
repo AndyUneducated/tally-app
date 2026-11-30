@@ -79,7 +79,7 @@ public struct FieldStatistics: Sendable, Equatable, Identifiable {
         switch field.type {
         case .number, .count, .duration, .rating:
             let numbers = values.compactMap { day, value -> (LocalDay, Double)? in
-                if case .number(let n) = value { return (day, n) } else { return nil }
+                if case .number(let n) = value, field.accepts(n) { return (day, n) } else { return nil }
             }
             result.filled = numbers.count
             result.numeric = summary(numbers.map(\.1))
@@ -87,7 +87,7 @@ public struct FieldStatistics: Sendable, Equatable, Identifiable {
             if field.type == .rating {
                 var distribution = [Int](repeating: 0, count: max(field.ratingMax, 1))
                 for (_, n) in numbers {
-                    let i = Int(n.rounded()) - 1
+                    let i = StatisticsText.clampedInt(n) - 1
                     if distribution.indices.contains(i) { distribution[i] += 1 }
                 }
                 result.ratingDistribution = distribution

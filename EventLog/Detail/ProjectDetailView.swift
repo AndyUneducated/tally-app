@@ -136,8 +136,9 @@ struct ProjectDetailView: View {
             Text("The export file couldn't be created. Try again.")
         }
         .navigationDestination(isPresented: $showsStatistics) { StatisticsView(project: project, model: model) }
-        // Once per appearance and after each change here (an entry edited, deleted or added).
-        .task(id: refresh) { await statistics.load(project, today: model.today) }
+        // Once per appearance, after each change here (an entry edited, deleted or added) and
+        // when the day changes (the model's `today` moves at midnight).
+        .task(id: "\(refresh)-\(model.today.key)") { await statistics.load(project, today: model.today) }
         .projectDeleteAlert($projectToDelete) { delete($0) }
         .saveFailedAlert(model)
         .onAppear { didLongPress = true }

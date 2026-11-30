@@ -42,17 +42,23 @@ struct StatSection<Content: View>: View {
     }
 }
 
-/// One number with its caption under it: "12" / "This month". The value is monospaced.
+/// One number with its caption under it: "12" / "This month". Only the number itself is
+/// monospaced; a unit ("$", "h", "m") stays in the proportional font, and a `.text` value (a
+/// date) is proportional throughout, with tabular digits.
 struct StatCell: View {
+    enum Kind { case number, text }
+
     let label: LocalizedStringKey
     let value: String
+    var kind = Kind.number
     var detail: String?
+
+    @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 20
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             // Digits stay glued to their neighbours, so a number never splits across lines.
-            Text(verbatim: EntrySummaryText.glued(value))
-                .scaledFont(20, weight: .semibold, design: .monospaced, relativeTo: .title3)
+            Text(styledValue)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.5)
@@ -68,6 +74,22 @@ struct StatCell: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private var styledValue: AttributedString {
+        let words = Font.system(size: size, weight: .semibold).monospacedDigit()
+        let digits = Font.system(size: size, weight: .semibold, design: .monospaced)
+        let text = EntrySummaryText.glued(value)
+        guard kind == .number else {
+            var whole = AttributedString(text)
+            whole.font = words
+            return whole
+        }
+        return NumberRuns.split(text).reduce(into: AttributedString()) { result, run in
+            var part = AttributedString(run.text)
+            part.font = run.isNumber ? digits : words
+            result += part
+        }
     }
 }
 

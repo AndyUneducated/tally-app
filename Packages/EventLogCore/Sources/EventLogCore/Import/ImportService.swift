@@ -56,6 +56,7 @@ public struct ImportService {
         var type: FieldType
         var model: FieldDefinition?
         var optionIDs: Set<UUID>
+        var ratingMax: Int
     }
 
     /// Counts (journal nil) or performs (journal set) the merge. Both take exactly the same
@@ -129,7 +130,8 @@ public struct ImportService {
                         }
                     }
                     targets[f.id] = FieldTarget(type: existing.type, model: existing,
-                                                optionIDs: Set(existing.options.map(\.id) + added.map(\.id)))
+                                                optionIDs: Set(existing.options.map(\.id) + added.map(\.id)),
+                                                ratingMax: existing.ratingMax)
                 } else {
                     summary.newFields += 1
                     let options = Self.claim(f.options, for: f.id, owners: &optionOwners, summary: &summary)
@@ -153,7 +155,7 @@ public struct ImportService {
                         field.project = project
                         model = field
                     }
-                    targets[f.id] = FieldTarget(type: type, model: model, optionIDs: Set(options.map(\.id)))
+                    targets[f.id] = FieldTarget(type: type, model: model, optionIDs: Set(options.map(\.id)), ratingMax: f.ratingMax)
                 }
             }
 
@@ -248,10 +250,19 @@ public struct ImportService {
     }
 
     /// The value is of the field's kind, and every option it names is one of that field's.
+    /// Numbers follow the CSV rules: a rating is a whole number from 1 to the maximum, a count a
+    /// whole number from 0, a duration 0 ... 10 million minutes, any number finite with
+    /// |x| ≤ 1e12.
     private static func fits(_ value: ExportScalar, _ target: FieldTarget) -> Bool {
         switch (value, target.type) {
-        case (.number(let n), .number), (.number(let n), .count), (.number(let n), .rating), (.number(let n), .duration):
-            return n.isFinite
+        case (.number(let n), .number):
+            return n.isFinite && abs(n) <= 1e12
+        case (.number(let n), .count):
+            return n.isFinite && n == n.rounded() && n >= 0 && n <= 1e12
+        case (.number(let n), .rating):
+            return n.isFinite && n == n.rounded() && n >= 1 && n <= Double(target.ratingMax)
+        case (.number(let n), .duration):
+            return n.isFinite && n >= 0 && n <= StatsField.maxDurationMinutes
         case (.bool, .boolean), (.text, .text):
             return true
         case (.options(let ids), .scale), (.options(let ids), .singleChoice), (.options(let ids), .multiTag):

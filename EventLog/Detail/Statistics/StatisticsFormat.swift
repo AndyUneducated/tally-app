@@ -10,15 +10,14 @@ enum StatisticsFormat {
         value.formatted(.number)
     }
 
-    /// At most `digits` fraction digits, trailing zeros dropped: "4.5", "12".
+    /// At most `digits` fraction digits, trailing zeros dropped, halves away from zero: "4.5", "12".
     static func decimal(_ value: Double, digits: Int = 1) -> String {
-        value.formatted(.number.precision(.fractionLength(0...max(0, digits))))
+        value.formatted(.number.precision(.fractionLength(0...max(0, digits))).rounded(rule: .toNearestOrAwayFromZero))
     }
 
-    /// A percentage of `part` in `whole`, whole percent: "45%".
+    /// A percentage of `part` in `whole`, whole percent, halves away from zero: "45%".
     static func percent(_ part: Int, of whole: Int) -> String {
-        guard whole > 0 else { return "–" }
-        return (Double(part) / Double(whole)).formatted(.percent.precision(.fractionLength(0)))
+        StatisticsText.percent(part, of: whole)
     }
 
     /// A field value as the history writes it: number with its decimals and unit, a count, a
@@ -28,9 +27,13 @@ enum StatisticsFormat {
         case .duration:
             return DurationText.format(minutes: number)
         case .count, .rating:
-            return decimal(number, digits: isMean ? 1 : 0)
+            return isMean ? StatisticsText.mean(number, decimals: 0) : count(StatisticsText.clampedInt(number))
         default:
-            let text = number.formatted(.number.precision(.fractionLength(0...max(0, field.decimals))))
+            // A mean keeps at least one decimal, so 10.5 never reads "10" on a whole-number field.
+            let text = isMean
+                ? StatisticsText.mean(number, decimals: field.decimals)
+                : number.formatted(.number.precision(.fractionLength(0...max(0, field.decimals)))
+                    .rounded(rule: .toNearestOrAwayFromZero))
             guard let unit = field.unit, !unit.isEmpty else { return text }
             return "\(text)\u{00A0}\(unit)"
         }

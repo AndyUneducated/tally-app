@@ -46,7 +46,7 @@ struct StatisticsView: View {
                 }
                 StatSection("By weekday") { WeekdayChart(weekdays: s.weekdays, color: color) }
                 if let hours = s.hours {
-                    StatSection("By time of day", subtitle: Text("stats.timed \(hours.reduce(0, +)) \(s.totalEntries)")) {
+                    StatSection("Hour of day (current time zone)", subtitle: Text("stats.timed \(hours.reduce(0, +)) \(s.totalEntries)")) {
                         HourChart(hours: hours, color: color)
                     }
                 }
@@ -63,12 +63,16 @@ struct StatisticsView: View {
         StatSection("Totals") {
             StatGrid(columns: 3) {
                 StatCell(label: "Total entries", value: StatisticsFormat.count(s.totalEntries))
-                StatCell(label: "Per week", value: s.perWeek.map { StatisticsFormat.decimal($0) } ?? "–")
-                StatCell(label: "Per month", value: s.perMonth.map { StatisticsFormat.decimal($0) } ?? "–")
+                StatCell(label: "Per week", value: s.perWeek.map { StatisticsText.frequency($0) } ?? "–")
+                StatCell(label: "Per month", value: s.perMonth.map { StatisticsText.frequency($0) } ?? "–")
             }
+            Text("Since your first entry")
+                .font(.caption2)
+                .foregroundStyle(Theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             StatGrid(columns: 2) {
-                StatCell(label: "First", value: s.firstDay.map(StatisticsFormat.fullDate) ?? "–")
-                StatCell(label: "Last", value: s.lastDay.map(StatisticsFormat.fullDate) ?? "–")
+                StatCell(label: "First", value: s.firstDay.map(StatisticsFormat.fullDate) ?? "–", kind: .text)
+                StatCell(label: "Last", value: s.lastDay.map(StatisticsFormat.fullDate) ?? "–", kind: .text)
             }
         }
         .accessibilityIdentifier("stats-totals")

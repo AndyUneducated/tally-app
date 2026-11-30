@@ -29,8 +29,8 @@ struct FieldStatisticsCard: View {
             if let numeric = stats.numeric {
                 StatGrid(columns: 3) {
                     StatCell(label: "Average", value: "\(StatisticsFormat.decimal(numeric.mean))/\(field.ratingMax)")
-                    StatCell(label: "Lowest", value: StatisticsFormat.count(Int(numeric.min)))
-                    StatCell(label: "Highest", value: StatisticsFormat.count(Int(numeric.max)))
+                    StatCell(label: "Lowest", value: StatisticsFormat.count(StatisticsText.clampedInt(numeric.min)))
+                    StatCell(label: "Highest", value: StatisticsFormat.count(StatisticsText.clampedInt(numeric.max)))
                 }
             }
             CategoryBarChart(
