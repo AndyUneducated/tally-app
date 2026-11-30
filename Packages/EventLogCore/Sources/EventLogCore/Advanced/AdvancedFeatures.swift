@@ -38,7 +38,7 @@ public struct AdvancedFeatures: Equatable, Sendable {
     // MARK: - What the screens show
 
     /// The per-project options in the project editor's "More" section.
-    public enum EditorItem: Equatable, Sendable {
+    public enum EditorItem: Hashable, Sendable {
         case trackTime, predictNext, remindWhenOverdue
     }
 

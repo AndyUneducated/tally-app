@@ -104,12 +104,14 @@ struct RelatedProjectsTests {
     }
 
     @Test func rankedByLiftAndLimitedToTen() {
-        // Six projects logged every day: all 30 ordered pairs qualify with lift 1.
-        let all = (0..<6).map { project("P\($0)", Array(0..<60)) }
-        let result = RelatedProjects.analyze(all, window: 1, today: LocalDay(ordinal: s + 60))
+        // Twelve projects in turn (day d belongs to project d mod 12): within 3 days each is
+        // followed by the next three, 36 pairs with lift 4.
+        let all = (0..<12).map { i in project("P\(i)", (0..<150).filter { $0 % 12 == i }) }
+        let result = RelatedProjects.analyze(all, window: 3, today: LocalDay(ordinal: s + 150))
         #expect(result.pairs.count == RelatedProjects.limit)
         #expect(RelatedProjects.limit == 10)
-        #expect(result.pairs.allSatisfy { abs($0.lift - 1) < 1e-12 })
+        #expect(result.pairs.allSatisfy { $0.lift > 3.5 })
+        #expect(zip(result.pairs, result.pairs.dropFirst()).allSatisfy { $0.lift >= $1.lift })
 
         // A strong pair outranks a weak one.
         let (a, b) = leaderAndFollower()
@@ -118,6 +120,16 @@ struct RelatedProjectsTests {
         #expect(mixed.pairs.first?.fromName == "A")
         #expect(mixed.pairs.first?.toName == "B")
         #expect(zip(mixed.pairs, mixed.pairs.dropFirst()).allSatisfy { $0.lift >= $1.lift })
+    }
+
+    @Test func pairsNoMoreLikelyThanUsualAreLeftOut() {
+        // Six projects logged every day: every pair has lift 1.
+        let all = (0..<6).map { project("P\($0)", Array(0..<60)) }
+        let result = RelatedProjects.analyze(all, window: 1, today: LocalDay(ordinal: s + 60))
+        #expect(result.pairs.isEmpty)
+        #expect(RelatedProjects.pair(from: all[0], to: all[1], window: 1, today: LocalDay(ordinal: s + 60))
+            .map { abs($0.lift - 1) < 1e-12 } == true)
+        #expect(RelatedProjects.minimumLift == 1.1)
     }
 
     @Test func emptyAndSingleProjectGiveNothing() {

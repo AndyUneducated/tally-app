@@ -21,6 +21,8 @@ public struct RelatedPair: Equatable, Sendable, Identifiable {
     public var toID: UUID
     public var toName: String
     public var window: Int
+    /// The first day of the shared history (the later of the two first days).
+    public var start: LocalDay
     /// Days of A that start a complete window inside the shared history.
     public var anchors: Int
     /// Of those, how many had B within the N days after (the co-occurrences).
@@ -61,12 +63,15 @@ public struct RelatedAnalysis: Equatable, Sendable {
 ///   from a random day of the shared history: the same measurement without "after A".
 /// - Lift: conditional / baseline.
 /// A pair is reported only when each project has at least `minimumDays` distinct days inside the
-/// shared history, the baseline is above zero, and B followed A at least `minimumSupport` times.
+/// shared history, the baseline is above zero, B followed A at least `minimumSupport` times, and
+/// the lift is at least `minimumLift` (a ratio near 1 says nothing; long windows over frequent
+/// projects would otherwise fill the list with 1.0× pairs).
 public enum RelatedProjects {
     public static let windows = [1, 2, 3, 7]
     public static let minimumDays = 10
     public static let minimumSupport = 3
     public static let limit = 10
+    public static let minimumLift = 1.1
 
     public static func analyze(_ inputs: [RelatedInput], window: Int, today: LocalDay) -> RelatedAnalysis {
         let tracks = inputs.map { Track($0, today: today) }
@@ -74,7 +79,8 @@ public enum RelatedProjects {
         var pairs: [RelatedPair] = []
         for a in tracks where a.days.count >= minimumDays {
             for b in tracks where b.input.id != a.input.id && b.days.count >= minimumDays {
-                if let pair = pair(a, b, window: window, today: today), pair.hits >= minimumSupport { pairs.append(pair) }
+                if let pair = pair(a, b, window: window, today: today), pair.hits >= minimumSupport,
+                   pair.lift >= minimumLift { pairs.append(pair) }
             }
         }
         pairs.sort { ($0.lift, $0.hits) > ($1.lift, $1.hits)
@@ -123,7 +129,7 @@ public enum RelatedProjects {
         let anchorDays = a.days.filter { $0 >= start && $0 <= lastStart }
         guard !anchorDays.isEmpty else { return nil }
         return RelatedPair(
-            fromID: a.input.id, fromName: a.input.name, toID: b.input.id, toName: b.input.name, window: n,
+            fromID: a.input.id, fromName: a.input.name, toID: b.input.id, toName: b.input.name, window: n, start: LocalDay(ordinal: start),
             anchors: anchorDays.count, hits: anchorDays.count(where: targetFollows),
             windows: lastStart - start + 1, windowsWithTarget: windowsWithTarget)
     }
