@@ -8,18 +8,25 @@ import Observation
 @MainActor @Observable
 final class StatisticsLoader {
     private(set) var statistics: ProjectStatistics?
+    /// The interval prediction (spec 7.2), computed with the statistics.
+    private(set) var prediction: IntervalPrediction?
     /// Bumped by each `load`, so a slow earlier computation never overwrites a newer one.
     @ObservationIgnored private var generation = 0
 
-    func load(_ project: Project, today: LocalDay, calendar: Calendar = .current) async {
+    /// - Parameter showsTime: `AdvancedFeatures.showsTime`: the hour-of-day chart needs the
+    ///   Precise time switch as well as the project's own setting.
+    func load(_ project: Project, today: LocalDay, showsTime: Bool, calendar: Calendar = .current) async {
         generation += 1
         let mine = generation
-        let snapshot = StatisticsSnapshot(project: project, calendar: calendar)
+        var snapshot = StatisticsSnapshot(project: project, calendar: calendar)
+        snapshot.tracksTime = showsTime
         let firstWeekday = calendar.firstWeekday
-        let result = await Task.detached(priority: .userInitiated) {
-            ProjectStatistics.compute(snapshot, today: today, firstWeekday: firstWeekday)
+        let (result, prediction) = await Task.detached(priority: .userInitiated) {
+            (ProjectStatistics.compute(snapshot, today: today, firstWeekday: firstWeekday),
+             IntervalPrediction.make(days: snapshot.entries.map(\.day)))
         }.value
         guard mine == generation else { return }
         statistics = result
+        self.prediction = prediction
     }
 }

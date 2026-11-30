@@ -20,6 +20,7 @@ struct EntryFieldList: View {
     @State private var inputs: [UUID: FieldInput]
     @State private var saveFailed = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.advancedFeatures) private var features
 
     init(
         entry: Entry, tint: Color, onValueCommitted: @escaping () -> Void = {},
@@ -65,13 +66,19 @@ struct EntryFieldList: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityIdentifier("entry-date")
             }
-            if EntryFieldWriter.isAlive(entry), entry.project?.tracksTime == true {
+            if EntryFieldWriter.isAlive(entry), features.showsTime(tracksTime: entry.project?.tracksTime == true) {
                 Divider()
                 labeledRow("Time") {
-                    if let time = entry.occurredAt {
-                        Text(time, format: .dateTime.hour().minute()).monospacedDigit()
+                    if entry.occurredAt != nil {
+                        DatePicker("Time", selection: timeBinding, displayedComponents: .hourAndMinute)
+                            .labelsHidden()
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .accessibilityIdentifier("entry-time")
                     } else {
-                        Text(verbatim: "–").foregroundStyle(Theme.textMuted)
+                        // Logged for a past day without a time: one can be added.
+                        Button("Add time") { setTime(.now) }
+                            .buttonStyle(.textTarget)
+                            .accessibilityIdentifier("entry-add-time")
                     }
                 }
             }
@@ -95,6 +102,22 @@ struct EntryFieldList: View {
         .padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
     }
 
+    /// The hour and minute of `occurredAt`; a new value keeps the entry's day (Precise time).
+    private var timeBinding: Binding<Date> {
+        Binding(get: { entry.occurredAt ?? .now }, set: setTime)
+    }
+
+    private func setTime(_ date: Date) {
+        guard EntryFieldWriter.isAlive(entry), let context = entry.modelContext else { return }
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        do {
+            try EntryService(context: context).setTime(of: entry, hour: parts.hour ?? 0, minute: parts.minute ?? 0)
+            onValueCommitted()
+        } catch {
+            saveFailed = true
+        }
+    }
+
     /// Today shows as "now" so the picker's upper bound never excludes the selection.
     private var dateBinding: Binding<Date> {
         Binding(
@@ -107,8 +130,15 @@ struct EntryFieldList: View {
             set: { new in
                 let day = LocalDay(date: new)
                 guard EntryFieldWriter.isAlive(entry), day != entry.day, let context = entry.modelContext else { return }
+                // Under Precise time the time of day moves along with the day.
+                let kept = features.showsTime(tracksTime: entry.project?.tracksTime == true) ? entry.occurredAt : nil
                 do {
-                    try EntryService(context: context).move(entry, to: day)
+                    let service = EntryService(context: context)
+                    try service.move(entry, to: day)
+                    if let kept {
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: kept)
+                        try? service.setTime(of: entry, hour: parts.hour ?? 0, minute: parts.minute ?? 0)
+                    }
                     onValueCommitted()
                     onDateMoved()
                 } catch {

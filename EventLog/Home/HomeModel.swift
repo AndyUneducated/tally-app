@@ -40,6 +40,9 @@ final class HomeModel {
     @ObservationIgnored private let trayTimeScale: Double
     @ObservationIgnored private let projectListDidChange: () -> Void
     @ObservationIgnored private let widgetsDidChange: () -> Void
+    /// The advanced switches (spec 7.2) and the overdue reminders they drive.
+    @ObservationIgnored let advanced: AdvancedSettingsModel
+    @ObservationIgnored let reminders: ReminderSync
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
     /// A value was written in the open tray: the widget is reloaded once, when it closes.
     @ObservationIgnored private var trayWroteValues = false
@@ -58,13 +61,16 @@ final class HomeModel {
         trayTimeScale: Double = 1,
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
         widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
-        save: ((ModelContext) throws -> Void)? = nil
+        save: ((ModelContext) throws -> Void)? = nil,
+        advanced: AdvancedSettingsModel = AdvancedSettingsModel(),
+        notifications: NotificationScheduling = ReminderSync.defaultScheduler()
     ) {
         self.init(
             context: context,
             projectService: save.map { ProjectService(context: context, save: $0) } ?? ProjectService(context: context),
             entryService: save.map { EntryService(context: context, save: $0) } ?? EntryService(context: context),
-            trayTimeScale: trayTimeScale, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
+            trayTimeScale: trayTimeScale, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange,
+            advanced: advanced, notifications: notifications)
     }
     #else
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
@@ -75,17 +81,21 @@ final class HomeModel {
         context: ModelContext,
         trayTimeScale: Double = 1,
         projectListDidChange: @escaping () -> Void = { EventLogShortcuts.updateAppShortcutParameters() },
-        widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+        widgetsDidChange: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
+        advanced: AdvancedSettingsModel = AdvancedSettingsModel(),
+        notifications: NotificationScheduling = ReminderSync.defaultScheduler()
     ) {
         self.init(
             context: context, projectService: ProjectService(context: context), entryService: EntryService(context: context),
-            trayTimeScale: trayTimeScale, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange)
+            trayTimeScale: trayTimeScale, projectListDidChange: projectListDidChange, widgetsDidChange: widgetsDidChange,
+            advanced: advanced, notifications: notifications)
     }
     #endif
 
     private init(
         context: ModelContext, projectService: ProjectService, entryService: EntryService,
-        trayTimeScale: Double, projectListDidChange: @escaping () -> Void, widgetsDidChange: @escaping () -> Void
+        trayTimeScale: Double, projectListDidChange: @escaping () -> Void, widgetsDidChange: @escaping () -> Void,
+        advanced: AdvancedSettingsModel, notifications: NotificationScheduling
     ) {
         self.context = context
         self.projectService = projectService
@@ -93,7 +103,17 @@ final class HomeModel {
         self.trayTimeScale = trayTimeScale
         self.projectListDidChange = projectListDidChange
         self.widgetsDidChange = widgetsDidChange
+        self.advanced = advanced
+        reminders = ReminderSync(context: context, scheduler: notifications, features: { advanced.features })
         reload()
+        advanced.didChange = { [weak self] in self?.reminders.sync() }
+        reminders.sync()
+    }
+
+    /// Entries or projects changed: the widget and the overdue reminders follow.
+    private func dataChanged() {
+        widgetsDidChange()
+        reminders.sync()
     }
 
     /// Re-reads the day and the project list. Also runs on a new day or a clock change.
@@ -107,13 +127,13 @@ final class HomeModel {
     func projectListChanged() {
         reload()
         projectListDidChange()
-        widgetsDidChange()
+        dataChanged()
     }
 
     /// An entry sheet closed: its values or day may have changed.
     func entryChanged() {
         reload()
-        widgetsDidChange()
+        dataChanged()
     }
 
     func summary(for project: Project) -> ProjectSummary {
@@ -133,7 +153,7 @@ final class HomeModel {
             showTray(for: entry)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             reload()
-            widgetsDidChange()
+            dataChanged()
         } catch {
             saveFailed = true
         }
@@ -145,7 +165,7 @@ final class HomeModel {
         showTray(for: entry)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         reload()
-        widgetsDidChange()
+        dataChanged()
     }
 
     /// Deletes the tray's entry with everything filled in it, and closes the tray. If the store
@@ -160,7 +180,7 @@ final class HomeModel {
         }
         closeTray()
         reload()
-        widgetsDidChange()
+        dataChanged()
     }
 
     /// Closes the tray, whichever way (timer, Done, dragged down, a page or sheet taking over).
@@ -171,7 +191,7 @@ final class HomeModel {
         closeTray()
         if wrote {
             reload()
-            widgetsDidChange()
+            dataChanged()
         }
     }
 
@@ -209,7 +229,7 @@ final class HomeModel {
         guard tray != nil else { return }
         trayWroteValues = true
         reload()
-        widgetsDidChange()
+        dataChanged()
     }
 
     /// The app is leaving the foreground with the tray up: values written there reach the widget
@@ -270,7 +290,7 @@ final class HomeModel {
     func delete(_ entry: Entry) {
         do { try entryService.delete(entry) } catch { saveFailed = true }
         reload()
-        widgetsDidChange()
+        dataChanged()
     }
 
     /// The project a widget's log link (`since://log?project=…`) should ask required fields for:
@@ -300,7 +320,7 @@ final class HomeModel {
         var entry: Entry?
         do { entry = try entryService.logPast(project, on: day) } catch { saveFailed = true }
         reload()
-        widgetsDidChange()
+        dataChanged()
         return entry
     }
 
@@ -313,7 +333,7 @@ final class HomeModel {
         reordered.insert(reordered.remove(at: from), at: to)
         do { try projectService.reorder(reordered) } catch { saveFailed = true }
         reload()
-        widgetsDidChange()   // the widget shows the first project
+        dataChanged()   // the widget shows the first project
     }
 
     // MARK: - Private

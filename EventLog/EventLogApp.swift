@@ -31,6 +31,9 @@ struct EventLogApp: App {
             if arguments.contains("-seedDemo") { try DemoSeed.run(in: container.mainContext) }
             if arguments.contains("-seedDemoHistory") { try DemoSeed.runHistory(in: container.mainContext) }
             if arguments.contains("-seedDemoStats") { try DemoSeed.runStatistics(in: container.mainContext) }
+            if arguments.contains("-seedAdvanced") {
+                try DemoSeed.runAdvanced(in: container.mainContext, defaults: AdvancedSettingsModel.appDefaults)
+            }
             #endif
             // Siri only resolves `\(\.$project)` phrases for projects registered here; `HomeModel`
             // registers again whenever the project list changes.

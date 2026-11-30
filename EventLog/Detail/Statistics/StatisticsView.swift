@@ -29,7 +29,10 @@ struct StatisticsView: View {
         .background(Theme.background)
         .navigationTitle("All statistics")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await loader.load(project, today: model.today) }
+        .task {
+            await loader.load(project, today: model.today,
+                              showsTime: model.advanced.features.showsTime(tracksTime: project.tracksTime))
+        }
         .accessibilityIdentifier("statistics-page")
     }
 

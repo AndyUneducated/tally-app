@@ -64,6 +64,13 @@ struct ProjectDetailView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
+            if features.showsPrediction(predictsNext: project.predictsNext) {
+                Section {
+                    PredictionCard(prediction: statistics.prediction, today: model.today)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
             Section {
                 DetailStatisticsCard(statistics: statistics.statistics, color: Theme.projectColor(project.colorIndex)) {
                     showsStatistics = true
@@ -80,7 +87,7 @@ struct ProjectDetailView: View {
                 }
                 ForEach(entries) { entry in
                     Button { sheet = .entry(entry) } label: {
-                        EntryHistoryRow(entry: entry, showsTime: project.tracksTime, today: model.today)
+                        EntryHistoryRow(entry: entry, showsTime: features.showsTime(tracksTime: project.tracksTime), today: model.today)
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Theme.tile)
@@ -107,8 +114,9 @@ struct ProjectDetailView: View {
                 PastEntryDateSheet { followUp = .startPast($0) }
             case .required(let day):
                 RequiredFieldsSheet(project: project, day: day) { followUp = .openEntry($0) }
+                    .environment(\.advancedFeatures, features)
             case .entry(let entry):
-                EntrySheet(entry: entry)
+                EntrySheet(entry: entry).environment(\.advancedFeatures, features)
             case .share(let file):
                 ShareSheet(url: file.url)
                     .presentationDetents([.medium, .large])
@@ -140,7 +148,9 @@ struct ProjectDetailView: View {
         .navigationDestination(isPresented: $showsStatistics) { StatisticsView(project: project, model: model) }
         // Once per appearance, after each change here (an entry edited, deleted or added) and
         // when the day changes (the model's `today` moves at midnight).
-        .task(id: "\(refresh)-\(model.today.key)") { await statistics.load(project, today: model.today) }
+        .task(id: "\(refresh)-\(model.today.key)") {
+            await statistics.load(project, today: model.today, showsTime: features.showsTime(tracksTime: project.tracksTime))
+        }
         .projectDeleteAlert($projectToDelete) { delete($0) }
         .saveFailedAlert(model)
         .onAppear { didLongPress = true }
@@ -168,10 +178,14 @@ struct ProjectDetailView: View {
         .accessibilityIdentifier("detail-menu")
     }
 
-    /// Newest day first; within a day, newest created first.
+    /// Newest day first; within a day, latest time first (an entry without one by when it was made).
     private var sortedEntries: [Entry] {
-        (project.entries ?? []).sorted { ($0.dayKey, $0.createdAt) > ($1.dayKey, $1.createdAt) }
+        (project.entries ?? []).sorted {
+            ($0.dayKey, $0.occurredAt ?? $0.createdAt, $0.createdAt) > ($1.dayKey, $1.occurredAt ?? $1.createdAt, $1.createdAt)
+        }
     }
+
+    private var features: AdvancedFeatures { model.advanced.features }
 
     // MARK: - Actions
 

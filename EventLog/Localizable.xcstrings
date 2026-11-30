@@ -465,7 +465,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "多"
+            "value": "更多"
           }
         }
       }
@@ -3162,6 +3162,594 @@
           "stringUnit": {
             "state": "translated",
             "value": "在“快捷指令”里新建一个快捷指令，添加“Log entry”并选择“%@”，再用你喜欢的说法命名。Siri 会按名称运行快捷指令。"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级"
+          }
+        }
+      }
+    },
+    "Precise time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精确到时间"
+          }
+        }
+      }
+    },
+    "Record the time of day, per project.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按项目记录每次发生的时刻。"
+          }
+        }
+      }
+    },
+    "Interval prediction and reminders": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "间隔预测与提醒"
+          }
+        }
+      }
+    },
+    "Estimate when something usually happens next, with an optional reminder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "估计下次大概何时发生，可选超期提醒。"
+          }
+        }
+      }
+    },
+    "Related projects": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关联分析"
+          }
+        }
+      }
+    },
+    "See which projects tend to follow one another.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看看哪些项目常常接连发生。"
+          }
+        }
+      }
+    },
+    "Off by default. Turning a switch off hides its feature again; nothing is deleted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认全部关闭。关闭开关只会隐藏对应功能，不会删除任何数据。"
+          }
+        }
+      }
+    },
+    "Track time of day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精确到时间"
+          }
+        }
+      }
+    },
+    "Show and edit the time of each entry.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示并可修改每条记录的时刻。"
+          }
+        }
+      }
+    },
+    "Predict next time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预测下次"
+          }
+        }
+      }
+    },
+    "Show on the project page when it usually happens next.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在项目详情里显示下次大概何时发生。"
+          }
+        }
+      }
+    },
+    "Remind me when overdue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超期提醒"
+          }
+        }
+      }
+    },
+    "A notification at 9:00 once the usual gap has passed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过通常间隔时，在当天 9:00 发一条通知。"
+          }
+        }
+      }
+    },
+    "Notifications are off for Since. Turn them on in the Settings app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“多久了”的通知已关闭，可在系统“设置”中打开。"
+          }
+        }
+      }
+    },
+    "Add time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加时刻"
+          }
+        }
+      }
+    },
+    "Next time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次"
+          }
+        }
+      }
+    },
+    "Usually every": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常间隔"
+          }
+        }
+      }
+    },
+    "Next around": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次大约在"
+          }
+        }
+      }
+    },
+    "From the median gap between days with entries.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按有记录的日期之间间隔的中位数估计。"
+          }
+        }
+      }
+    },
+    "Within": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "间隔"
+          }
+        }
+      }
+    },
+    "How often one project follows another within this many days.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个项目发生后，另一个项目在这几天内发生的频率。"
+          }
+        }
+      }
+    },
+    "Correlation, not causation": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是相关，不是因果"
+          }
+        }
+      }
+    },
+    "Not enough data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据不足"
+          }
+        }
+      }
+    },
+    "Strongest links": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关联最强"
+          }
+        }
+      }
+    },
+    "then": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "然后"
+          }
+        }
+      }
+    },
+    "Usually": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平时"
+          }
+        }
+      }
+    },
+    "Ratio": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "倍数"
+          }
+        }
+      }
+    },
+    "Both may follow from something else, or happen together by chance.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两者可能都由别的原因引起，也可能只是巧合。"
+          }
+        }
+      }
+    },
+    "related.window %lld": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天"
+          }
+        }
+      }
+    },
+    "related.rules %lld %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each project needs at least %1$lld days with entries, and the second must have followed the first at least %2$lld times."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个项目至少要有 %1$lld 天有记录，并且后者至少 %2$lld 次紧随前者发生，才会列出。"
+          }
+        }
+      }
+    },
+    "related.needDays %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each project needs at least %lld days with entries."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个项目至少需要 %lld 天有记录。"
+          }
+        }
+      }
+    },
+    "related.rates %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ after · %2$@ usually"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后 %1$@ · 平时 %2$@"
+          }
+        }
+      }
+    },
+    "related.afterLabel %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Within %@ after"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后 %@内"
+          }
+        }
+      }
+    },
+    "related.explain.after %@ %@ %@ %@ %lld %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %1$@, %2$@ happened within %3$@ %4$@ of the time (%5$lld of %6$lld)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@之后的 %3$@内，%2$@发生的比例是 %4$@（%6$lld 次中有 %5$lld 次）。"
+          }
+        }
+      }
+    },
+    "related.explain.usual %@ %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In any %2$@ of the same period, %1$@ happened %3$@ of the time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一时期任意 %2$@内，%1$@发生的比例是 %3$@。"
+          }
+        }
+      }
+    },
+    "related.explain.ratio %@ %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So %1$@ followed %2$@ %3$@ as often as usual."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也就是说，%2$@之后%1$@出现的频率是平时的 %3$@。"
+          }
+        }
+      }
+    },
+    "related.times %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ times"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 倍"
+          }
+        }
+      }
+    },
+    "related.explain.period %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted from %1$@, when both projects were being logged, through today. Entries on the same day as %2$@ do not count as after it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %1$@（两个项目都已开始记录）算到今天。与%2$@同一天的记录不算作“之后”。"
+          }
+        }
+      }
+    },
+    "prediction.days %lld": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "~%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "~%lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "约 %lld 天"
+          }
+        }
+      }
+    },
+    "prediction.overdue %lld": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day overdue"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days overdue"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已超出 %lld 天"
+          }
+        }
+      }
+    },
+    "prediction.notEnough %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough data yet (%lld needed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据还不够（需要 %lld 天）"
+          }
+        }
+      }
+    },
+    "reminder.days %lld": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天"
+          }
+        }
+      }
+    },
+    "reminder.body %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's been about %1$@ since %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距上次%2$@大约已经 %1$@了。"
+          }
+        }
+      }
+    },
+    "No project clearly follows another in this window.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这个间隔内，没有哪个项目明显紧随另一个项目发生。"
           }
         }
       }

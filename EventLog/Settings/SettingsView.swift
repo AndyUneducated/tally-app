@@ -1,7 +1,7 @@
 import EventLogCore
 import SwiftUI
 
-/// Export and import, archived projects (restore or delete) and the app version.
+/// Export and import, archived projects (restore or delete), the advanced switches and the app version.
 struct SettingsView: View {
     let model: HomeModel
 
@@ -31,6 +31,7 @@ struct SettingsView: View {
             } footer: {
                 if !archived.isEmpty { Text("Archived projects keep their entries. Swipe left to delete one permanently.") }
             }
+            AdvancedSection(model: model)
             Section("About") {
                 LabeledContent("Version", value: Self.versionText)
                     .listRowBackground(Theme.tile)

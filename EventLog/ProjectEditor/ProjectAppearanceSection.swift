@@ -1,12 +1,14 @@
 import EventLogCore
 import SwiftUI
 
-/// "More": the project's color (ten) and icon (a set of SF Symbols, or none).
-struct ProjectAppearanceSection: View {
+/// "More": the project's color (ten) and icon (a set of SF Symbols, or none), then `extra` (the
+/// advanced options whose global switch is on; nothing otherwise).
+struct ProjectAppearanceSection<Extra: View>: View {
     @Binding var colorIndex: Int
     @Binding var symbolName: String?
+    @ViewBuilder var extra: Extra
 
-    static let symbols = ProjectAppearance.symbols
+    static var symbols: [String] { ProjectAppearance.symbols }
 
     private let columns = [GridItem(.adaptive(minimum: 44), spacing: 6)]
 
@@ -47,6 +49,8 @@ struct ProjectAppearanceSection: View {
                 }
             }
             .listRowBackground(Theme.tile)
+
+            extra
         }
     }
 

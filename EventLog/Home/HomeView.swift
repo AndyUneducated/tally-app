@@ -66,6 +66,8 @@ struct HomeView: View {
                 ProjectEditorView(project: project, model: model)
             }
         }
+        // The tray's expanded field list shows the time row only under Precise time.
+        .environment(\.advancedFeatures, model.advanced.features)
         // While the tray is up its own copy of the alert shows (an alert cannot cover a sheet).
         .saveFailedAlert(model, isActive: detailProject == nil && !showSettings && model.tray == nil)
         .onAppear { model.reload() }
@@ -77,7 +79,10 @@ struct HomeView: View {
         .onChange(of: isEditing) { _, editing in if editing { model.dismissTray() } }
         .onChange(of: scenePhase) { _, phase in
             // Siri, the widget or a new day may have changed what the tiles show.
-            if phase == .active { model.reload() }
+            if phase == .active {
+                model.reload()
+                model.reminders.sync()
+            }
             if phase == .background { model.trayFlushToWidgets() }
         }
         // The widget opens the app for a project with required fields.
