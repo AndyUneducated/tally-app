@@ -36,8 +36,6 @@ public struct Heatmap: Sendable, Equatable {
 public struct ProjectStatistics: Sendable, Equatable {
     public static let trendLength = 12
     public static let heatmapWeeks = 26
-    /// A numeric series with more distinct days than this is averaged by month.
-    static let dailySeriesLimit = 200
 
     public var totalEntries: Int
     public var firstDay: LocalDay?
@@ -120,7 +118,7 @@ public struct ProjectStatistics: Sendable, Equatable {
             hours = h
         }
 
-        let fields = FieldStatistics.compute(snapshot, today: today)
+        let fields = FieldStatistics.compute(snapshot, today: today, firstWeekday: firstWeekday)
         return ProjectStatistics(
             totalEntries: days.count, firstDay: first, lastDay: last,
             thisWeek: count(from: weekStart), thisMonth: count(from: monthStart), thisYear: count(from: yearStart),

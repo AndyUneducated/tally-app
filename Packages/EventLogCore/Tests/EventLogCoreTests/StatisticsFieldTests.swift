@@ -21,7 +21,7 @@ import Foundation
     #expect(n.max == 30)
     // One point per day: the mean of that day's values.
     #expect(f.series == [SeriesPoint(start: day(20261101), value: 25), SeriesPoint(start: day(20261105), value: -4)])
-    #expect(!f.seriesByMonth)
+    #expect(f.seriesPeriod == .day)
 }
 
 @Test func countAndDurationAreNumeric() throws {
@@ -49,7 +49,7 @@ import Foundation
     let start = day(20250101)
     let list = (0..<300).map { i in StatsEntry(day: start.adding(days: i), hour: nil, values: [weight.id: .number(Double(i % 2))]) }
     let f = try #require(stats(list, fields: [weight]).fields.first)
-    #expect(f.seriesByMonth)
+    #expect(f.seriesPeriod == .month)
     #expect(f.series.first?.start == day(20250101))
     #expect(f.series.count == 10)    // Jan ... Oct 2025
 }
@@ -157,4 +157,23 @@ import Foundation
     let tip = field("Tipped", .boolean, sort: 1)
     let s = stats([entry(20261101, [price.id: .number(5)]), entry(20261102, [tip.id: .bool(true)])], fields: [price, tip])
     #expect(s.comparisons.isEmpty)
+}
+
+@Test func mediumSeriesIsAveragedByWeekFromTheLocaleWeekStart() throws {
+    let weight = field("Weight", .number)
+    // Mon Nov 2 2026 ... about three months: weekly means.
+    let list = (0..<90).map { i in StatsEntry(day: day(20260803).adding(days: i), hour: nil, values: [weight.id: .number(Double(i))]) }
+    let monday = try #require(stats(list, fields: [weight], firstWeekday: 2).fields.first)
+    #expect(monday.seriesPeriod == .week)
+    #expect(monday.series.first == SeriesPoint(start: day(20260803), value: 3))       // Mon Aug 3: days 0...6
+    let sunday = try #require(stats(list, fields: [weight], firstWeekday: 1).fields.first)
+    #expect(sunday.series.first == SeriesPoint(start: day(20260802), value: 2.5))     // Sun Aug 2: days 0...5
+}
+
+@Test func shortSeriesStaysDaily() throws {
+    let weight = field("Weight", .number)
+    let list = [entry(20261101, [weight.id: .number(1)]), entry(20261201, [weight.id: .number(2)])]
+    let f = try #require(stats(list, fields: [weight], today: 20261215).fields.first)
+    #expect(f.seriesPeriod == .day)       // a span of 31 days
+    #expect(f.series.count == 2)
 }
