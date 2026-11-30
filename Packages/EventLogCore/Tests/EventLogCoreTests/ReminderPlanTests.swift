@@ -50,13 +50,34 @@ struct ReminderPlanTests {
         #expect(OverdueReminderPlan.plan([candidate(days: few)], features: on, now: now, calendar: shanghai).isEmpty)
     }
 
-    @Test func nothingWhenThePredictedMorningHasPassed() {
-        // Last 2026-11-22, weekly -> 2026-11-29 09:00, before `now`.
+    @Test func aPassedMorningWhileStillOverdueGetsTheNextMorningOnce() throws {
+        // Last 2026-11-22, weekly -> 2026-11-29 09:00, before `now`: the next 9:00 instead,
+        // saying how long it will have been by then.
         let old = [20261025, 20261101, 20261108, 20261115, 20261122].map(day)
-        #expect(OverdueReminderPlan.plan([candidate(days: old)], features: on, now: now, calendar: shanghai).isEmpty)
-        // Due today at 09:00 but it is noon already: nothing either.
+        let r = try #require(OverdueReminderPlan.plan([candidate(days: old)], features: on, now: now, calendar: shanghai).first)
+        #expect(ISO8601DateFormatter().string(from: r.fireDate) == "2026-12-01T01:00:00Z")
+        #expect(r.days == 9)
+        // Due today at 09:00 but it is noon already: tomorrow at 9:00.
         let dueToday = [20261026, 20261102, 20261109, 20261116, 20261123].map(day)
-        #expect(OverdueReminderPlan.plan([candidate(days: dueToday)], features: on, now: now, calendar: shanghai).isEmpty)
+        let t = try #require(OverdueReminderPlan.plan([candidate(days: dueToday)], features: on, now: now, calendar: shanghai).first)
+        #expect(ISO8601DateFormatter().string(from: t.fireDate) == "2026-12-01T01:00:00Z")
+        #expect(t.days == 8)
+    }
+
+    @Test func beforeNineOnThePassedDayTheReminderIsThatMorning() throws {
+        // 2026-11-30 07:00 Shanghai, due 11-29: today's 9:00 is still ahead.
+        let early = Date(timeIntervalSince1970: 1_795_993_200)
+        let old = [20261025, 20261101, 20261108, 20261115, 20261122].map(day)
+        let r = try #require(OverdueReminderPlan.plan([candidate(days: old)], features: on, now: early, calendar: shanghai).first)
+        #expect(ISO8601DateFormatter().string(from: r.fireDate) == "2026-11-30T01:00:00Z")
+        #expect(r.days == 8)
+    }
+
+    @Test func futureDatedEntriesDoNotPushTheReminderAway() throws {
+        // Weekly through 11-29 plus an entry dated 12-20: the plan reads up to today only.
+        let days = weekly + [day(20261220)]
+        let r = try #require(OverdueReminderPlan.plan([candidate(days: days)], features: on, now: now, calendar: shanghai).first)
+        #expect(ISO8601DateFormatter().string(from: r.fireDate) == "2026-12-06T01:00:00Z")
     }
 
     @Test func dueTomorrowMorningIsKept() throws {

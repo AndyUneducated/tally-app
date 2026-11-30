@@ -192,27 +192,32 @@ extension ImportService {
         var problem: CSVRowProblem
     }
 
+    /// A number of the column's kind inside `ImportRange`, else "out of range".
+    private static func ranged(_ n: Double, _ column: ColumnTarget, _ text: String) -> Result<FieldInput?, Problem> {
+        guard ImportRange.accepts(n, type: column.type, ratingMax: column.ratingMax) else {
+            return .failure(Problem(problem: .outOfRange(column: column.name, value: text)))
+        }
+        return .success(.number(n))
+    }
+
     /// `text` is the trimmed cell (not empty); `raw` the cell as written (kept for text fields).
     private static func convert(_ text: String, raw: String, into column: inout ColumnTarget) -> Result<FieldInput?, Problem> {
         let name = column.name
         switch column.type {
         case .number:
             guard let n = CSVValues.number(text) else { return .failure(Problem(problem: .notANumber(column: name, value: text))) }
-            return .success(.number(n))
+            return ranged(n, column, text)
         case .count:
             guard let n = CSVValues.number(text), n == n.rounded(), n >= 0 else {
                 return .failure(Problem(problem: .notAWholeNumber(column: name, value: text)))
             }
-            return .success(.number(n))
+            return ranged(n, column, text)
         case .rating:
             guard let n = CSVValues.number(text) else { return .failure(Problem(problem: .notANumber(column: name, value: text))) }
-            guard n == n.rounded(), n >= 1, n <= Double(column.ratingMax) else {
-                return .failure(Problem(problem: .outOfRange(column: name, value: text)))
-            }
-            return .success(.number(n))
+            return ranged(n, column, text)
         case .duration:
             guard let n = CSVValues.minutes(text), n >= 0 else { return .failure(Problem(problem: .notADuration(column: name, value: text))) }
-            return .success(.number(n))
+            return ranged(n, column, text)
         case .boolean:
             guard let b = CSVValues.bool(text) else { return .failure(Problem(problem: .notYesOrNo(column: name, value: text))) }
             return .success(.bool(b))

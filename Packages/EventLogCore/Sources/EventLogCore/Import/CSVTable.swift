@@ -112,7 +112,8 @@ enum CSVValues {
     static func minutes(_ text: String) -> Double? {
         if let number = number(text) { return number }
         let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        // In Double: a huge hour count must not overflow (it is then out of range, not a crash).
         guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]), h >= 0, (0..<60).contains(m) else { return nil }
-        return Double(h * 60 + m)
+        return Double(h) * 60 + Double(m)
     }
 }

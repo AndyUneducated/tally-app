@@ -168,6 +168,38 @@ struct CSVImportTests {
         #expect(try StoreSnapshot(container) == before)
     }
 
+    /// The same ranges as a Since import: a duration 0 ... 1e7 minutes, a count a whole number
+    /// 0 ... 1e12, a number |x| <= 1e12, a rating 1 ... max. Anything else skips the row.
+    @Test func valuesOutsideTheImportRangesSkipTheRow() throws {
+        let container = try Store.container(inMemory: true)
+        let context = ModelContext(container)
+        let t = try table("""
+            date,Lasted,Times,Weight
+            2026-11-01,10000000,1000000000000,-1000000000000
+            2026-11-02,10000001,,
+            2026-11-03,,1000000000001,
+            2026-11-04,,,1000000000001
+            2026-11-05,999999999999999999:00,,
+            2026-11-06,166667:00,,
+            2026-11-07,-1,,
+            """)
+        let plan = CSVImportPlan(target: .newProject(name: "Ranges"), dateColumn: 0, columns: [
+            .ignore, .newField(name: "Lasted", type: .duration), .newField(name: "Times", type: .count),
+            .newField(name: "Weight", type: .number)])
+        let result = try ImportService(context: context).importCSV(t, plan: plan)
+        #expect(result.importedRows == 1)
+        #expect(result.skipped == [
+            CSVSkippedRow(line: 3, problem: .outOfRange(column: "Lasted", value: "10000001")),
+            CSVSkippedRow(line: 4, problem: .outOfRange(column: "Times", value: "1000000000001")),
+            CSVSkippedRow(line: 5, problem: .outOfRange(column: "Weight", value: "1000000000001")),
+            CSVSkippedRow(line: 6, problem: .outOfRange(column: "Lasted", value: "999999999999999999:00")),
+            CSVSkippedRow(line: 7, problem: .outOfRange(column: "Lasted", value: "166667:00")),
+            CSVSkippedRow(line: 8, problem: .notADuration(column: "Lasted", value: "-1")),
+        ])
+        let values = try ModelContext(container).fetch(FetchDescriptor<FieldValue>())
+        #expect(Set(values.compactMap(\.number)) == [1e7, 1e12, -1e12])
+    }
+
     @Test func emptyOrHeaderOnlyFilesAreRefused() {
         #expect(throws: ImportError.emptyCSV) { try CSVTable(records: []) }
         #expect(throws: ImportError.emptyCSV) { try CSVTable(records: CSV.parse(Data("a,b\n".utf8))) }

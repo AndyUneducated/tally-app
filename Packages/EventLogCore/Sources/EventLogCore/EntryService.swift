@@ -158,12 +158,20 @@ public struct EntryService {
         return first
     }
 
-    /// Changes the day; the time of day no longer applies.
-    public func move(_ entry: Entry, to day: LocalDay) throws {
+    /// Moves the entry to another day. An entry with a time of day keeps its hour and minute on
+    /// the new day (`keepingTime`, the default), whatever the Precise time switch says: turning a
+    /// switch off deletes nothing. A back-filled entry without a time stays without one. Day and
+    /// time are written in one save, so a refused save leaves both as they were.
+    public func move(_ entry: Entry, to day: LocalDay, keepingTime: Bool = true, calendar: Calendar = .current) throws {
+        var time: Date?
+        if keepingTime, let old = entry.occurredAt {
+            let parts = calendar.dateComponents([.hour, .minute], from: old)
+            time = try Self.instant(on: day, hour: parts.hour ?? 0, minute: parts.minute ?? 0, calendar: calendar)
+        }
         let journal = WriteJournal()
         journal.willEdit(entry)
         entry.dayKey = day.key
-        entry.occurredAt = nil
+        entry.occurredAt = time
         try commit(journal)
     }
 
@@ -171,8 +179,16 @@ public struct EntryService {
     /// `calendar`'s time zone. The day key never changes; a time that daylight saving skips
     /// becomes the next valid time of that day.
     public func setTime(of entry: Entry, hour: Int, minute: Int, calendar: Calendar = .current) throws {
+        let date = try Self.instant(on: entry.day, hour: hour, minute: minute, calendar: calendar)
+        let journal = WriteJournal()
+        journal.willEdit(entry)
+        entry.occurredAt = date
+        try commit(journal)
+    }
+
+    /// `hour`:`minute` on `day` in `calendar`'s time zone, never on another day.
+    private static func instant(on day: LocalDay, hour: Int, minute: Int, calendar: Calendar) throws -> Date {
         guard (0..<24).contains(hour), (0..<60).contains(minute) else { throw EntryServiceError.invalidTime }
-        let day = entry.day
         var components = DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute)
         components.second = 0
         guard var date = calendar.date(from: components) else { throw EntryServiceError.invalidTime }
@@ -181,10 +197,7 @@ public struct EntryService {
            let noon = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) {
             date = noon
         }
-        let journal = WriteJournal()
-        journal.willEdit(entry)
-        entry.occurredAt = date
-        try commit(journal)
+        return date
     }
 
     // MARK: - Private

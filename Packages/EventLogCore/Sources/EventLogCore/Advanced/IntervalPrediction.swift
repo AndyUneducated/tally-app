@@ -11,9 +11,10 @@ public enum IntervalPrediction: Equatable, Sendable {
     /// Reminders fire at this hour, local time, on the predicted day.
     public static let reminderHour = 9
 
-    /// - Parameter days: in any order, repeats allowed.
-    public static func make(days: [LocalDay]) -> IntervalPrediction {
-        let ordinals = Array(Set(days.map(\.ordinal))).sorted()
+    /// - Parameter days: in any order, repeats allowed. Days after `today` (an entry moved into
+    ///   the future) are left out, as in `RelatedProjects`.
+    public static func make(days: [LocalDay], today: LocalDay) -> IntervalPrediction {
+        let ordinals = Array(Set(days.map(\.ordinal).filter { $0 <= today.ordinal })).sorted()
         guard ordinals.count >= minimumDays else { return .notEnoughData(distinctDays: ordinals.count) }
         let gaps = zip(ordinals.dropFirst(), ordinals).map { Double($0 - $1) }
         let median = IntervalStatistics.median(gaps)!

@@ -173,13 +173,15 @@ private func calendar(_ zone: String) -> Calendar {
     #expect(fx.service.missingRequiredFields(in: entry).map(\.id) == [second.id])
 }
 
-@Test @MainActor func moveChangesDayAndClearsTime() throws {
+@Test @MainActor func moveChangesDayAndKeepsTheTimeOfDay() throws {
     let fx = try Fixture()
     let entry = try fx.service.logNow(fx.project)
-    #expect(entry.occurredAt != nil)
+    let before = try #require(entry.occurredAt)
     try fx.service.move(entry, to: LocalDay(year: 2026, month: 11, day: 1))
     #expect(entry.dayKey == 20261101)
-    #expect(entry.occurredAt == nil)
+    let after = try #require(entry.occurredAt)
+    #expect(Calendar.current.dateComponents([.hour, .minute], from: after)
+            == Calendar.current.dateComponents([.hour, .minute], from: before))
 }
 
 /// Mutates `NSTimeZone.default`, so it lives in its own serialized suite.

@@ -6,9 +6,11 @@ import Testing
 /// least five distinct days; the next day is the last day plus that gap (rounded).
 struct PredictionTests {
     private func days(_ keys: [Int]) -> [LocalDay] { keys.map(day) }
+    /// A today after every day these tests use.
+    private let far = day(20991231)
 
     private func estimate(_ keys: [Int]) throws -> PredictionEstimate {
-        guard case .estimate(let e) = IntervalPrediction.make(days: days(keys)) else {
+        guard case .estimate(let e) = IntervalPrediction.make(days: days(keys), today: far) else {
             Issue.record("expected an estimate for \(keys)")
             throw CancellationError()
         }
@@ -16,10 +18,10 @@ struct PredictionTests {
     }
 
     @Test func fewerThanFiveDistinctDaysIsNotEnoughData() {
-        #expect(IntervalPrediction.make(days: []) == .notEnoughData(distinctDays: 0))
+        #expect(IntervalPrediction.make(days: [], today: far) == .notEnoughData(distinctDays: 0))
         // Five entries but only four distinct days.
         let four = days([20261101, 20261101, 20261105, 20261110, 20261115])
-        #expect(IntervalPrediction.make(days: four) == .notEnoughData(distinctDays: 4))
+        #expect(IntervalPrediction.make(days: four, today: far) == .notEnoughData(distinctDays: 4))
         #expect(IntervalPrediction.minimumDays == 5)
     }
 
@@ -78,6 +80,22 @@ struct PredictionTests {
         #expect(e.nextDay == day(20280229))
         let after = try estimate([20280201, 20280208, 20280215, 20280222, 20280229])
         #expect(after.nextDay == day(20280307))
+    }
+
+    @Test func daysAfterTodayAreLeftOut() throws {
+        // Weekly up to 11-29, plus two entries dated in the future (moved there by hand).
+        let keys = [20261101, 20261108, 20261115, 20261122, 20261129, 20261201, 20261231]
+        guard case .estimate(let e) = IntervalPrediction.make(days: days(keys), today: day(20261130)) else {
+            Issue.record("expected an estimate"); return
+        }
+        #expect(e.lastDay == day(20261129))
+        #expect(e.median == 7)
+        #expect(e.nextDay == day(20261206))
+        // Today itself counts.
+        #expect(IntervalPrediction.make(days: days([20261101, 20261108, 20261115, 20261122]), today: day(20261122))
+                == .notEnoughData(distinctDays: 4))
+        #expect(IntervalPrediction.make(days: days([20261101, 20261108, 20261115, 20261122, 20261129]), today: day(20261128))
+                == .notEnoughData(distinctDays: 4))
     }
 
     @Test func overdueOnlyAfterTheNextDay() throws {

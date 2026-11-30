@@ -23,7 +23,7 @@ final class StatisticsLoader {
         let firstWeekday = calendar.firstWeekday
         let (result, prediction) = await Task.detached(priority: .userInitiated) {
             (ProjectStatistics.compute(snapshot, today: today, firstWeekday: firstWeekday),
-             IntervalPrediction.make(days: snapshot.entries.map(\.day)))
+             IntervalPrediction.make(days: snapshot.entries.map(\.day), today: today))
         }.value
         guard mine == generation else { return }
         statistics = result

@@ -130,15 +130,10 @@ struct EntryFieldList: View {
             set: { new in
                 let day = LocalDay(date: new)
                 guard EntryFieldWriter.isAlive(entry), day != entry.day, let context = entry.modelContext else { return }
-                // Under Precise time the time of day moves along with the day.
-                let kept = features.showsTime(tracksTime: entry.project?.tracksTime == true) ? entry.occurredAt : nil
+                // A stored time of day moves along with the day (in the same save), whether or not
+                // Precise time shows it: turning a switch off deletes nothing.
                 do {
-                    let service = EntryService(context: context)
-                    try service.move(entry, to: day)
-                    if let kept {
-                        let parts = Calendar.current.dateComponents([.hour, .minute], from: kept)
-                        try? service.setTime(of: entry, hour: parts.hour ?? 0, minute: parts.minute ?? 0)
-                    }
+                    try EntryService(context: context).move(entry, to: day)
                     onValueCommitted()
                     onDateMoved()
                 } catch {
