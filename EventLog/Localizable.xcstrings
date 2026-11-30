@@ -3025,6 +3025,146 @@
           }
         }
       }
+    },
+    "Choice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选项"
+          }
+        }
+      }
+    },
+    "What is “%@” (in %@)?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”是多少（单位：%2$@）？"
+          }
+        }
+      }
+    },
+    "What is “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”是什么？"
+          }
+        }
+      }
+    },
+    "How many for “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”是多少个？"
+          }
+        }
+      }
+    },
+    "Rate “%@” from 1 to %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请给“%@”打分，1 到 %lld。"
+          }
+        }
+      }
+    },
+    "“%@”: yes or no?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”：是还是否？"
+          }
+        }
+      }
+    },
+    "Which one for “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”选哪一个？"
+          }
+        }
+      }
+    },
+    "That doesn't fit “%@”. Please answer again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个回答不适用于“%@”，请再说一次。"
+          }
+        }
+      }
+    },
+    "That doesn't fit “%@”. Please answer again, from 1 to %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个回答不适用于“%@”，请再说一次，范围是 1 到 %lld。"
+          }
+        }
+      }
+    },
+    "That isn't a valid answer for “%@”. Nothing was logged.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是“%@”的有效回答，没有记录。"
+          }
+        }
+      }
+    },
+    "Add to Siri": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到 Siri"
+          }
+        }
+      }
+    },
+    "Say this to Siri to log “%@” without touching your phone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对 Siri 说下面这句话，就能不碰手机记录“%@”。"
+          }
+        }
+      }
+    },
+    "Want a shorter phrase without the app's name?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想用不带 App 名称的短语？"
+          }
+        }
+      }
+    },
+    "In Shortcuts, add “Log entry” for “%@” to a new shortcut and name it with the phrase you like. Siri runs a shortcut by its name.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“快捷指令”里新建一个快捷指令，添加“Log entry”并选择“%@”，再用你喜欢的说法命名。Siri 会按名称运行快捷指令。"
+          }
+        }
+      }
     }
   }
 }

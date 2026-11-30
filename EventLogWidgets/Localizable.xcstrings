@@ -181,6 +181,206 @@
           }
         }
       }
+    },
+    "Number": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数值"
+          }
+        }
+      }
+    },
+    "Rating": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评分"
+          }
+        }
+      }
+    },
+    "Yes or no": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是或否"
+          }
+        }
+      }
+    },
+    "Choice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选项"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字"
+          }
+        }
+      }
+    },
+    "What is “%@” (in %@)?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”是多少（单位：%2$@）？"
+          }
+        }
+      }
+    },
+    "What is “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”是什么？"
+          }
+        }
+      }
+    },
+    "How many for “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”是多少个？"
+          }
+        }
+      }
+    },
+    "Rate “%@” from 1 to %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请给“%@”打分，1 到 %lld。"
+          }
+        }
+      }
+    },
+    "“%@”: yes or no?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”：是还是否？"
+          }
+        }
+      }
+    },
+    "Which one for “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”选哪一个？"
+          }
+        }
+      }
+    },
+    "That doesn't fit “%@”. Please answer again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个回答不适用于“%@”，请再说一次。"
+          }
+        }
+      }
+    },
+    "That doesn't fit “%@”. Please answer again, from 1 to %lld.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个回答不适用于“%@”，请再说一次，范围是 1 到 %lld。"
+          }
+        }
+      }
+    },
+    "That isn't a valid answer for “%@”. Nothing was logged.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是“%@”的有效回答，没有记录。"
+          }
+        }
+      }
+    },
+    "Quick log, four projects": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速记录（四个项目）"
+          }
+        }
+      }
+    },
+    "Log up to four projects with one tap each.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多四个项目，各自点一下即可记录。"
+          }
+        }
+      }
+    },
+    "Projects": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目"
+          }
+        }
+      }
+    },
+    "The project this widget logs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此小组件记录的项目。"
+          }
+        }
+      }
+    },
+    "The projects this widget logs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此小组件记录的项目。"
+          }
+        }
+      }
+    },
+    "Log %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录 %@"
+          }
+        }
+      }
     }
   }
 }
