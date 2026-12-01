@@ -47,7 +47,7 @@ struct ExportTests {
         #expect(headache["id"] as? String == fixture.headache.id.uuidString)
         #expect(headache["name"] as? String == "头疼 Headache")
         #expect(headache["tracksTime"] as? Bool == true)
-        #expect(headache["symbolName"] as? String == "bolt.fill")
+        #expect(headache["symbolName"] == nil)
         let fields = try #require(headache["fields"] as? [[String: Any]])
         #expect(fields.compactMap { $0["type"] as? String }
                 == ["scale", "multiTag", "boolean", "rating", "number", "count", "duration", "singleChoice", "text"])
@@ -135,4 +135,15 @@ struct ExportTests {
             try data.write(to: url.appending(path: ExportPackage.fileName(projectName: nil, on: LocalDay(year: 2026, month: 11, day: 30))))
         }
     }
+}
+
+/// Exports from before 0.6.3 carry the removed project icon; it is ignored.
+@Test func aProjectWithTheOldIconKeyStillDecodes() throws {
+    let json = """
+    {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Cola","colorIndex":2,"symbolName":"bolt.fill",
+     "sortIndex":0,"tracksTime":false,"isArchived":false,"createdAt":"2026-11-01T09:00:00+08:00",
+     "fields":[],"entries":[]}
+    """
+    let project = try JSONDecoder().decode(ExportProject.self, from: Data(json.utf8))
+    #expect(project.name == "Cola")
 }

@@ -69,7 +69,7 @@ struct HeldReferencesTests {
         func readAll() -> String {
             var parts: [String] = []
             for p in [project, other] {
-                parts.append("\(p.name)|\(p.isArchived)|\(p.sortIndex)|\(p.colorIndex)|\(p.symbolName ?? "nil")|\(p.tracksTime)"
+                parts.append("\(p.name)|\(p.isArchived)|\(p.sortIndex)|\(p.colorIndex)|\(p.tracksTime)"
                              + "|f\(p.fields?.count ?? -1)|e\(p.entries?.count ?? -1)")
                 for f in (p.fields ?? []).sorted(by: { $0.sortIndex < $1.sortIndex }) { _ = f.name; _ = f.values?.count; _ = f.project?.name }
                 for e in p.entries ?? [] { _ = e.dayKey; _ = e.values?.count; _ = e.project?.name }

@@ -41,7 +41,6 @@ import SwiftData
     var draft = try fx.newDraft()
     draft.name = "  理发 "
     draft.colorIndex = 4
-    draft.symbolName = "scissors"
     let added_price = draft.addField(name: " 价格 ", type: .number)
     var price = try #require(added_price)
     price.unit = "元"
@@ -61,7 +60,6 @@ import SwiftData
     #expect(try fx.count(Project.self) == 1)
     #expect(project.name == "理发")
     #expect(project.colorIndex == 4)
-    #expect(project.symbolName == "scissors")
     let fields = fx.service.activeFields(of: project)
     #expect(fields.map(\.name) == ["价格", "理发店"])
     #expect(fields[0].unit == "元")
@@ -128,7 +126,6 @@ import SwiftData
     var draft = fx.draft(of: project)
     draft.name = " Migraine "
     draft.colorIndex = 7
-    draft.symbolName = "bolt"
     var field = try #require(draft.fields.first)
     field.name = "Level"
     field.isRequired = true
@@ -139,7 +136,6 @@ import SwiftData
     #expect(applied === project)
     #expect(project.name == "Migraine")
     #expect(project.colorIndex == 7)
-    #expect(project.symbolName == "bolt")
     #expect(scale.name == "Level")
     #expect(scale.isRequired)
     #expect(scale.isDisabled)
@@ -378,7 +374,7 @@ private struct Snapshot: Equatable {
 
     @MainActor init(_ context: ModelContext) throws {
         let projects = try context.fetch(FetchDescriptor<Project>())
-        self.projects = projects.map { "\($0.id)|\($0.name)|\($0.colorIndex)|\($0.symbolName ?? "-")" }.sorted()
+        self.projects = projects.map { "\($0.id)|\($0.name)|\($0.colorIndex)" }.sorted()
         let fields = try context.fetch(FetchDescriptor<FieldDefinition>())
         self.fields = fields.map {
             "\($0.id)|\($0.name)|\($0.type)|\($0.sortIndex)|\($0.isRequired)|\($0.isDisabled)|\($0.unit ?? "nil")|\($0.decimals)|\($0.ratingMax)|\($0.project?.id.uuidString ?? "-")"

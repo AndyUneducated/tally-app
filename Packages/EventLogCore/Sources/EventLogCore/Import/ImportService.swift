@@ -97,7 +97,6 @@ public struct ImportService {
                     model.id = p.id
                     model.name = p.name
                     model.colorIndex = p.colorIndex
-                    model.symbolName = p.symbolName
                     model.sortIndex = sort
                     model.tracksTime = p.tracksTime
                     model.predictsNext = p.predictsNext

@@ -68,7 +68,7 @@ struct StatisticsReviewFixTests {
             ExportEntry(id: UUID(), date: "2026-11-01", time: nil, createdAt: "2026-11-01T10:00:00.000+00:00",
                         values: [ExportValue(id: UUID(), fieldId: id, value: .number(n), labels: nil)])
         }
-        let project = ExportProject(id: UUID(), name: "P", colorIndex: 0, symbolName: nil, sortIndex: 0, tracksTime: false,
+        let project = ExportProject(id: UUID(), name: "P", colorIndex: 0, sortIndex: 0, tracksTime: false,
                                     isArchived: false, createdAt: "2026-11-01T10:00:00.000+00:00",
                                     fields: [f(rating, .rating, 0), f(count, .count, 1), f(duration, .duration, 2), f(number, .number, 3)],
                                     entries: entries)

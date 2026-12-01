@@ -68,7 +68,6 @@ extension ProjectDraft {
         journal.willEdit(project)
         if name.trimmingCharacters(in: .whitespacesAndNewlines) != project.name { try service.rename(project, to: name) }
         if project.colorIndex != colorIndex { project.colorIndex = colorIndex }
-        if project.symbolName != symbolName { project.symbolName = symbolName }
         if project.tracksTime != tracksTime { project.tracksTime = tracksTime }
         if project.predictsNext != predictsNext { project.predictsNext = predictsNext }
         if project.remindsWhenOverdue != remindsWhenOverdue { project.remindsWhenOverdue = remindsWhenOverdue }

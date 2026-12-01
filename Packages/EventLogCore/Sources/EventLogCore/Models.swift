@@ -5,7 +5,6 @@ import SwiftData
     public var id: UUID = UUID()
     public var name: String = ""
     public var colorIndex: Int = 0
-    public var symbolName: String? = nil
     public var sortIndex: Int = 0
     public var tracksTime: Bool = false
     /// Shows "next around …" on the detail page (spec 7.2); only while the global switch is on.

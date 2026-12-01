@@ -38,7 +38,6 @@ enum ExportSchema {
             "id": { "$ref": "#/$defs/uuid" },
             "name": { "type": "string" },
             "colorIndex": { "type": "integer", "description": "Index into the app's 10-color palette." },
-            "symbolName": { "type": "string", "description": "SF Symbol name of the project's icon." },
             "sortIndex": { "type": "integer", "description": "Position on the home screen (ascending)." },
             "tracksTime": { "type": "boolean", "description": "The app shows and edits the time of day of entries (when its Precise time switch is on)." },
             "predictsNext": { "type": "boolean", "description": "Since format 1.1. The app predicts the next time from the median gap between days with entries. Absent means false." },

@@ -9,7 +9,6 @@ import SwiftData
 public struct ProjectDraft {
     public var name = ""
     public var colorIndex: Int
-    public var symbolName: String?
     /// Advanced options (spec 7.2). The editor shows them only while their global switch is on;
     /// an untouched value is never written, so turning a switch off keeps what is stored.
     public var tracksTime = false
@@ -25,14 +24,13 @@ public struct ProjectDraft {
     private struct State: Equatable {
         var name: String
         var colorIndex: Int
-        var symbolName: String?
         var advanced: [Bool]
         var fields: [DraftField]
         var removedFieldIDs: [UUID]
     }
 
     private var state: State {
-        State(name: name, colorIndex: colorIndex, symbolName: symbolName,
+        State(name: name, colorIndex: colorIndex,
               advanced: [tracksTime, predictsNext, remindsWhenOverdue], fields: fields, removedFieldIDs: removedFieldIDs)
     }
 
@@ -51,7 +49,6 @@ public struct ProjectDraft {
         self.project = project
         name = project.name
         colorIndex = project.colorIndex
-        symbolName = project.symbolName
         tracksTime = project.tracksTime
         predictsNext = project.predictsNext
         remindsWhenOverdue = project.remindsWhenOverdue

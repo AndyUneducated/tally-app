@@ -7,6 +7,8 @@ import Foundation
 /// Versioning: `formatVersion` is "major.minor". A reader accepts any minor version of a major
 /// version it knows (minor versions only add optional keys) and rejects other majors.
 /// 1.1 added `predictsNext` and `remindsWhenOverdue` to projects (absent in 1.0: both off).
+/// Files from app versions before 0.6.3 may carry a project `symbolName` (an icon that is no
+/// longer used); it is ignored.
 public struct ExportDocument: Codable, Equatable, Sendable {
     public static let formatName = "since-export"
     public static let currentVersion = "1.1"
@@ -27,7 +29,6 @@ public struct ExportProject: Codable, Equatable, Sendable {
     public var id: UUID
     public var name: String
     public var colorIndex: Int
-    public var symbolName: String?
     public var sortIndex: Int
     public var tracksTime: Bool
     /// Since 1.1; read as false when absent.
@@ -47,7 +48,6 @@ extension ExportProject {
         id = try c.decode(UUID.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
         colorIndex = try c.decode(Int.self, forKey: .colorIndex)
-        symbolName = try c.decodeIfPresent(String.self, forKey: .symbolName)
         sortIndex = try c.decode(Int.self, forKey: .sortIndex)
         tracksTime = try c.decode(Bool.self, forKey: .tracksTime)
         predictsNext = try c.decodeIfPresent(Bool.self, forKey: .predictsNext) ?? false

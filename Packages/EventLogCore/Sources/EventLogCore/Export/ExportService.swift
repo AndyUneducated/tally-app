@@ -56,7 +56,7 @@ public struct ExportService {
         let fieldOrder = Dictionary(fields.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         let entries = (project.entries ?? []).sorted(by: entryOrder)
         return ExportProject(
-            id: project.id, name: project.name, colorIndex: project.colorIndex, symbolName: project.symbolName,
+            id: project.id, name: project.name, colorIndex: project.colorIndex,
             sortIndex: project.sortIndex, tracksTime: project.tracksTime, predictsNext: project.predictsNext,
             remindsWhenOverdue: project.remindsWhenOverdue, isArchived: project.isArchived,
             createdAt: ExportDates.timestamp(project.createdAt, in: timeZone),

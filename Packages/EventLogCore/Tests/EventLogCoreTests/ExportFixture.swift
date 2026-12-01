@@ -28,7 +28,6 @@ struct ExportFixture {
         self.headache = headache
         archived = headache   // replaced below
         headache.tracksTime = true
-        headache.symbolName = "bolt.fill"
         headache.predictsNext = true
         headache.remindsWhenOverdue = true
         func add(_ name: String, _ type: FieldType, _ options: [String] = []) throws -> FieldDefinition {
