@@ -26,6 +26,10 @@ struct OptionsEditor: View {
                 .focused($addFocused)
                 .submitLabel(.next)
                 .onSubmit { add() }
+                // Typed text is an option as soon as the user moves on (another row, Back, the
+                // keyboard dismissed), not only after Return.
+                .onChange(of: addFocused) { _, isFocused in if !isFocused { addPending() } }
+                .onDisappear { addPending() }
                 .listRowBackground(Theme.tile)
                 .accessibilityIdentifier("option-input")
         } header: {
@@ -55,6 +59,12 @@ struct OptionsEditor: View {
         newLabel = ""
         addFocused = true
     }
+
+    /// Keeps text that was typed but not submitted. A refused label (a duplicate) stays in the box.
+    private func addPending() {
+        guard !newLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if field.addOption(label: newLabel) { newLabel = "" }
+    }
 }
 
 private struct OptionRow: View {
@@ -72,6 +82,7 @@ private struct OptionRow: View {
             .onChange(of: focused) { _, isFocused in if !isFocused { finish() } }
             .onChange(of: option.label) { _, label in text = label }
             .onAppear { text = option.label }
+            .onDisappear(perform: finish)   // Back while renaming keeps the new name
             .accessibilityIdentifier("option-\(option.label)")
     }
 

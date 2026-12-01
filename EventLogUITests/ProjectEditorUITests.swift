@@ -69,6 +69,36 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertEqual(tile.value as? String, "Today")
     }
 
+    func testOptionsAreKeptWithoutPressingReturn() {
+        let app = launch()
+        app.buttons["tile-new"].tapWhenHittable()
+        let name = app.textFields["editor-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Coffee")
+        closeKeyboard(app)
+        addField(app, type: "singleChoice", name: "Size", .en)
+        app.buttons["field-Size"].tap()
+        let input = app.textFields["option-input"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("Small\n")
+        input.typeText("Large")   // no Return: straight to Back
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["field-Size"].waitForExistence(timeout: 5))
+        app.buttons["field-Size"].tap()
+        XCTAssertTrue(app.textFields["option-Small"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["option-Large"].exists, "typed text is kept when leaving without Return")
+
+        // Renaming, then Back without Return, keeps the new name.
+        let small = app.textFields["option-Small"]
+        small.tap()
+        small.typeText(" cup")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["field-Size"].waitForExistence(timeout: 5))
+        app.buttons["field-Size"].tap()
+        XCTAssertTrue(app.textFields["option-Small cup"].waitForExistence(timeout: 5))
+    }
+
     func testCancelWithNothingChangedClosesAtOnce() {
         let app = launch()
         app.buttons["tile-new"].tapWhenHittable()
