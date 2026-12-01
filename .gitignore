@@ -4,3 +4,4 @@ DerivedData/
 .superpowers/
 xcuserdata/
 .DS_Store
+build/
