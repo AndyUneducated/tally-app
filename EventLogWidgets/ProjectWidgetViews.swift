@@ -59,17 +59,13 @@ struct ProjectWidgetFace: View {
         .widgetURL(project.needsDetails ? LogLink.url(projectID: project.id) : nil)
     }
 
-    /// The project's symbol (or first letter) over the days since last; a tap logs, or opens the
+    /// The project's first letter over the days since last; a tap logs, or opens the
     /// app for a project with required fields.
     @ViewBuilder private func circular(_ project: WidgetProject) -> some View {
         let face = ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
-                if let symbol = project.symbolName {
-                    Image(systemName: symbol).font(.caption2)
-                } else {
-                    Text(project.initial).font(.caption2.weight(.semibold))
-                }
+                Text(project.initial).font(.caption2.weight(.semibold))
                 Text(project.daysSinceLast.map(String.init) ?? "–")
                     .font(.title3.weight(.semibold).monospacedDigit())
                     .minimumScaleFactor(0.5)

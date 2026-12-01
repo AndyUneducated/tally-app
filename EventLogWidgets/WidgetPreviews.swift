@@ -4,10 +4,10 @@ import WidgetKit
 #if DEBUG
 private extension ProjectWidgetEntry {
     static let sample = ProjectWidgetEntry(date: .now, projects: [
-        WidgetProject(id: UUID(), name: "Headache", symbolName: "bolt.fill", daysSinceLast: 3, needsDetails: false),
-        WidgetProject(id: UUID(), name: "Run", symbolName: nil, daysSinceLast: 0, needsDetails: false),
-        WidgetProject(id: UUID(), name: "Blood pressure", symbolName: nil, daysSinceLast: nil, needsDetails: true),
-        WidgetProject(id: UUID(), name: "Coffee", symbolName: "cup.and.saucer.fill", daysSinceLast: 12, needsDetails: false),
+        WidgetProject(id: UUID(), name: "Headache", daysSinceLast: 3, needsDetails: false),
+        WidgetProject(id: UUID(), name: "Run", daysSinceLast: 0, needsDetails: false),
+        WidgetProject(id: UUID(), name: "Blood pressure", daysSinceLast: nil, needsDetails: true),
+        WidgetProject(id: UUID(), name: "Coffee", daysSinceLast: 12, needsDetails: false),
     ])
 }
 

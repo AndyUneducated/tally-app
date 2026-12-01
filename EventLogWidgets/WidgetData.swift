@@ -7,7 +7,6 @@ import WidgetKit
 struct WidgetProject: Hashable, Identifiable {
     let id: UUID
     let name: String
-    let symbolName: String?
     /// nil: never logged.
     let daysSinceLast: Int?
     /// The project has required fields: a tap opens the app (`LogLink`) instead of logging.
@@ -49,7 +48,7 @@ struct SelectProjectsIntent: WidgetConfigurationIntent {
 
 enum WidgetData {
     static let placeholderProject = WidgetProject(
-        id: UUID(), name: String(localized: "Project"), symbolName: nil, daysSinceLast: 3, needsDetails: false)
+        id: UUID(), name: String(localized: "Project"), daysSinceLast: 3, needsDetails: false)
 
     /// Entries for now and for the next local midnight, so "days since" rolls over without the
     /// app. Reads through a fresh context: a long-lived one could serve rows from before the
@@ -68,7 +67,7 @@ enum WidgetData {
             let today = LocalDay(date: date)
             return ProjectWidgetEntry(date: date, projects: chosen.map { project in
                 WidgetProject(
-                    id: project.id, name: project.name, symbolName: project.symbolName,
+                    id: project.id, name: project.name,
                     daysSinceLast: ProjectSummary(project: project, today: today).daysSinceLast,
                     needsDetails: !entries.requiredFields(of: project).isEmpty)
             })

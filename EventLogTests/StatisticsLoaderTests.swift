@@ -27,7 +27,8 @@ struct StatisticsLoaderTests {
         #expect(s.totalEntries == project.entries?.count)
         #expect(s.totalEntries > 50)
         #expect(s.intervals.hasEnoughData)
-        #expect(s.monthly.suffix(6).allSatisfy { $0.count > 0 } || s.monthly.suffix(5).allSatisfy { $0.count > 0 })
+        // The months before this one (on the 1st the current month can still be empty).
+        #expect(s.monthly.dropLast().suffix(5).allSatisfy { $0.count > 0 })
         #expect(s.hours != nil)
         #expect(s.fields.count == 10)
         #expect(s.fields.last?.field.isDisabled == true, "the disabled detail comes last")

@@ -36,7 +36,7 @@ struct ProjectEditorView: View {
                         .listRowBackground(Theme.tile)
                 }
                 fieldsSection
-                ProjectAppearanceSection(colorIndex: $draft.colorIndex, symbolName: $draft.symbolName) {
+                ProjectAppearanceSection(colorIndex: $draft.colorIndex) {
                     ProjectAdvancedRows(draft: $draft, model: model)
                 }
             }
