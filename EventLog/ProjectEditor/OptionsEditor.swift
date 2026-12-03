@@ -2,7 +2,7 @@ import EventLogCore
 import SwiftUI
 
 /// The option list of a scale, single-choice or multiple-choice field: add, rename, remove, and
-/// reorder (always for choices; a scale until it has entries) by the drag handles. Sections for use inside a `List`.
+/// reorder by the drag handles. Sections for use inside a `List`.
 struct OptionsEditor: View {
     @Binding var field: DraftField
     @State private var newLabel = ""
@@ -35,9 +35,7 @@ struct OptionsEditor: View {
             Text(isScale ? "Levels" : "Options")
         } footer: {
             if isScale {
-                Text(field.hasData
-                     ? "Removed levels stay visible in history."
-                     : "The order is the level: the first is the lowest.")
+                Text("The order is the level: the first is the lowest.")
             }
         }
     }

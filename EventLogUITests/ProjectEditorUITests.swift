@@ -230,7 +230,7 @@ final class ProjectEditorUITests: XCTestCase {
         severity.tap()
         XCTAssertTrue(app.descendants(matching: .any)["field-type-locked"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["field-delete"].exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).firstMatch.exists, "levels with entries cannot be reordered")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).firstMatch.exists, "levels with entries can be reordered")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let pills = app.buttons["field-\(n.pills)"]

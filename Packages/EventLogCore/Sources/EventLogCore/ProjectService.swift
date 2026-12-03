@@ -256,7 +256,6 @@ public struct ProjectService {
     /// Puts the options in the order of `ids`; options not listed keep their relative order after
     /// the listed ones. A scale's order is its levels, so it is locked once the field has data.
     public func reorderOptions(of field: FieldDefinition, to ids: [UUID]) throws {
-        guard !(field.type == .scale && hasData(field)) else { throw ProjectServiceError.fieldHasData }
         let byID = Dictionary(field.options.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let listed = Set(ids)
         let journal = journal()

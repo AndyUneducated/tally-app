@@ -336,28 +336,24 @@ func choiceOptionsReorderEvenWithDataAndEntriesKeepTheirChoice(type: FieldType) 
     #expect(field.values?.first?.optionIDs == chosen, "the entry is unchanged")
 }
 
-@Test @MainActor func scaleWithDataKeepsLevelsInPlaceButAcceptsNewOnesAndRenames() throws {
+@Test @MainActor func scaleWithDataReordersLevelsAndEntriesKeepTheirLevel() throws {
     let fx = try Fixture()
     let (project, scale, options) = try fx.projectWithScaleData()   // low, mid (used), high
     var draft = fx.draft(of: project)
     var field = try #require(draft.fields.first)
-    #expect(!field.canReorderOptions)
-    field.moveOptions(fromOffsets: IndexSet(integer: 2), toOffset: 0)
-    #expect(field.liveOptions.map(\.label) == ["low", "mid", "high"])    // refused
-
+    #expect(field.canReorderOptions)
+    field.moveOptions(fromOffsets: IndexSet(integer: 2), toOffset: 0)   // high, low, mid
     do { let result = field.renameOption(id: options[1].id, to: "medium"); #expect(result) }
-    field.removeOption(id: options[0].id)   // never used, but removing it would shift every later level
-    field.removeOption(id: options[1].id)   // used by history
+    field.removeOption(id: options[0].id)
     field.addOption(label: "extreme")
     draft.update(field)
     _ = try draft.apply(in: fx.context)
 
-    // Nothing was dropped or moved: removed levels keep their position, the new one goes last.
-    #expect(scale.options.map(\.id) == [options[0].id, options[1].id, options[2].id, scale.options[3].id])
-    #expect(scale.options.map(\.isRemoved) == [true, true, false, false])
-    #expect(scale.options[1].label == "medium")
+    #expect(scale.options.prefix(3).map(\.id) == [options[2].id, options[0].id, options[1].id])
+    #expect(scale.options.map(\.isRemoved) == [false, true, false, false], "removed levels stay, soft")
+    #expect(scale.options[2].label == "medium")
     #expect(scale.options[3].label == "extreme")
-    #expect(fx.service.activeOptions(of: scale).map(\.label) == ["high", "extreme"])
+    #expect(scale.values?.first?.optionIDs == [options[1].id], "the entry keeps its level")
 }
 
 // MARK: - Service additions
@@ -373,13 +369,12 @@ func choiceOptionsReorderEvenWithDataAndEntriesKeepTheirChoice(type: FieldType) 
     #expect(throws: ProjectServiceError.emptyName) { try fx.service.renameOption(option.id, in: field, to: " ") }
 }
 
-@Test @MainActor func serviceRefusesToReorderScaleLevelsOnceThereIsData() throws {
+@Test @MainActor func serviceReordersScaleLevelsWithData() throws {
     let fx = try Fixture()
     let (_, scale, options) = try fx.projectWithScaleData()
-    #expect(throws: ProjectServiceError.fieldHasData) {
-        try fx.service.reorderOptions(of: scale, to: options.reversed().map(\.id))
-    }
-    #expect(scale.options.map(\.id) == options.map(\.id))
+    try fx.service.reorderOptions(of: scale, to: options.reversed().map(\.id))
+    #expect(scale.options.map(\.id) == options.reversed().map(\.id))
+    #expect(scale.values?.first?.optionIDs == [options[1].id])
 }
 
 @Test @MainActor func serviceSoftRemovesAnyScaleLevelOnceThereIsData() throws {

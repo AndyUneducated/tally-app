@@ -56,11 +56,6 @@ extension ProjectDraft {
             guard let field = stored[draft.id], service.hasData(field) else { continue }
             if field.type != draft.type { throw ProjectServiceError.typeLockedByData }
             if field.type == .rating, field.ratingMax != draft.ratingMax { throw ProjectServiceError.ratingMaxLockedByData }
-            if field.type == .scale {
-                let kept = Set(draft.options.map(\.id))
-                let storedOrder = field.options.map(\.id).filter(kept.contains)
-                if storedOrder != draft.options.filter(\.isPersisted).map(\.id) { throw ProjectServiceError.fieldHasData }
-            }
         }
     }
 
