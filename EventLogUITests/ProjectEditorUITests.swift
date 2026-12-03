@@ -88,6 +88,8 @@ final class ProjectEditorUITests: XCTestCase {
         app.buttons["field-Size"].tap()
         XCTAssertTrue(app.textFields["option-Small"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.textFields["option-Large"].exists, "typed text is kept when leaving without Return")
+        closeKeyboard(app)
+        shoot(app, "options-handles")
 
         // Renaming, then Back without Return, keeps the new name.
         let small = app.textFields["option-Small"]
@@ -228,7 +230,7 @@ final class ProjectEditorUITests: XCTestCase {
         severity.tap()
         XCTAssertTrue(app.descendants(matching: .any)["field-type-locked"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["field-delete"].exists)
-        XCTAssertFalse(app.buttons["options-reorder"].exists, "levels with entries cannot be reordered")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).firstMatch.exists, "levels with entries cannot be reordered")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let pills = app.buttons["field-\(n.pills)"]

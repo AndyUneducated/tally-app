@@ -8,7 +8,6 @@ struct FieldEditorView: View {
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var editMode: EditMode = .inactive
     @State private var confirmingDelete = false
     @State private var deleteRequested = false
 
@@ -49,7 +48,8 @@ struct FieldEditorView: View {
                     .accessibilityIdentifier("field-editor-footer")
             }
         }
-        .environment(\.editMode, $editMode)
+        // Reorderable options always show their drag handles: no separate "Reorder" step.
+        .environment(\.editMode, .constant(field.canReorderOptions ? .active : .inactive))
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background)
@@ -137,7 +137,7 @@ struct FieldEditorView: View {
                 if !field.canChangeRatingMax { Text("Entries exist, so the maximum is locked.") }
             }
         case .scale, .singleChoice, .multiTag:
-            OptionsEditor(field: $field, editMode: $editMode)
+            OptionsEditor(field: $field)
         case .count, .boolean, .duration, .text:
             EmptyView()
         }

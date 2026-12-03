@@ -2,10 +2,9 @@ import EventLogCore
 import SwiftUI
 
 /// The option list of a scale, single-choice or multiple-choice field: add, rename, remove, and
-/// (scale only, until it has entries) reorder. Sections for use inside a `List`.
+/// reorder (always for choices; a scale until it has entries) by the drag handles. Sections for use inside a `List`.
 struct OptionsEditor: View {
     @Binding var field: DraftField
-    @Binding var editMode: EditMode
     @State private var newLabel = ""
     @FocusState private var addFocused: Bool
 
@@ -33,18 +32,7 @@ struct OptionsEditor: View {
                 .listRowBackground(Theme.tile)
                 .accessibilityIdentifier("option-input")
         } header: {
-            HStack {
-                Text(isScale ? "Levels" : "Options")
-                Spacer()
-                if field.canReorderOptions, field.liveOptions.count > 1 {
-                    Button(editMode.isEditing ? "Done" : "Reorder") {
-                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                    }
-                    .textCase(nil)
-                    .buttonStyle(.textTarget)
-                    .accessibilityIdentifier("options-reorder")
-                }
-            }
+            Text(isScale ? "Levels" : "Options")
         } footer: {
             if isScale {
                 Text(field.hasData
