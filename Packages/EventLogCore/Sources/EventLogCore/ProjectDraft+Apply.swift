@@ -49,9 +49,6 @@ extension ProjectDraft {
     /// Re-reads the store (the draft's `hasData` may be stale) and throws before anything changes.
     private func validate(against project: Project, service: ProjectService) throws {
         let stored = Dictionary((project.fields ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for id in removedFieldIDs {
-            if let field = stored[id], service.hasData(field) { throw ProjectServiceError.fieldHasData }
-        }
         for draft in fields {
             guard let field = stored[draft.id], service.hasData(field) else { continue }
             if field.type != draft.type { throw ProjectServiceError.typeLockedByData }

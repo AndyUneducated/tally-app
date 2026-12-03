@@ -18,6 +18,8 @@ struct ProjectEditorView: View {
     /// The open field page. A plain button pushes it: a NavigationLink row does not respond while
     /// the list is in edit mode (which it always is, for the drag handles).
     @State private var path: [UUID] = []
+    /// A detail with entries waiting for the delete confirmation.
+    @State private var deleting: DraftField?
     @State private var confirmingDiscard = false
     @FocusState private var nameFocused: Bool
 
@@ -76,6 +78,13 @@ struct ProjectEditorView: View {
                 .disabled(newFieldName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
         }
+        .alert(deleting?.deleteTitle ?? Text(verbatim: ""), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+               presenting: deleting) { field in
+            Button("Delete", role: .destructive) { draft.removeField(id: field.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { field in
+            field.deleteMessage
+        }
         .interactiveDismissDisabled(draft.isDirty)
         .alert("Discard changes?", isPresented: $confirmingDiscard) {
             Button("Discard", role: .destructive) { dismiss() }
@@ -105,13 +114,14 @@ struct ProjectEditorView: View {
                 }
                 .buttonStyle(.plain)
                     .listRowBackground(Theme.tile)
-                    .deleteDisabled(!field.canDelete)   // a detail with entries can only be hidden
                     .accessibilityIdentifier("field-\(field.name)")
             }
             .onMove { draft.moveFields(fromOffsets: $0, toOffset: $1) }
             .onDelete { offsets in
-                let ids = offsets.map { draft.fields[$0].id }
-                for id in ids { draft.removeField(id: id) }
+                // One row at a time (the minus button); a detail with entries asks first.
+                guard let index = offsets.first else { return }
+                let field = draft.fields[index]
+                if field.entryCount > 0 { deleting = field } else { draft.removeField(id: field.id) }
             }
             Button { choosingType = true } label: {
                 Label("Add detail", systemImage: "plus")

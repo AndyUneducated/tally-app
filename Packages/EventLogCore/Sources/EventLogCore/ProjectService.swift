@@ -161,9 +161,9 @@ public struct ProjectService {
         try commit(journal)
     }
 
-    /// A field with data must be disabled instead (`isDisabled = true`), which keeps its history.
+    /// Deletes the field and, by cascade, its value in every entry; the entries themselves stay.
+    /// (Hiding it, `isDisabled = true`, is the way to keep its history.)
     public func deleteField(_ field: FieldDefinition) throws {
-        guard !hasData(field) else { throw ProjectServiceError.fieldHasData }
         if let draftJournal {
             // Inside a draft the deletion must be part of the draft's one save, and it must be
             // undoable without a rollback: detach the field (it disappears from the project);

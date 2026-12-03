@@ -152,22 +152,30 @@ import SwiftData
     #expect(f.type == .count)
 }
 
-@Test @MainActor func fieldWithDataCannotBeDeletedButCanBeDisabled() throws {
+@Test @MainActor func fieldWithDataCanBeDisabledKeepingItsValues() throws {
     let fx = try Fixture()
     let p = try fx.service.createProject(name: "A")
     let f = try fx.service.addField(to: p, name: "n", type: .number)
     let e = try fx.entries.logNow(p)
     try fx.entries.setValue(.number(3), for: f, in: e)
 
-    #expect(throws: ProjectServiceError.fieldHasData) {
-        try fx.service.deleteField(f)
-    }
-    #expect(try fx.fieldCount() == 1)
-
     f.isDisabled = true
     try fx.context.save()
     #expect(fx.service.activeFields(of: p).isEmpty)
     #expect(try fx.valueCount() == 1)
+}
+
+@Test @MainActor func fieldWithDataIsDeletedWithItsValuesAndTheEntryStays() throws {
+    let fx = try Fixture()
+    let p = try fx.service.createProject(name: "A")
+    let f = try fx.service.addField(to: p, name: "n", type: .number)
+    let e = try fx.entries.logNow(p)
+    try fx.entries.setValue(.number(3), for: f, in: e)
+    try fx.service.deleteField(f)
+    #expect(try fx.fieldCount() == 0)
+    #expect(try fx.valueCount() == 0)
+    #expect((e.values ?? []).isEmpty)
+    #expect((p.entries ?? []).count == 1)
 }
 
 @Test @MainActor func fieldWithoutDataIsDeleted() throws {

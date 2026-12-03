@@ -83,7 +83,7 @@ public struct ProjectDraft {
     /// False (and no change) for a field with data: disable it instead.
     @discardableResult
     public mutating func removeField(id: UUID) -> Bool {
-        guard let index = fields.firstIndex(where: { $0.id == id }), fields[index].canDelete else { return false }
+        guard let index = fields.firstIndex(where: { $0.id == id }) else { return false }
         if fields[index].isPersisted { removedFieldIDs.append(id) }
         fields.remove(at: index)
         return true

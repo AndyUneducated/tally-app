@@ -144,22 +144,41 @@ import SwiftData
 
 // MARK: - Fields
 
-@Test @MainActor func fieldWithDataCannotChangeTypeOrBeDeleted() throws {
+@Test @MainActor func fieldWithDataCannotChangeType() throws {
     let fx = try Fixture()
     let (project, scale, _) = try fx.projectWithScaleData()
     var draft = fx.draft(of: project)
     var field = try #require(draft.fields.first)
     #expect(field.hasData)
+    #expect(field.entryCount == 1)
     #expect(!field.canChangeType)
-    #expect(!field.canDelete)
     do { let result = field.setType(.number); #expect(!result) }
     #expect(field.type == .scale)
-    do { let result = draft.removeField(id: field.id); #expect(!result) }
-    #expect(draft.fields.count == 1)
 
     _ = try draft.apply(in: fx.context)
     #expect(scale.type == .scale)
     #expect(try fx.count(FieldDefinition.self) == 1)
+}
+
+@Test @MainActor func deletingAFieldWithDataErasesItsValuesButKeepsTheEntries() throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "A")
+    let keep = try fx.service.addField(to: project, name: "keep", type: .text)
+    let drop = try fx.service.addField(to: project, name: "drop", type: .number)
+    for n in 1...3 {
+        let entry = try fx.entries.logNow(project)
+        try fx.entries.setValue(.text("k\(n)"), for: keep, in: entry)
+        if n < 3 { try fx.entries.setValue(.number(Double(n)), for: drop, in: entry) }
+    }
+    var draft = fx.draft(of: project)
+    #expect(draft.fields.first { $0.id == drop.id }?.entryCount == 2)
+    do { let result = draft.removeField(id: drop.id); #expect(result) }
+    _ = try draft.apply(in: fx.context)
+
+    #expect(try fx.count(FieldDefinition.self) == 1)
+    #expect(try fx.count(Entry.self) == 3, "the entries stay")
+    #expect(try fx.count(FieldValue.self) == 3, "only the deleted field's values are gone")
+    #expect((project.entries ?? []).allSatisfy { ($0.values ?? []).map(\.field?.id) == [keep.id] })
 }
 
 @Test @MainActor func fieldWithoutDataCanChangeTypeAndBeDeleted() throws {
@@ -471,20 +490,6 @@ private struct Injected: Error {}
     #expect(created.count == 1)
     #expect(created[0].options.map(\.label) == ["opt"])
     #expect(a.type == .text)
-}
-
-@Test @MainActor func staleDataStopsDeletingAFieldBeforeAnythingChanges() throws {
-    let fx = try Fixture()
-    let project = try fx.service.createProject(name: "A")
-    let a = try fx.service.addField(to: project, name: "a", type: .text)
-    var draft = fx.draft(of: project)
-    try fx.entries.setValue(.text("x"), for: a, in: try fx.entries.logNow(project))
-    let before = try Snapshot(fx.context)
-    draft.name = "B"
-    let removed = draft.removeField(id: a.id)
-    #expect(removed)
-    #expect(throws: ProjectServiceError.fieldHasData) { try draft.apply(in: fx.context) }
-    #expect(try Snapshot(fx.context) == before)
 }
 
 @Test @MainActor func failureAfterWritingRollsBackEverythingAndRetryDoesNotDuplicate() throws {

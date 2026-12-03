@@ -15,7 +15,7 @@ struct HeldReferencesTests {
     enum Scenario: String, CaseIterable, Sendable {
         case logNow, logPast, logWithValues, setNewValue, overwriteValue, clearValue, deleteEntry, moveEntry
         case createProject, renameProject, archiveProject, deleteProject, reorderProjects
-        case addField, deleteField, changeType, changeRatingMax, reorderFields
+        case addField, deleteField, deleteFieldWithData, draftDeleteFieldWithData, changeType, changeRatingMax, reorderFields
         case addOption, renameOption, removeOption, reorderOptions
         case draftApplyExisting, draftApplyNew
         case repeatedMixed, everythingTwiceWithSuccessesBetween
@@ -120,6 +120,11 @@ struct HeldReferencesTests {
             case .reorderProjects: try projects.reorder([other, project])
             case .addField: try projects.addField(to: project, name: "Extra", type: .count)
             case .deleteField: try projects.deleteField(unused)
+            case .deleteFieldWithData: try projects.deleteField(number)
+            case .draftDeleteFieldWithData:
+                var draft = ProjectDraft(project: project, service: ProjectService(context: context))
+                _ = draft.removeField(id: number.id)
+                try draft.apply(in: context, beforeSave: { throw Refused() })
             case .changeType: try projects.changeType(of: unused, to: .count)
             case .changeRatingMax: try projects.changeRatingMax(of: rating, to: 10)
             case .reorderFields: try projects.reorderFields([rating, unused, scale, number])
@@ -200,5 +205,28 @@ struct HeldReferencesTests {
         // `HELD_SCENARIO` runs just one, in its own process (a crash would take the others down).
         if let only = ProcessInfo.processInfo.environment["HELD_SCENARIO"], only != scenario.rawValue { return }
         try Self.check(scenario)
+    }
+
+    /// A successful delete of a field with data while screens hold its entry and value: everything
+    /// held stays readable, the entry stays, and only that field's value is gone.
+    @Test func deletingAFieldWithDataLeavesHeldEntriesReadable() throws {
+        let held = try Held()
+        _ = held.readAll()
+        var draft = ProjectDraft(project: held.project, service: ProjectService(context: held.context))
+        let removed = draft.removeField(id: held.number.id)
+        #expect(removed)
+        _ = try draft.apply(in: held.context)
+        // Everything except the deleted field and its value (the app never reads those again).
+        for p in [held.project, held.other] {
+            _ = p.name
+            for f in p.fields ?? [] { _ = f.name; _ = f.options; _ = f.values?.count }
+            for e in p.entries ?? [] { _ = e.dayKey; for v in e.values ?? [] { _ = v.field?.name; _ = v.number } }
+        }
+        for f in [held.scale, held.unused, held.rating] { _ = f.options; _ = f.values?.count; _ = f.project?.name }
+        for e in [held.entry, held.second] { _ = e.dayKey; _ = e.project?.name }
+        #expect(held.entry.isDeleted == false)
+        #expect((held.entry.values ?? []).isEmpty)
+        #expect((held.project.fields ?? []).map(\.name).sorted() == ["Notes", "Pain", "Severity"])
+        #expect(try held.storedCounts() == [2, 3, 2, 0])
     }
 }

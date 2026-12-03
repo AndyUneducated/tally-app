@@ -1274,16 +1274,6 @@
         }
       }
     },
-    "Delete this detail?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除这个字段？"
-          }
-        }
-      }
-    },
     "New detail": {
       "localizations": {
         "zh-Hans": {
@@ -1330,16 +1320,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已有记录，类型已锁定。"
-          }
-        }
-      }
-    },
-    "Removed levels stay visible in history.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已删除的档位仍会显示在历史中。"
           }
         }
       }
@@ -3430,6 +3410,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "在这个间隔内，没有哪个项目明显紧随另一个项目发生。"
+          }
+        }
+      }
+    },
+    "Its value will be erased from %lld entries. The entries themselves stay. To keep the values, hide the detail instead.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its value will be erased from %lld entry. The entry itself stays. To keep the value, hide the detail instead."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its value will be erased from %lld entries. The entries themselves stay. To keep the values, hide the detail instead."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "将从 %lld 条记录中删除这一项的值，记录本身保留。如需保留这些值，请改为隐藏此字段。"
+                }
+              }
+            }
           }
         }
       }

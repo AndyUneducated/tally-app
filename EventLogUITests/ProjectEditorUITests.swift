@@ -204,7 +204,7 @@ final class ProjectEditorUITests: XCTestCase {
         app.buttons["field-\(n.price)"].tap()
         XCTAssertTrue(app.otherElements["field-type-locked"].waitForExistence(timeout: 5) || app.staticTexts["field-type-locked"].exists
                       || app.descendants(matching: .any)["field-type-locked"].exists)
-        XCTAssertFalse(app.buttons["field-delete"].exists, "a field with data can only be disabled")
+        XCTAssertTrue(app.buttons["field-delete"].exists, "a detail with entries can be deleted, after a confirmation")
         XCTAssertFalse(app.buttons["field-type"].exists)
         shoot(app, "field-locked-type-\(tag)")
     }
@@ -229,7 +229,7 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertTrue(severity.waitForExistence(timeout: 5))
         severity.tap()
         XCTAssertTrue(app.descendants(matching: .any)["field-type-locked"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["field-delete"].exists)
+        XCTAssertTrue(app.buttons["field-delete"].exists, "a detail with entries can be deleted, after a confirmation")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).firstMatch.exists, "levels with entries can be reordered")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
@@ -248,5 +248,52 @@ final class ProjectEditorUITests: XCTestCase {
         app.buttons["tile-Headache"].tap()
         XCTAssertTrue(app.buttons["field-\(n.pills)"].waitForExistence(timeout: 5))
         shoot(app, "editor-handles")
+    }
+
+    // MARK: - Deleting a detail that has entries
+
+    func testDeletingADetailWithEntriesAsksThenErasesOnlyThatDetail() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-inMemoryStore", "-seedDemoStats", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        XCUIDevice.shared.appearance = .light
+        app.launch()
+
+        // The statistics page is open once, so its loaded snapshot holds the field about to go.
+        let tile = app.buttons["tile-Takeout"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.press(forDuration: 1.0)
+        let allStats = app.buttons["detail-all-stats"]
+        XCTAssertTrue(allStats.waitForExistence(timeout: 5))
+        allStats.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["stats-field-Price"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.buttons["detail-menu"].tap()
+        app.buttons["detail-edit"].tap()
+        XCTAssertTrue(app.buttons["field-Price"].waitForExistence(timeout: 5))
+        shoot(app, "delete-with-entries-list")
+
+        // The row's minus (at its leading edge), then the row's Delete.
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove, Price'")).firstMatch
+        XCTAssertTrue(row.exists)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 48, dy: row.frame.midY)).tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Delete'")).firstMatch
+        if !confirm.waitForExistence(timeout: 5) { shoot(app, "delete-after-minus") }
+        XCTAssertTrue(confirm.exists)
+        confirm.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "a detail with entries asks first")
+        shoot(app, "delete-with-entries-alert")
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'entries'")).firstMatch.exists)
+        alert.buttons["Delete"].tap()
+        XCTAssertFalse(app.buttons["field-Price"].exists)
+        app.buttons["editor-done"].tap()
+
+        // Back on the detail page and the statistics: no crash, Price is gone, the rest is there.
+        XCTAssertTrue(allStats.waitForExistence(timeout: 5))
+        allStats.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["stats-field-Restaurant"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["stats-field-Price"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["stats-totals"].exists)
     }
 }

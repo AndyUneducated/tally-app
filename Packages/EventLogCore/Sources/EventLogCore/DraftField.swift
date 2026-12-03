@@ -14,8 +14,11 @@ public struct DraftOption: Identifiable, Equatable {
 public struct DraftField: Identifiable, Equatable {
     public let id: UUID
     public let isPersisted: Bool
-    /// Captured when the draft was made; a field with data keeps its type and cannot be deleted.
+    /// Captured when the draft was made; a field with data keeps its type.
     public let hasData: Bool
+    /// How many entries have a value for this field (captured with `hasData`): what deleting it
+    /// would erase, for the confirmation.
+    public let entryCount: Int
     public var name: String
     public private(set) var type: FieldType
     public var isRequired = false
@@ -31,6 +34,7 @@ public struct DraftField: Identifiable, Equatable {
         id = UUID()
         isPersisted = false
         hasData = false
+        entryCount = 0
         self.name = name
         self.type = type
     }
@@ -39,6 +43,7 @@ public struct DraftField: Identifiable, Equatable {
         id = field.id
         isPersisted = true
         self.hasData = hasData
+        entryCount = hasData ? (field.values ?? []).count : 0
         name = field.name
         type = field.type
         isRequired = field.isRequired
@@ -51,7 +56,6 @@ public struct DraftField: Identifiable, Equatable {
 
     public var canChangeType: Bool { !hasData }
     public var canChangeRatingMax: Bool { !hasData }
-    public var canDelete: Bool { !hasData }
     public var usesOptions: Bool { type == .scale || type == .singleChoice || type == .multiTag }
     /// Entries store the option's id, never its position, so any order can change at any time:
     /// a past entry keeps its option. A scale's levels are read from the current order, so moving

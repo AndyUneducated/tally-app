@@ -32,14 +32,12 @@ struct FieldEditorView: View {
             } footer: {
                 Text("A hidden detail isn't shown when you log. Its entries are kept.")
             }
-            if field.canDelete {
-                Section {
-                    Button("Delete detail", role: .destructive) { confirmingDelete = true }
-                        .foregroundStyle(Theme.danger)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("field-delete")
-                        .listRowBackground(Theme.tile)
-                }
+            Section {
+                Button("Delete detail", role: .destructive) { confirmingDelete = true }
+                    .foregroundStyle(Theme.danger)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("field-delete")
+                    .listRowBackground(Theme.tile)
             }
             Section {
             } footer: {
@@ -55,11 +53,11 @@ struct FieldEditorView: View {
         .background(Theme.background)
         .navigationTitle(Text(verbatim: field.name))
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Delete this detail?", isPresented: $confirmingDelete) {
+        .alert(field.deleteTitle, isPresented: $confirmingDelete) {
             Button("Delete", role: .destructive) { deleteRequested = true; dismiss() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This can't be undone.")
+            field.deleteMessage
         }
         .onDisappear { if deleteRequested { onDelete() } }
     }
@@ -141,5 +139,18 @@ struct FieldEditorView: View {
         case .count, .boolean, .duration, .text:
             EmptyView()
         }
+    }
+}
+
+extension DraftField {
+    /// "Delete “Pills”?"
+    var deleteTitle: Text { Text("Delete “\(name)”?") }
+
+    /// Says what deleting erases: a detail with entries loses its value in each of them (the
+    /// entries stay); hiding it is the way to keep them.
+    var deleteMessage: Text {
+        entryCount > 0
+            ? Text("Its value will be erased from \(entryCount) entries. The entries themselves stay. To keep the values, hide the detail instead.")
+            : Text("This can't be undone.")
     }
 }
