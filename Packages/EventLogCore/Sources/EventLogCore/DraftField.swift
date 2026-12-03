@@ -53,8 +53,9 @@ public struct DraftField: Identifiable, Equatable {
     public var canChangeRatingMax: Bool { !hasData }
     public var canDelete: Bool { !hasData }
     public var usesOptions: Bool { type == .scale || type == .singleChoice || type == .multiTag }
-    /// Only a scale's order means something, and only until history refers to its levels.
-    public var canReorderOptions: Bool { type == .scale && !hasData }
+    /// Choices are stored by id, so their order is only how they are listed: always movable. A
+    /// scale's order is its levels, so it is fixed once history refers to them.
+    public var canReorderOptions: Bool { usesOptions && !(type == .scale && hasData) }
     public var liveOptions: [DraftOption] { options.filter { !$0.isRemoved } }
 
     /// False (and no change) when the field has data.

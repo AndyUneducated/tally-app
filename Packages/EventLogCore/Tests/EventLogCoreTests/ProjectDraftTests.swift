@@ -311,6 +311,31 @@ import SwiftData
     #expect(scale.options.map(\.id) == [high.id, low.id, mid.id])
 }
 
+@Test(arguments: [FieldType.singleChoice, .multiTag]) @MainActor
+func choiceOptionsReorderEvenWithDataAndEntriesKeepTheirChoice(type: FieldType) throws {
+    let fx = try Fixture()
+    let project = try fx.service.createProject(name: "Coffee")
+    let field = try fx.service.addField(to: project, name: "Size", type: type)
+    let small = try fx.service.addOption(to: field, label: "small")
+    let gone = try fx.service.addOption(to: field, label: "gone")
+    let large = try fx.service.addOption(to: field, label: "large")
+    let entry = try fx.entries.logNow(project)
+    let chosen = type == .multiTag ? [small.id, gone.id] : [gone.id]   // single choice holds one
+    try fx.entries.setValue(.options(chosen), for: field, in: entry)
+    try fx.service.removeOption(gone.id, from: field)   // used, so soft-removed
+
+    var draft = fx.draft(of: project)
+    var row = try #require(draft.fields.first)
+    #expect(row.canReorderOptions)
+    row.moveOptions(fromOffsets: IndexSet(integer: 1), toOffset: 0)   // large above small
+    draft.update(row)
+    _ = try draft.apply(in: fx.context)
+
+    #expect(fx.service.activeOptions(of: field).map(\.id) == [large.id, small.id])
+    #expect(field.options.contains { $0.id == gone.id && $0.isRemoved }, "the removed option is kept")
+    #expect(field.values?.first?.optionIDs == chosen, "the entry is unchanged")
+}
+
 @Test @MainActor func scaleWithDataKeepsLevelsInPlaceButAcceptsNewOnesAndRenames() throws {
     let fx = try Fixture()
     let (project, scale, options) = try fx.projectWithScaleData()   // low, mid (used), high
