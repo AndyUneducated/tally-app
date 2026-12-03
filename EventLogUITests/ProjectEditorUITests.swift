@@ -247,5 +247,6 @@ final class ProjectEditorUITests: XCTestCase {
         // Cancel discarded the deletion.
         app.buttons["tile-Headache"].tap()
         XCTAssertTrue(app.buttons["field-\(n.pills)"].waitForExistence(timeout: 5))
+        shoot(app, "editor-handles")
     }
 }

@@ -10,12 +10,14 @@ struct ProjectEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: ProjectDraft
-    @State private var editMode: EditMode = .inactive
     @State private var choosingType = false
     @State private var newFieldType: FieldType?
     @State private var isNamingField = false
     @State private var newFieldName = ""
     @State private var saveFailed = false
+    /// The open field page. A plain button pushes it: a NavigationLink row does not respond while
+    /// the list is in edit mode (which it always is, for the drag handles).
+    @State private var path: [UUID] = []
     @State private var confirmingDiscard = false
     @FocusState private var nameFocused: Bool
 
@@ -26,7 +28,7 @@ struct ProjectEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section("Name") {
                     TextField("Name", text: $draft.name)
@@ -40,7 +42,8 @@ struct ProjectEditorView: View {
                     ProjectAdvancedRows(draft: $draft, model: model)
                 }
             }
-            .environment(\.editMode, $editMode)
+            // Details always show their drag handles (and a delete control where deleting is allowed).
+            .environment(\.editMode, .constant(.active))
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
@@ -91,34 +94,32 @@ struct ProjectEditorView: View {
     private var fieldsSection: some View {
         Section {
             ForEach(draft.fields) { field in
-                NavigationLink(value: field.id) { FieldRow(field: field) }
-                    .listRowBackground(Theme.tile)
-                    .swipeActions {
-                        if field.canDelete {
-                            Button("Delete", role: .destructive) { draft.removeField(id: field.id) }
-                        }
+                Button { path.append(field.id) } label: {
+                    HStack {
+                        FieldRow(field: field)
+                        Image(systemName: "chevron.right")
+                            .scaledFont(13, weight: .semibold, relativeTo: .footnote)
+                            .foregroundStyle(Theme.textMuted)
                     }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                    .listRowBackground(Theme.tile)
+                    .deleteDisabled(!field.canDelete)   // a detail with entries can only be hidden
                     .accessibilityIdentifier("field-\(field.name)")
             }
             .onMove { draft.moveFields(fromOffsets: $0, toOffset: $1) }
+            .onDelete { offsets in
+                let ids = offsets.map { draft.fields[$0].id }
+                for id in ids { draft.removeField(id: id) }
+            }
             Button { choosingType = true } label: {
                 Label("Add detail", systemImage: "plus")
             }
             .accessibilityIdentifier("add-field")
             .listRowBackground(Theme.tile)
         } header: {
-            HStack {
-                Text("Details (optional)")
-                Spacer()
-                if draft.fields.count > 1 {
-                    Button(editMode.isEditing ? "Done" : "Reorder") {
-                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                    }
-                    .textCase(nil)
-                    .buttonStyle(.textTarget)
-                    .accessibilityIdentifier("fields-reorder")
-                }
-            }
+            Text("Details (optional)")
         }
     }
 
