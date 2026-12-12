@@ -3,7 +3,7 @@ enum ExportSchema {
     static let json = #"""
     {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://sinceapp.dev/schema/since-export-1.json",
+      "$id": "https://tallyapp.dev/schema/since-export-1.json",
       "title": "Tally export (data.json)",
       "description": "All data exported from the Tally app. Keys and type names are English. An unset optional attribute or field value is absent. All timestamps are ISO 8601 with UTC offset; dates are YYYY-MM-DD local calendar days.",
       "type": "object",

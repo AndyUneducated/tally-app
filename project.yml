@@ -11,14 +11,13 @@ settings:
     DEVELOPMENT_TEAM: "2N3PPB7FPD"
     # Single place to change the bundle identifiers. Targets derive from it.
     PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.tallyapp
-    # The App Group holds the store and the advanced settings. It keeps the app's earlier name
-    # (Since) on purpose: a build under a new bundle ID that shares this group sees the data the
-    # old build wrote. Never change it once users have data. Mirrored in `Store.appGroupID`
-    # (Swift cannot read it).
-    APP_GROUP_ID: group.dev.sinceapp.app
+    # The App Group holds the store and the advanced settings. Never change it once users have
+    # data: a build with another group starts empty. Mirrored in `Store.appGroupID` (Swift cannot
+    # read it).
+    APP_GROUP_ID: group.dev.tallyapp.app
     # App and widget share one version; the Info.plists read these.
-    MARKETING_VERSION: 0.6.9
-    CURRENT_PROJECT_VERSION: 16
+    MARKETING_VERSION: 0.6.10
+    CURRENT_PROJECT_VERSION: 17
 packages:
   EventLogCore:
     path: Packages/EventLogCore

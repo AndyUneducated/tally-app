@@ -8,7 +8,7 @@ public enum StoreError: Error, Equatable {
 }
 
 public enum Store {
-    public static let appGroupID = "group.dev.sinceapp.app"
+    public static let appGroupID = "group.dev.tallyapp.app"
 
     static let models: [any PersistentModel.Type] = [
         Project.self, FieldDefinition.self, Entry.self, FieldValue.self,

@@ -2,7 +2,7 @@
 
 Scope: Siri / Shortcuts action (App Intents), interactive widget, and App Group shared storage.
 
-Identifiers (current): app `dev.tallyapp.app`, widget `dev.tallyapp.app.widgets` (`PRODUCT_BUNDLE_IDENTIFIER_PREFIX` in `project.yml`); App Group `group.dev.sinceapp.app` (`APP_GROUP_ID`, mirrored in `Store.appGroupID`), kept from the earlier name so data written under the old bundle ID survives. The app's public name is "Tally" (zh-Hans still "多久了"); earlier it was "Since". The code name stays EventLog. Simulator rows below were recorded under the earlier name "EventLog" and the earlier `dev.eventlog.*` identifiers; the mechanisms are unchanged.
+Identifiers (current): app `dev.tallyapp.app`, widget `dev.tallyapp.app.widgets` (`PRODUCT_BUNDLE_IDENTIFIER_PREFIX` in `project.yml`); App Group `group.dev.tallyapp.app` (`APP_GROUP_ID`, mirrored in `Store.appGroupID`). Data from the earlier "Since" build (`dev.sinceapp.*`) moves over by export and import. The app's public name is "Tally" (zh-Hans still "多久了"); earlier it was "Since". The code name stays EventLog. Simulator rows below were recorded under the earlier name "EventLog" and the earlier `dev.eventlog.*` identifiers; the mechanisms are unchanged.
 Simulator results below were observed on the iPhone 17 simulator (iOS 27.2 runtime, Xcode toolchain on the dev Mac), unsigned build.
 "Verified" means it was observed; anything not observed is marked "not verified".
 
