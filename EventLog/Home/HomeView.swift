@@ -15,9 +15,16 @@ struct HomeView: View {
     /// A widget link's project, waiting for the pages and sheets that covered the grid to close.
     @State private var deferredRequired: Project?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
-    /// Two columns; one at accessibility sizes, where a half-width tile cannot hold large text.
+    /// On iPhone (and a narrow iPad window) two columns; one at accessibility sizes, where a
+    /// half-width tile cannot hold large text. On a full-width iPad as many as fit, so the tiles
+    /// keep about the size they have on a phone instead of stretching across the screen.
     private var columns: [GridItem] {
+        if sizeClass == .regular {
+            let minimum: CGFloat = typeSize.isAccessibilitySize ? 360 : 200
+            return [GridItem(.adaptive(minimum: minimum), spacing: 10)]
+        }
         let count = typeSize.isAccessibilitySize ? 1 : 2
         return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
     }

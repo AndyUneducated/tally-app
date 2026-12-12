@@ -16,8 +16,8 @@ settings:
     # read it).
     APP_GROUP_ID: group.dev.tallyapp.app
     # App and widget share one version; the Info.plists read these.
-    MARKETING_VERSION: 0.6.10
-    CURRENT_PROJECT_VERSION: 17
+    MARKETING_VERSION: 0.6.11
+    CURRENT_PROJECT_VERSION: 18
 packages:
   EventLogCore:
     path: Packages/EventLogCore
@@ -40,6 +40,16 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # No encryption beyond what iOS provides: skips the export-compliance question on upload.
+        ITSAppUsesNonExemptEncryption: false
+        # iPhone stays upright; iPad turns every way (App Store validation requires all four for
+        # an iPad app that supports multitasking).
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # The widget opens `tally://log?project=<uuid>` for a project with required fields.
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
