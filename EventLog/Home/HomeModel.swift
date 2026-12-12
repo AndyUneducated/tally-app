@@ -207,7 +207,7 @@ final class HomeModel {
         dataChanged()
     }
 
-    /// The project a widget's log link (`since://log?project=…`) should ask required fields for:
+    /// The project a widget's log link (`tally://log?project=…`) should ask required fields for:
     /// active and still with required fields. nil means the link does nothing, so the caller
     /// must not close any page for it.
     func requiredFieldsTarget(for url: URL) -> Project? {

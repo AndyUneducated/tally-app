@@ -23,7 +23,7 @@ struct ProjectAdvancedRows: View {
             case .remindWhenOverdue:
                 AdvancedToggle(title: "Remind me when overdue",
                                note: notificationsDenied
-                                   ? "Notifications are off for Since. Turn them on in the Settings app."
+                                   ? "Notifications are off for Tally. Turn them on in the Settings app."
                                    : "A notification at 9:00 once the usual gap has passed.",
                                isOn: remindBinding, id: "editor-remind")
             }

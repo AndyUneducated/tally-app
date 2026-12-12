@@ -112,9 +112,9 @@ struct ExportTests {
         #expect(document.projects.map(\.id) == [fixture.archived.id])
         #expect(files.map(\.path) == ["README.md", "data.json", "schema.json", "csv/Old_one_ _x__.csv"])
         let day = LocalDay(year: 2026, month: 11, day: 30)
-        #expect(ExportPackage.fileName(projectName: nil, on: day) == "Since-export-2026-11-30.zip")
-        #expect(ExportPackage.fileName(projectName: "头疼 Headache", on: day) == "Since-头疼 Headache-2026-11-30.zip")
-        #expect(ExportPackage.fileName(projectName: "a/b", on: day) == "Since-a_b-2026-11-30.zip")
+        #expect(ExportPackage.fileName(projectName: nil, on: day) == "Tally-export-2026-11-30.zip")
+        #expect(ExportPackage.fileName(projectName: "头疼 Headache", on: day) == "Tally-头疼 Headache-2026-11-30.zip")
+        #expect(ExportPackage.fileName(projectName: "a/b", on: day) == "Tally-a_b-2026-11-30.zip")
     }
 
     @Test func fileNamesAreSanitisedAndUnique() {

@@ -10,9 +10,9 @@ public enum EntrySheetSizing {
 }
 
 /// The link a widget opens when its project cannot be logged with one tap (it has required
-/// fields): `since://log?project=<uuid>`. The app answers by asking for the required fields.
+/// fields): `tally://log?project=<uuid>`. The app answers by asking for the required fields.
 public enum LogLink {
-    public static let scheme = "since"
+    public static let scheme = "tally"
 
     public static func url(projectID: UUID) -> URL {
         var components = URLComponents()

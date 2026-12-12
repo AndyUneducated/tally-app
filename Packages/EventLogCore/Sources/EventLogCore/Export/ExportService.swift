@@ -34,8 +34,8 @@ public struct ExportService {
             projects: projects.map { Self.export($0, timeZone: timeZone) })
     }
 
-    /// The archive to share and its file name (`Since-export-2026-11-30.zip`, or
-    /// `Since-<project>-2026-11-30.zip` for one project).
+    /// The archive to share and its file name (`Tally-export-2026-11-30.zip`, or
+    /// `Tally-<project>-2026-11-30.zip` for one project).
     public func archive(
         of scope: ExportScope, now: Date = .now, timeZone: TimeZone = .current, appVersion: String? = nil
     ) throws -> (fileName: String, data: Data) {

@@ -8,7 +8,7 @@ import SwiftData
     #expect(container.configurations.first?.isStoredInMemoryOnly == true)
 }
 
-@Test func appGroupIDMatchesTheBrandedPrefix() {
+@Test func appGroupIDKeepsTheOriginalGroupSoDataSurvivesTheRename() {
     #expect(Store.appGroupID == "group.dev.sinceapp.app")
 }
 

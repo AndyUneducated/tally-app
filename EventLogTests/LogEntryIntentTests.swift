@@ -54,7 +54,7 @@ struct LogEntryIntentTests {
         #expect(project.entries?.isEmpty == true)
         let message = String(localized: LogEntryError.needsDetails(projectName: "Pain").localizedStringResource)
         #expect(message.contains("Pain"))
-        #expect(message.contains("Since"), "names the app by its display name")
+        #expect(message.contains("Tally"), "names the app by its display name")
     }
 
     @Test func performRefusesAnArchivedProjectAndLogsNothing() async throws {

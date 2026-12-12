@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Since</string>
+	<string>Tally</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,7 +30,7 @@
 			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>since</string>
+				<string>tally</string>
 			</array>
 		</dict>
 	</array>
@@ -46,7 +46,7 @@
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>Since</string>
+			<string>Tally</string>
 		</dict>
 	</array>
 	<key>UILaunchScreen</key>

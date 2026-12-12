@@ -3,7 +3,7 @@
   "strings" : {
     "CFBundleDisplayName" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Since" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tally" } },
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "多久了" } }
       }
     }

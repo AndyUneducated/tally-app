@@ -9,12 +9,16 @@ settings:
     SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: "2N3PPB7FPD"
-    # Single place to change the identifiers. Targets and entitlements derive from it. If you
-    # change it, also change `Store.appGroupID` in Packages/EventLogCore (Swift cannot read it).
-    PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.sinceapp
+    # Single place to change the bundle identifiers. Targets derive from it.
+    PRODUCT_BUNDLE_IDENTIFIER_PREFIX: dev.tallyapp
+    # The App Group holds the store and the advanced settings. It keeps the app's earlier name
+    # (Since) on purpose: a build under a new bundle ID that shares this group sees the data the
+    # old build wrote. Never change it once users have data. Mirrored in `Store.appGroupID`
+    # (Swift cannot read it).
+    APP_GROUP_ID: group.dev.sinceapp.app
     # App and widget share one version; the Info.plists read these.
-    MARKETING_VERSION: 0.6.8
-    CURRENT_PROJECT_VERSION: 15
+    MARKETING_VERSION: 0.6.9
+    CURRENT_PROJECT_VERSION: 16
 packages:
   EventLogCore:
     path: Packages/EventLogCore
@@ -29,24 +33,24 @@ targets:
     entitlements:
       path: EventLog/EventLog.entitlements
       properties:
-        com.apple.security.application-groups: [group.$(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app]
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: EventLog/Info.plist
       properties:
-        CFBundleDisplayName: Since
+        CFBundleDisplayName: Tally
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        # The widget opens `since://log?project=<uuid>` for a project with required fields.
+        # The widget opens `tally://log?project=<uuid>` for a project with required fields.
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
-            CFBundleURLSchemes: [since]
+            CFBundleURLSchemes: [tally]
         CFBundleLocalizations: [en, zh-Hans]
         # Spoken names for Siri: either name works under either system language.
         INAlternativeAppNames:
           - INAlternativeAppName: 多久了
             INAlternativeAppNamePronunciationHint: duo jiu le
-          - INAlternativeAppName: Since
+          - INAlternativeAppName: Tally
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app
@@ -67,11 +71,11 @@ targets:
     entitlements:
       path: EventLogWidgets/EventLogWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.$(PRODUCT_BUNDLE_IDENTIFIER_PREFIX).app]
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: EventLogWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Since
+        CFBundleDisplayName: Tally
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

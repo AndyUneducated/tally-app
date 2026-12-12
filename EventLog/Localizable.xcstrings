@@ -1464,7 +1464,7 @@
         }
       }
     },
-    "This file was exported by a newer version of Since (format %@). Update the app to import it.": {
+    "This file was exported by a newer version of Tally (format %@). Update the app to import it.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1474,7 +1474,7 @@
         }
       }
     },
-    "This JSON file isn't a Since export.": {
+    "This JSON file isn't a Tally export.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1484,7 +1484,7 @@
         }
       }
     },
-    "This .zip file has no data.json, so it isn't a Since export.": {
+    "This .zip file has no data.json, so it isn't a Tally export.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2966,7 +2966,7 @@
         }
       }
     },
-    "Notifications are off for Since. Turn them on in the Settings app.": {
+    "Notifications are off for Tally. Turn them on in the Settings app.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {

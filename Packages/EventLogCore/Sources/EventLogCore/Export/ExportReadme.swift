@@ -5,9 +5,9 @@ import Foundation
 enum ExportReadme {
     static func text(for document: ExportDocument, csvNames: [String]) -> String {
         var out = """
-        # Since export
+        # Tally export
 
-        Data exported from **Since** (多久了), an iPhone app for logging how often things happen \
+        Data exported from **Tally** (多久了), an iPhone app for logging how often things happen \
         (a headache, a haircut, a can of cola). Each time something happens the user logs an entry; \
         entries can carry optional details.
 
@@ -16,14 +16,14 @@ enum ExportReadme {
         - Format version: \(document.formatVersion)
         - Projects: \(document.projects.count), entries: \(document.projects.reduce(0) { $0 + $1.entries.count })
 
-        本压缩包是“多久了 / Since”的数据导出。`data.json` 可导回 App；`csv/` 里的表格可直接用 Excel 或 Numbers 打开。
+        本压缩包是“多久了 / Tally”的数据导出。`data.json` 可导回 App；`csv/` 里的表格可直接用 Excel 或 Numbers 打开。
 
         ## Files
 
         | File | Contents |
         |---|---|
         | `README.md` | This description. |
-        | `data.json` | All data, complete and lossless; this is the file Since imports back. Described by `schema.json`. |
+        | `data.json` | All data, complete and lossless; this is the file Tally imports back. Described by `schema.json`. |
         | `schema.json` | JSON Schema (draft 2020-12) for `data.json`. |
         | `csv/<project>.csv` | One table per project: one row per entry, one column per field. |
 

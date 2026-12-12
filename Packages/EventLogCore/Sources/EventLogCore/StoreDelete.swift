@@ -2,7 +2,7 @@ import Foundation
 import os
 import SwiftData
 
-private let storeDeleteLogger = Logger(subsystem: "dev.sinceapp.app", category: "store")
+private let storeDeleteLogger = Logger(subsystem: "dev.tallyapp.app", category: "store")
 
 extension ModelContext {
     /// Deletes `model` (and what cascades from it) for good, without ever leaving a pending

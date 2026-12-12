@@ -16,7 +16,7 @@ struct DataTransfer {
         var id: URL { url }
     }
 
-    /// Writes `Since-export-<date>.zip` (or `Since-<project>-<date>.zip`) into a fresh temporary
+    /// Writes `Tally-export-<date>.zip` (or `Tally-<project>-<date>.zip`) into a fresh temporary
     /// folder, so the name the share sheet shows (and AirDrop keeps) is exactly that.
     func export(_ project: Project? = nil, now: Date = .now) throws -> ExportFile {
         let service = ExportService(context: model.context)
@@ -86,11 +86,11 @@ struct DataTransfer {
     static func message(for error: any Error) -> LocalizedStringResource {
         switch error as? ImportError {
         case .unsupportedVersion(let version):
-            "This file was exported by a newer version of Since (format \(version)). Update the app to import it."
+            "This file was exported by a newer version of Tally (format \(version)). Update the app to import it."
         case .notASinceExport:
-            "This JSON file isn't a Since export."
+            "This JSON file isn't a Tally export."
         case .noDataFile:
-            "This .zip file has no data.json, so it isn't a Since export."
+            "This .zip file has no data.json, so it isn't a Tally export."
         case .unreadable:
             "The file can't be read. It may be damaged."
         case .invalidData:

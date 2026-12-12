@@ -34,22 +34,22 @@ import Testing
     #expect(entries.autofocusField(of: project) == nil)
 }
 
-// Widget → app: "since://log?project=<uuid>".
+// Widget → app: "tally://log?project=<uuid>".
 @Test func logLinkRoundTrips() throws {
     let id = UUID()
     let url = LogLink.url(projectID: id)
-    #expect(url.scheme == "since")
+    #expect(url.scheme == "tally")
     #expect(url.host() == "log")
     #expect(LogLink.projectID(from: url) == id)
 }
 
 @Test func logLinkRejectsOtherURLs() {
     let id = UUID().uuidString
-    #expect(LogLink.projectID(from: URL(string: "since://log?project=not-a-uuid")!) == nil)
-    #expect(LogLink.projectID(from: URL(string: "since://log")!) == nil)
-    #expect(LogLink.projectID(from: URL(string: "since://open?project=\(id)")!) == nil)
+    #expect(LogLink.projectID(from: URL(string: "tally://log?project=not-a-uuid")!) == nil)
+    #expect(LogLink.projectID(from: URL(string: "tally://log")!) == nil)
+    #expect(LogLink.projectID(from: URL(string: "tally://open?project=\(id)")!) == nil)
     #expect(LogLink.projectID(from: URL(string: "https://log?project=\(id)")!) == nil)
-    #expect(LogLink.projectID(from: URL(string: "SINCE://log?project=\(id)")!) != nil)
+    #expect(LogLink.projectID(from: URL(string: "TALLY://log?project=\(id)")!) != nil)
 }
 
 // The widget's link opens the required-fields sheet only for an active project that still has

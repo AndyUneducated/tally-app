@@ -47,7 +47,7 @@ struct EventLogApp: App {
             #endif
             launch = .ready(container: container, model: model)
         } catch {
-            Logger(subsystem: "dev.sinceapp.app", category: "store").error("Launch failed: \(error)")
+            Logger(subsystem: "dev.tallyapp.app", category: "store").error("Launch failed: \(error)")
             launch = .failed
         }
     }

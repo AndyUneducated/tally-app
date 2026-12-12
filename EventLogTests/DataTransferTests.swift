@@ -21,7 +21,7 @@ struct DataTransferTests {
         model.tap(try #require(model.projects.first))
 
         let file = try DataTransfer(model: model).export()
-        #expect(file.url.lastPathComponent == "Since-export-\(ExportDates.day(LocalDay.today())).zip")
+        #expect(file.url.lastPathComponent == "Tally-export-\(ExportDates.day(LocalDay.today())).zip")
         #expect(FileManager.default.fileExists(atPath: file.url.path))
         let files = try ZipReader.files(in: Data(contentsOf: file.url))
         #expect(files.map(\.path) == ["README.md", "data.json", "schema.json", "csv/Cola.csv"])
@@ -41,7 +41,7 @@ struct DataTransferTests {
         draft.name = "Head/ache"
         #expect(model.save(draft))
         let file = try DataTransfer(model: model).export(try #require(model.projects.first))
-        #expect(file.url.lastPathComponent == "Since-Head_ache-\(ExportDates.day(LocalDay.today())).zip")
+        #expect(file.url.lastPathComponent == "Tally-Head_ache-\(ExportDates.day(LocalDay.today())).zip")
         _ = container
     }
 

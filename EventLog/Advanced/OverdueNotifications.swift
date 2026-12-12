@@ -18,7 +18,7 @@ enum AppEnvironment {
     /// a volatile suite (emptied once per launch) under tests and UI tests.
     @MainActor static let advancedDefaults: UserDefaults = {
         if isTesting {
-            let name = "dev.sinceapp.tests.advanced"
+            let name = "dev.tallyapp.tests.advanced"
             let suite = UserDefaults(suiteName: name)!
             suite.removePersistentDomain(forName: name)
             return suite

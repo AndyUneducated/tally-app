@@ -20,9 +20,9 @@ public enum ExportPackage {
         ZipWriter.archive(files(for: document), modified: modified, calendar: calendar)
     }
 
-    /// `Since-export-2026-11-30.zip`, or `Since-<project>-2026-11-30.zip`.
+    /// `Tally-export-2026-11-30.zip`, or `Tally-<project>-2026-11-30.zip`.
     public static func fileName(projectName: String?, on day: LocalDay) -> String {
-        "Since-" + (projectName.map(FileNames.sanitized) ?? "export") + "-" + ExportDates.day(day) + ".zip"
+        "Tally-" + (projectName.map(FileNames.sanitized) ?? "export") + "-" + ExportDates.day(day) + ".zip"
     }
 
     /// `csv/<sanitised project name>.csv`, unique within the archive.
