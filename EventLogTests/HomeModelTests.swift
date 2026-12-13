@@ -227,7 +227,7 @@ struct HomeModelTests {
         let tray = try #require(model.tray)
         let entries = EntryService(context: container.mainContext)
         try entries.setValue(.bool(false), for: medicine, in: tray.entry)
-        try entries.setValue(.number(7), for: pain, in: tray.entry)
+        try entries.setValue(.number(4), for: pain, in: tray.entry)
         model.trayValueCommitted()
         model.undo()
 

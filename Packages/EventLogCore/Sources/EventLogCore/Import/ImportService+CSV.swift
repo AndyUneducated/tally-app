@@ -103,11 +103,14 @@ extension ImportService {
             if let timeColumn {
                 let text = table.cell(row, timeColumn)
                 if !text.isEmpty {
-                    guard let parsedTime = CSVDate.parse(text)?.time else {
+                    guard let parsed = CSVDate.parse(text), let instant = parsed.time else {
                         skipped.append(CSVSkippedRow(line: row.line, problem: .timeNotRecognised(value: text)))
                         continue
                     }
-                    time = parsedTime
+                    // The entry's day is the date column's. A time cell written on another date keeps
+                    // its clock time (and zone) but moves to that day, so the two never disagree.
+                    let shift = parsed.day.days(until: date.day)
+                    time = shift == 0 ? instant : Calendar.current.date(byAdding: .day, value: shift, to: instant)
                 }
             }
             var staged = targets

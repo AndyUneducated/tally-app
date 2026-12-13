@@ -136,6 +136,8 @@ public struct ImportService {
                 } else {
                     summary.newFields += 1
                     let options = Self.claim(f.options, for: f.id, owners: &optionOwners, summary: &summary)
+                    // The editor's rules, whatever the file says: a rating out of 5 or 10, 0 to 3 decimals.
+                    let ratingMax = f.ratingMax >= 10 ? 10 : 5
                     let sort = usedFieldSorts.contains(f.sortIndex) ? (usedFieldSorts.max() ?? -1) + 1 : f.sortIndex
                     usedFieldSorts.insert(sort)
                     var model: FieldDefinition?
@@ -148,15 +150,15 @@ public struct ImportService {
                         field.isDisabled = f.isDisabled
                         field.sortIndex = sort
                         field.unit = f.unit
-                        field.decimals = f.decimals
-                        field.ratingMax = f.ratingMax
+                        field.decimals = min(max(f.decimals, 0), 3)
+                        field.ratingMax = ratingMax
                         field.options = options
                         context.insert(field)
                         journal.inserted(field)
                         field.project = project
                         model = field
                     }
-                    targets[f.id] = FieldTarget(type: type, model: model, optionIDs: Set(options.map(\.id)), ratingMax: f.ratingMax)
+                    targets[f.id] = FieldTarget(type: type, model: model, optionIDs: Set(options.map(\.id)), ratingMax: ratingMax)
                 }
             }
 
@@ -208,7 +210,7 @@ public struct ImportService {
                         case .number(let n): value.number = n
                         case .bool(let b): value.bool = b
                         case .text(let s): value.text = s
-                        case .options(let ids): value.optionIDs = ids
+                        case .options(let ids): value.optionIDs = Self.unique(ids)
                         }
                     }
                 }
@@ -258,10 +260,19 @@ public struct ImportService {
             return FieldValueRange.accepts(n, type: target.type, ratingMax: target.ratingMax)
         case (.bool, .boolean), (.text, .text):
             return true
-        case (.options(let ids), .scale), (.options(let ids), .singleChoice), (.options(let ids), .multiTag):
+        case (.options(let ids), .scale), (.options(let ids), .singleChoice):
+            // One level or one choice, as the app stores it.
+            return ids.count == 1 && target.optionIDs.contains(ids[0])
+        case (.options(let ids), .multiTag):
             return !ids.isEmpty && ids.allSatisfy(target.optionIDs.contains)
         default:
             return false
         }
+    }
+
+    /// `ids` in order, each once.
+    private static func unique(_ ids: [UUID]) -> [UUID] {
+        var seen = Set<UUID>()
+        return ids.filter { seen.insert($0).inserted }
     }
 }

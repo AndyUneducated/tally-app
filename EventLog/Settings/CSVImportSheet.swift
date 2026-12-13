@@ -124,7 +124,8 @@ struct CSVImportSheet: View {
         .listRowBackground(Theme.tile)
         if choices[column] == .newField {
             Picker("Field type", selection: Binding(get: { newType(column) }, set: { newTypes[column] = $0 })) {
-                ForEach(FieldType.allCases, id: \.self) { Text($0.title).tag($0) }
+                // No scale: a new field has no levels for the cells to match (single choice takes them).
+                ForEach(FieldType.allCases.filter { $0 != .scale }, id: \.self) { Text($0.title).tag($0) }
             }
             .listRowBackground(Theme.tile)
             .accessibilityIdentifier("csv-type-\(column)")
