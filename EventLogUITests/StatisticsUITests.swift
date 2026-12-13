@@ -15,10 +15,7 @@ final class StatisticsUITests: XCTestCase {
     }
 
     private func openDetail(_ app: XCUIApplication, chinese: Bool = false) {
-        let tile = app.buttons["tile-\(chinese ? "外卖" : "Takeout")"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 15))
-        tile.press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        app.openDetail(of: chinese ? "外卖" : "Takeout")
     }
 
     /// Swipes until the element is on screen (the list and the page load lazily).

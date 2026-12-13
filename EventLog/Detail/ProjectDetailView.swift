@@ -8,7 +8,6 @@ struct ProjectDetailView: View {
     let project: Project
     let model: HomeModel
 
-    @AppStorage("didLongPress") private var didLongPress = false
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: DetailSheet?
     /// What to open once the current sheet has finished closing (two sheets cannot overlap).
@@ -153,7 +152,6 @@ struct ProjectDetailView: View {
         }
         .projectDeleteAlert($projectToDelete) { delete($0) }
         .saveFailedAlert(model)
-        .onAppear { didLongPress = true }
     }
 
     private var menu: some View {

@@ -104,7 +104,7 @@ struct DataTransfer {
         case .tooLarge:
             "The file is too large to import (over 256 MB)."
         case .fieldMappedTwice:
-            "Two columns go to the same field. Choose a different field for one of them."
+            "Two columns go to the same detail. Choose a different detail for one of them."
         case nil:
             "The import wasn't saved, and nothing changed. Try again."
         }

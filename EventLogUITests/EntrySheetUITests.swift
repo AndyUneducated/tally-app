@@ -23,12 +23,12 @@ final class EntrySheetUITests: XCTestCase {
     }
 
     /// Logs `project` with a tap, then opens the new entry's sheet from the project's history
-    /// (the entry sheet is for editing past entries; touching and holding the tile closes the tray).
+    /// (the entry sheet is for editing past entries; opening the project's editor closes the tray).
     private func openDetails(_ app: XCUIApplication, project: String) {
         let tile = app.buttons["tile-\(project)"]
         tile.tapWhenHittable()
         XCTAssertTrue(app.buttons["tray-undo"].waitForExistence(timeout: 5))
-        tile.press(forDuration: 1.0)
+        app.openDetail(of: project)
         let row = app.buttons.matching(identifier: "history-row").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()

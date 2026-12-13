@@ -58,7 +58,7 @@ final class DetailTrayUITests: XCTestCase {
         app.buttons["tray-done"].tap()
         XCTAssertTrue(app.buttons["tray-done"].waitForNonExistence(timeout: 5))
 
-        tile.press(forDuration: 1.0)
+        app.openDetail(of: tile.tileProject)
         let row = app.buttons.matching(identifier: "history-row").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Medium"), row.label)
@@ -255,9 +255,8 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertTrue(app.textViews["Notes-text"].exists, "its first optional field")
         XCTAssertEqual(app.buttons["tray-all"].label, "All 2 details")
 
-        // The timers are stretched (30 s), so only the long press can have closed the tray.
-        app.buttons["tile-Headache"].press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        // The timers are stretched (30 s), so only opening the editor can have closed the tray.
+        app.openDetail(of: "Headache")
         XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["tile-Dizzy"].waitForExistence(timeout: 5))

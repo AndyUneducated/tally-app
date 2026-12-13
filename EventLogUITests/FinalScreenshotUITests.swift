@@ -22,8 +22,8 @@ final class FinalScreenshotUITests: XCTestCase {
 
     private func launch(chinese: Bool, dark: Bool, largestText: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        // `-didLongPress NO` brings back the first-run hint the simulator remembers as seen.
-        app.launchArguments += ["-inMemoryStore", "-seedDemo", "-seedDemoHistory", "-didLongPress", "NO",
+        // `-didLearnTileGestures NO` brings back the first-run hint the simulator remembers as seen.
+        app.launchArguments += ["-inMemoryStore", "-seedDemo", "-seedDemoHistory", "-didLearnTileGestures", "NO",
                                 "-trayTimeScale", "30"]   // the tray must not vanish mid-capture
         app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
@@ -137,11 +137,11 @@ final class FinalScreenshotUITests: XCTestCase {
             app.buttons["required-cancel"].tap()
 
             // Project editor (top, bottom) and a field editor.
-            XCTAssertTrue(app.buttons["edit-toggle"].waitForExistence(timeout: 5))
-            app.buttons["edit-toggle"].tap()
+            tile.swipeLeft()
+            XCTAssertTrue(app.buttons["tile-edit-\(n.headache)"].waitForExistence(timeout: 5))
             sleep(1)
-            shoot(app, "home-reorder", tag)
-            tile.tap()
+            shoot(app, "home-swipe", tag)
+            app.buttons["tile-edit-\(n.headache)"].tap()
             XCTAssertTrue(app.textFields["editor-name"].waitForExistence(timeout: 5))
             shoot(app, "editor-top", tag)
             for _ in 0..<4 { app.swipeUp(velocity: .fast) }
@@ -155,25 +155,21 @@ final class FinalScreenshotUITests: XCTestCase {
             shoot(app, "field-editor-lower", tag)
             app.navigationBars.buttons.firstMatch.tap()
             app.buttons["editor-cancel"].tap()
-            app.buttons["edit-toggle"].tap()
         }
 
         // Detail page.
-        tile.press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        app.openDetail(of: n.headache)
         sleep(1)
         shoot(app, "detail", tag)
         // A history row with no details ("No details").
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["tile-\(n.water)"].waitForExistence(timeout: 5))
-        app.buttons["tile-\(n.water)"].press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        app.openDetail(of: n.water)
         sleep(1)
         shoot(app, "detail-no-details", tag)
         if largestText { return }
         app.navigationBars.buttons.firstMatch.tap()
-        tile.press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        app.openDetail(of: n.headache)
 
         // Alerts: delete an entry (cancelled), then the menu, archive (confirmed).
         let history = app.buttons.matching(identifier: "history-row").firstMatch

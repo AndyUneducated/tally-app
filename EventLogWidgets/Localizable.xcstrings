@@ -177,7 +177,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 App 填写详情"
+            "value": "打开 App 填写字段"
           }
         }
       }
@@ -187,7 +187,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "数值"
+            "value": "数字"
           }
         }
       }
@@ -227,7 +227,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字"
+            "value": "文本"
           }
         }
       }
@@ -377,7 +377,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "记录 %@"
+            "value": "记录%@"
           }
         }
       }

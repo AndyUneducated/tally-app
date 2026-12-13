@@ -23,7 +23,7 @@ final class CoreFlowUITests: XCTestCase {
     }
 
     private func openDetail(of name: String, in app: XCUIApplication) {
-        app.buttons["tile-\(name)"].press(forDuration: 1.0)
+        app.openDetail(of: name)
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
     }
 

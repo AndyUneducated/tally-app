@@ -16,7 +16,7 @@ struct SinceImportSheet: View {
                 Section {
                     row("New projects", summary.newProjects)
                     row("New entries", summary.newEntries)
-                    if summary.newFields > 0 { row("New fields", summary.newFields) }
+                    if summary.newFields > 0 { row("New details", summary.newFields) }
                     if summary.newOptions > 0 { row("New options", summary.newOptions) }
                     row("New values", summary.newValues)
                     row("Entries already here", summary.existingEntries)

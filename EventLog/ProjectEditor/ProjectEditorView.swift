@@ -7,6 +7,9 @@ import SwiftUI
 struct ProjectEditorView: View {
     let project: Project?
     let model: HomeModel
+    /// Opens the project's history and statistics (from the home screen's editor only; the detail
+    /// page's editor has no such row, its page is right under it).
+    let onShowDetails: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: ProjectDraft
@@ -21,11 +24,14 @@ struct ProjectEditorView: View {
     /// A detail with entries waiting for the delete confirmation.
     @State private var deleting: DraftField?
     @State private var confirmingDiscard = false
+    /// "Discard changes?" was asked on the way to the detail page, not by Cancel.
+    @State private var discardOpensDetails = false
     @FocusState private var nameFocused: Bool
 
-    init(project: Project?, model: HomeModel) {
+    init(project: Project?, model: HomeModel, onShowDetails: (() -> Void)? = nil) {
         self.project = project
         self.model = model
+        self.onShowDetails = onShowDetails
         _draft = State(initialValue: project.map { model.draft(for: $0) } ?? model.newDraft())
     }
 
@@ -38,6 +44,24 @@ struct ProjectEditorView: View {
                         .submitLabel(.done)
                         .accessibilityIdentifier("editor-name")
                         .listRowBackground(Theme.tile)
+                }
+                if project != nil, onShowDetails != nil {
+                    Section {
+                        Button(action: showDetails) {
+                            HStack {
+                                Label("History & statistics", systemImage: "chart.bar.xaxis")
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .scaledFont(13, weight: .semibold, relativeTo: .footnote)
+                                    .foregroundStyle(Theme.textMuted)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("editor-details")
+                        .listRowBackground(Theme.tile)
+                    }
                 }
                 fieldsSection
                 ProjectAppearanceSection(colorIndex: $draft.colorIndex) {
@@ -87,8 +111,11 @@ struct ProjectEditorView: View {
         }
         .interactiveDismissDisabled(draft.isDirty)
         .alert("Discard changes?", isPresented: $confirmingDiscard) {
-            Button("Discard", role: .destructive) { dismiss() }
-            Button("Keep editing", role: .cancel) {}
+            Button("Discard", role: .destructive) {
+                dismiss()
+                if discardOpensDetails { onShowDetails?() }
+            }
+            Button("Keep editing", role: .cancel) { discardOpensDetails = false }
         }
         .alert("Couldn't save", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
@@ -105,7 +132,7 @@ struct ProjectEditorView: View {
             ForEach(draft.fields) { field in
                 Button { path.append(field.id) } label: {
                     HStack {
-                        FieldRow(field: field)
+                        FieldRow(field: field, tint: Theme.projectColor(draft.colorIndex))
                         Image(systemName: "chevron.right")
                             .scaledFont(13, weight: .semibold, relativeTo: .footnote)
                             .foregroundStyle(Theme.textMuted)
@@ -129,7 +156,7 @@ struct ProjectEditorView: View {
             .accessibilityIdentifier("add-field")
             .listRowBackground(Theme.tile)
         } header: {
-            Text("Details (optional)")
+            Text("Details")
         }
     }
 
@@ -141,7 +168,19 @@ struct ProjectEditorView: View {
     }
 
     private func cancel() {
+        discardOpensDetails = false
         if draft.isDirty { confirmingDiscard = true } else { dismiss() }
+    }
+
+    /// Unsaved edits are asked about first, as on Cancel.
+    private func showDetails() {
+        if draft.isDirty {
+            discardOpensDetails = true
+            confirmingDiscard = true
+        } else {
+            dismiss()
+            onShowDetails?()
+        }
     }
 
     private func save() {
@@ -151,6 +190,8 @@ struct ProjectEditorView: View {
 
 private struct FieldRow: View {
     let field: DraftField
+    /// The project's color, for the required mark.
+    let tint: Color
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -159,10 +200,20 @@ private struct FieldRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout())
         layout {
-            if field.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("Add a name").foregroundStyle(Theme.danger)
-            } else {
-                Text(verbatim: field.name).foregroundStyle(field.isDisabled ? Theme.textMuted : Theme.textPrimary)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                if field.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("Add a name").foregroundStyle(Theme.danger)
+                } else {
+                    Text(verbatim: field.name).foregroundStyle(field.isDisabled ? Theme.textMuted : Theme.textPrimary)
+                }
+                if field.isRequired {
+                    // A small asterisk in the project's color, the usual mark for "must be filled".
+                    Image(systemName: "asterisk")
+                        .scaledFont(10, weight: .bold, relativeTo: .caption2)
+                        .foregroundStyle(field.isDisabled ? Theme.textMuted : tint)
+                        .accessibilityLabel(Text("Required"))
+                        .accessibilityIdentifier("field-required-mark")
+                }
             }
             if !typeSize.isAccessibilitySize { Spacer() }
             Text(detail)

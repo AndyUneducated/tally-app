@@ -1,7 +1,8 @@
 import EventLogCore
 import SwiftUI
 
-/// One field of the project editor. Edits the draft only; the project editor's "Done" writes it.
+/// One field of the project editor. Edits the draft only; the project editor's "Done" writes it
+/// (the page itself says nothing about it: going back keeps the edits in the draft).
 struct FieldEditorView: View {
     @Binding var field: DraftField
     /// Called after this page has closed, when the user confirms "Delete detail".
@@ -29,8 +30,6 @@ struct FieldEditorView: View {
                 Toggle("Hide this detail", isOn: $field.isDisabled)
                     .accessibilityIdentifier("field-disabled")
                     .listRowBackground(Theme.tile)
-            } footer: {
-                Text("A hidden detail isn't shown when you log. Its entries are kept.")
             }
             Section {
                 Button("Delete detail", role: .destructive) { confirmingDelete = true }
@@ -38,12 +37,6 @@ struct FieldEditorView: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("field-delete")
                     .listRowBackground(Theme.tile)
-            }
-            Section {
-            } footer: {
-                // Edits here belong to the project's draft; the editor's Done writes them.
-                Text("Changes are saved when you tap Done.")
-                    .accessibilityIdentifier("field-editor-footer")
             }
         }
         // Reorderable options always show their drag handles: no separate "Reorder" step.
@@ -73,20 +66,15 @@ struct FieldEditorView: View {
                 .accessibilityIdentifier("field-type")
                 .listRowBackground(Theme.tile)
             } else {
+                // Entries exist: the type is shown, not offered.
                 LabeledContent {
                     Text(field.type.title).foregroundStyle(Theme.textMuted)
                 } label: {
-                    Label {
-                        Text("Type")
-                    } icon: {
-                        Image(systemName: "lock.fill").foregroundStyle(Theme.textMuted)
-                    }
+                    Text("Type")
                 }
                 .accessibilityIdentifier("field-type-locked")
                 .listRowBackground(Theme.tile)
             }
-        } footer: {
-            if !field.canChangeType { Text("Entries exist, so the type is locked.") }
         }
     }
 
@@ -122,17 +110,11 @@ struct FieldEditorView: View {
                     LabeledContent {
                         Text(verbatim: "\(field.ratingMax)").monospacedDigit().foregroundStyle(Theme.textMuted)
                     } label: {
-                        Label {
-                            Text("Maximum")
-                        } icon: {
-                            Image(systemName: "lock.fill").foregroundStyle(Theme.textMuted)
-                        }
+                        Text("Maximum")
                     }
                     .accessibilityIdentifier("field-rating-max-locked")
                     .listRowBackground(Theme.tile)
                 }
-            } footer: {
-                if !field.canChangeRatingMax { Text("Entries exist, so the maximum is locked.") }
             }
         case .scale, .singleChoice, .multiTag:
             OptionsEditor(field: $field)

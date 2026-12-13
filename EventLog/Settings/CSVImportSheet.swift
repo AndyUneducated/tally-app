@@ -106,7 +106,7 @@ struct CSVImportSheet: View {
             if table.values(in: column).allSatisfy({ CSVDate.parse($0)?.time != nil }) {
                 Text("Time of day").tag(Choice.time)
             }
-            Text("New field").tag(Choice.newField)
+            Text("New detail").tag(Choice.newField)
             ForEach(targetFields.filter { !taken.contains($0.id) }) { field in
                 Text(verbatim: field.name).tag(Choice.field(field.id))
             }
@@ -123,7 +123,7 @@ struct CSVImportSheet: View {
         }
         .listRowBackground(Theme.tile)
         if choices[column] == .newField {
-            Picker("Field type", selection: Binding(get: { newType(column) }, set: { newTypes[column] = $0 })) {
+            Picker("Detail type", selection: Binding(get: { newType(column) }, set: { newTypes[column] = $0 })) {
                 // No scale: a new field has no levels for the cells to match (single choice takes them).
                 ForEach(FieldType.allCases.filter { $0 != .scale }, id: \.self) { Text($0.title).tag($0) }
             }
@@ -229,12 +229,12 @@ struct CSVImportSheet: View {
         }
     }
 
-    /// "Line 12: date not recognised (“yesterday”)" and the like.
+    /// "Line 12: date not recognized (“yesterday”)" and the like.
     static func describe(_ row: CSVSkippedRow) -> String {
         let line = row.line
         switch row.problem {
-        case .dateNotRecognised(let value): return String(localized: "Line \(line): date not recognised (“\(value)”)")
-        case .timeNotRecognised(let value): return String(localized: "Line \(line): time not recognised (“\(value)”)")
+        case .dateNotRecognised(let value): return String(localized: "Line \(line): date not recognized (“\(value)”)")
+        case .timeNotRecognised(let value): return String(localized: "Line \(line): time not recognized (“\(value)”)")
         case .notANumber(let column, let value): return String(localized: "Line \(line), \(column): “\(value)” isn't a number")
         case .notAWholeNumber(let column, let value): return String(localized: "Line \(line), \(column): “\(value)” isn't a whole number")
         case .notADuration(let column, let value): return String(localized: "Line \(line), \(column): “\(value)” isn't a number of minutes")

@@ -285,7 +285,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "详情"
+            "value": "字段"
           }
         }
       }
@@ -336,16 +336,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑项目"
-          }
-        }
-      }
-    },
-    "Field type": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字段类型"
           }
         }
       }
@@ -550,16 +540,6 @@
         }
       }
     },
-    "None": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无"
-          }
-        }
-      }
-    },
     "Number": {
       "localizations": {
         "zh-Hans": {
@@ -676,16 +656,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "立即为某个项目记录一次。"
-          }
-        }
-      }
-    },
-    "Reorder": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "排序"
           }
         }
       }
@@ -1014,16 +984,6 @@
         }
       }
     },
-    "Entries exist, so the maximum is locked.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已有记录，上限已锁定。"
-          }
-        }
-      }
-    },
     "Toggle sign": {
       "localizations": {
         "zh-Hans": {
@@ -1214,16 +1174,6 @@
         }
       }
     },
-    "Details (optional)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字段（可选）"
-          }
-        }
-      }
-    },
     "Add detail": {
       "localizations": {
         "zh-Hans": {
@@ -1250,16 +1200,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已隐藏"
-          }
-        }
-      }
-    },
-    "A hidden detail isn't shown when you log. Its entries are kept.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏后记录时不再显示该字段，已有记录会保留。"
           }
         }
       }
@@ -1300,26 +1240,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "补记一条"
-          }
-        }
-      }
-    },
-    "Tap to log. Touch and hold for details.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "轻点记录，长按查看详情。"
-          }
-        }
-      }
-    },
-    "Entries exist, so the type is locked.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已有记录，类型已锁定。"
           }
         }
       }
@@ -1369,17 +1289,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无详情"
-          }
-        }
-      }
-    },
-    "Changes are saved when you tap Done.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点“完成”后保存修改。"
+            "value": "未填写"
           }
         }
       }
@@ -1570,16 +1480,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新记录"
-          }
-        }
-      }
-    },
-    "New fields": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新字段"
           }
         }
       }
@@ -1800,38 +1700,6 @@
         }
       }
     },
-    "Line %lld: date not recognised (“%@”)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %1$lld 行：无法识别日期（“%2$@”）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Line %1$lld: date not recognised (“%2$@”)"
-          }
-        }
-      }
-    },
-    "Line %lld: time not recognised (“%@”)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %1$lld 行：无法识别时刻（“%2$@”）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Line %1$lld: time not recognised (“%2$@”)"
-          }
-        }
-      }
-    },
     "Line %lld, %@: “%@” isn't a number": {
       "localizations": {
         "zh-Hans": {
@@ -1948,16 +1816,6 @@
         }
       }
     },
-    "New field": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新字段"
-          }
-        }
-      }
-    },
     "New values": {
       "localizations": {
         "zh-Hans": {
@@ -1994,16 +1852,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件太大，无法导入（超过 256 MB）。"
-          }
-        }
-      }
-    },
-    "Two columns go to the same field. Choose a different field for one of them.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有两列对应到了同一个字段，请为其中一列另选字段。"
           }
         }
       }
@@ -3444,6 +3292,118 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Line %lld: date not recognized (“%@”)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行：无法识别日期（“%2$@”）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld: date not recognized (“%2$@”)"
+          }
+        }
+      }
+    },
+    "Line %lld: time not recognized (“%@”)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 行：无法识别时刻（“%2$@”）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld: time not recognized (“%2$@”)"
+          }
+        }
+      }
+    },
+    "Two columns go to the same detail. Choose a different detail for one of them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有两列对应到了同一个字段，请为其中一列另选字段。"
+          }
+        }
+      }
+    },
+    "Detail type": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字段类型"
+          }
+        }
+      }
+    },
+    "New details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新字段"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑"
+          }
+        }
+      }
+    },
+    "Move earlier": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前移"
+          }
+        }
+      }
+    },
+    "Move later": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后移"
+          }
+        }
+      }
+    },
+    "History & statistics": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史与统计"
+          }
+        }
+      }
+    },
+    "Tap to log. Swipe left to edit. Touch and hold to reorder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点记录，左滑编辑，长按拖动排序。"
           }
         }
       }

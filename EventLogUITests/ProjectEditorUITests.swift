@@ -198,8 +198,7 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tray-done"].waitForNonExistence(timeout: 5))
 
         // Back in the editor, the field that now has data is locked.
-        app.buttons["edit-toggle"].tap()
-        tile.tap()
+        app.openEditor(of: n.project)
         XCTAssertTrue(app.buttons["field-\(n.price)"].waitForExistence(timeout: 5))
         app.buttons["field-\(n.price)"].tap()
         XCTAssertTrue(app.otherElements["field-type-locked"].waitForExistence(timeout: 5) || app.staticTexts["field-type-locked"].exists
@@ -223,8 +222,7 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertTrue(medium.waitForExistence(timeout: 5))
         medium.tap()
 
-        app.buttons["edit-toggle"].tap()
-        app.buttons["tile-Headache"].tap()
+        app.openEditor(of: "Headache")
         let severity = app.buttons["field-\(n.severity)"]
         XCTAssertTrue(severity.waitForExistence(timeout: 5))
         severity.tap()
@@ -245,7 +243,7 @@ final class ProjectEditorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["editor-cancel"].waitForNonExistence(timeout: 5))
 
         // Cancel discarded the deletion.
-        app.buttons["tile-Headache"].tap()
+        app.openEditor(of: "Headache")
         XCTAssertTrue(app.buttons["field-\(n.pills)"].waitForExistence(timeout: 5))
         shoot(app, "editor-handles")
     }
@@ -259,9 +257,7 @@ final class ProjectEditorUITests: XCTestCase {
         app.launch()
 
         // The statistics page is open once, so its loaded snapshot holds the field about to go.
-        let tile = app.buttons["tile-Takeout"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 5))
-        tile.press(forDuration: 1.0)
+        app.openDetail(of: "Takeout")
         let allStats = app.buttons["detail-all-stats"]
         XCTAssertTrue(allStats.waitForExistence(timeout: 5))
         allStats.tap()

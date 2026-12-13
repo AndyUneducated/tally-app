@@ -26,10 +26,7 @@ final class AdvancedUITests: XCTestCase {
     }
 
     private func openDetail(_ app: XCUIApplication, _ name: String) {
-        let tile = app.buttons["tile-\(name)"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 15))
-        tile.press(forDuration: 1.0)
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        app.openDetail(of: name)
     }
 
     private func flip(_ toggle: XCUIElement) {
