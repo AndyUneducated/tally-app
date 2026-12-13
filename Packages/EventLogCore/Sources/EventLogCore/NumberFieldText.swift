@@ -22,10 +22,10 @@ public struct NumberFieldText: Equatable, Sendable {
         text = Self.display(stored, decimals: decimals, locale: locale)
     }
 
-    /// Edited, non-blank text that is not a number. The stored value is unchanged meanwhile, and a
+    /// Edited, non-blank text that is not a number a field can hold. The stored value is unchanged meanwhile, and a
     /// required-fields sheet must not treat the field as filled.
     public var hasInvalidText: Bool {
-        isDirty && !Self.isBlank(text) && NumberParsing.parse(text, locale: locale) == nil
+        isDirty && !Self.isBlank(text) && parsed == nil
     }
 
     /// Every keystroke: parseable text becomes that number, blank text unsets, junk changes nothing.
@@ -67,8 +67,14 @@ public struct NumberFieldText: Equatable, Sendable {
 
     private func pendingChange() -> Change {
         if Self.isBlank(text) { return .clear }
-        if let number = NumberParsing.parse(text, locale: locale) { return .set(number) }
+        if let number = parsed { return .set(number) }
         return .none
+    }
+
+    /// The text as a number a field can hold: beyond `FieldValueRange.limit` it is invalid text,
+    /// like junk, so nothing is stored that an import would refuse.
+    private var parsed: Double? {
+        NumberParsing.parse(text, locale: locale).flatMap { abs($0) <= FieldValueRange.limit ? $0 : nil }
     }
 
     private static func isBlank(_ text: String) -> Bool {

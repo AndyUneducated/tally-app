@@ -251,37 +251,17 @@ public struct ImportService {
     }
 
     /// The value is of the field's kind, and every option it names is one of that field's.
-    /// Numbers follow the CSV rules: a rating is a whole number from 1 to the maximum, a count a
-    /// whole number from 0, a duration 0 ... 10 million minutes, any number finite with
-    /// |x| ≤ 1e12.
+    /// Numbers follow `FieldValueRange`, the rule every write uses.
     private static func fits(_ value: ExportScalar, _ target: FieldTarget) -> Bool {
         switch (value, target.type) {
         case (.number(let n), .number), (.number(let n), .count), (.number(let n), .rating), (.number(let n), .duration):
-            return ImportRange.accepts(n, type: target.type, ratingMax: target.ratingMax)
+            return FieldValueRange.accepts(n, type: target.type, ratingMax: target.ratingMax)
         case (.bool, .boolean), (.text, .text):
             return true
         case (.options(let ids), .scale), (.options(let ids), .singleChoice), (.options(let ids), .multiTag):
             return !ids.isEmpty && ids.allSatisfy(target.optionIDs.contains)
         default:
             return false
-        }
-    }
-}
-
-/// The numbers an import accepts, the same for a Since export and a CSV file: a rating is a whole
-/// number from 1 to the maximum, a count a whole number 0 ... 1e12, a duration 0 ... 10 million
-/// minutes, any number finite with |x| <= 1e12.
-enum ImportRange {
-    static let limit = 1e12
-
-    static func accepts(_ n: Double, type: FieldType, ratingMax: Int) -> Bool {
-        guard n.isFinite else { return false }
-        switch type {
-        case .number: return abs(n) <= limit
-        case .count: return n == n.rounded() && n >= 0 && n <= limit
-        case .rating: return n == n.rounded() && n >= 1 && n <= Double(ratingMax)
-        case .duration: return n >= 0 && n <= StatsField.maxDurationMinutes
-        default: return false
         }
     }
 }

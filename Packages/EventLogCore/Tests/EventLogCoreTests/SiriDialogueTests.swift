@@ -70,6 +70,16 @@ import Testing
     #expect(steps[0].kind == .choice([kind.options[1]]))
 }
 
+@Test @MainActor func numberAndCountAnswersBeyondTheLimitAreRefused() throws {
+    let fx = try DialogueFixture()
+    let amount = try fx.required("Amount", .number)
+    let pills = try fx.required("Pills", .count)
+    var dialogue = SiriDialogue(steps: fx.steps())
+    #expect(throws: SiriDialogueError.invalid(fieldName: "Amount")) { try dialogue.answer(.number(5e12), field: amount) }
+    try dialogue.answer(.number(FieldValueRange.limit), field: amount)
+    #expect(throws: SiriDialogueError.invalid(fieldName: "Pills")) { try dialogue.answer(.number(FieldValueRange.limit + 1), field: pills) }
+}
+
 @Test @MainActor func ratingAnswersAreValidatedLikeTheApp() throws {
     let fx = try DialogueFixture()
     let level = try fx.required("Level", .rating)

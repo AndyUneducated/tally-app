@@ -28,21 +28,10 @@ public struct StatsField: Sendable, Equatable, Identifiable {
         self.options = options
     }
 
-    /// The largest duration statistics accept: 10 million minutes (about 19 years).
-    public static let maxDurationMinutes = 1e7
-
-    /// Whether a number can be a value of this field: a rating is a whole number from 1 to its
-    /// maximum, a duration 0 ... `maxDurationMinutes` minutes, a count a whole number from 0, any
-    /// number finite. Values that fail are left out of the statistics (imports and old builds
-    /// could store them).
+    /// Whether a number can be a value of this field (`FieldValueRange`). Values that fail are
+    /// left out of the statistics (builds before 0.6.12 could store them).
     public func accepts(_ n: Double) -> Bool {
-        guard n.isFinite else { return false }
-        switch type {
-        case .rating: return n == n.rounded() && n >= 1 && n <= Double(ratingMax)
-        case .duration: return n >= 0 && n <= Self.maxDurationMinutes
-        case .count: return n == n.rounded() && n >= 0 && n <= StatisticsText.limit
-        default: return abs(n) <= StatisticsText.limit
-        }
+        FieldValueRange.accepts(n, type: type, ratingMax: ratingMax)
     }
 
     @MainActor

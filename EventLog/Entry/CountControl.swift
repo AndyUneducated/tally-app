@@ -32,7 +32,7 @@ struct CountControl: View {
                     .foregroundStyle(Theme.textMuted)
                     .accessibilityIdentifier("\(field.name)-count")
             }
-            stepper("plus", label: "Increase", id: "plus", disabled: false) { value = .number(Double((count ?? 0) + 1)) }
+            stepper("plus", label: "Increase", id: "plus", disabled: Double(count ?? 0) >= FieldValueRange.limit) { value = .number(Double((count ?? 0) + 1)) }
             Spacer(minLength: 0)
             if count != nil {
                 Button("Clear") { value = nil }

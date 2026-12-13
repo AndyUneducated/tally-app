@@ -6,6 +6,8 @@ public enum EntryServiceError: Error, Equatable {
     case missingRequired([UUID])
     /// An hour outside 0...23 or a minute outside 0...59.
     case invalidTime
+    /// A number outside `FieldValueRange` for its field.
+    case valueOutOfRange
 }
 
 /// What a one-tap log from outside the app (Siri, the widget) did.
@@ -76,7 +78,8 @@ public struct EntryService {
     }
 
     /// Creates an entry with initial values. Throws `missingRequired` (and creates nothing) when an
-    /// enabled required field has no value; throws `typeMismatch` (and creates nothing) on a bad input.
+    /// enabled required field has no value; throws `typeMismatch` or
+    /// `valueOutOfRange` (and creates nothing) on a bad input.
     /// A nil `day` means "now": today in `calendar`, with `occurredAt = now`.
     @discardableResult
     public func log(
@@ -247,7 +250,10 @@ public struct EntryService {
     /// Checks the input matches the field type and returns it in stored form; nil means "unset".
     private static func normalized(_ input: FieldInput, for field: FieldDefinition) throws -> FieldInput? {
         switch (input, field.type) {
-        case (.number, .number), (.number, .count), (.number, .rating), (.number, .duration):
+        case (.number(let n), .number), (.number(let n), .count), (.number(let n), .rating), (.number(let n), .duration):
+            guard FieldValueRange.accepts(n, type: field.type, ratingMax: field.ratingMax) else {
+                throw EntryServiceError.valueOutOfRange
+            }
             return input
         case (.bool, .boolean):
             return input

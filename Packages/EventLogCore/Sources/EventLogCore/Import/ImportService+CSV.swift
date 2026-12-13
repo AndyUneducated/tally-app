@@ -192,9 +192,9 @@ extension ImportService {
         var problem: CSVRowProblem
     }
 
-    /// A number of the column's kind inside `ImportRange`, else "out of range".
+    /// A number of the column's kind inside `FieldValueRange`, else "out of range".
     private static func ranged(_ n: Double, _ column: ColumnTarget, _ text: String) -> Result<FieldInput?, Problem> {
-        guard ImportRange.accepts(n, type: column.type, ratingMax: column.ratingMax) else {
+        guard FieldValueRange.accepts(n, type: column.type, ratingMax: column.ratingMax) else {
             return .failure(Problem(problem: .outOfRange(column: column.name, value: text)))
         }
         return .success(.number(n))

@@ -15,11 +15,21 @@ struct StatisticsReviewFixTests {
         let stars = try projects.addField(to: p, name: "Stars", type: .rating)    // max 5
         let wait = try projects.addField(to: p, name: "Wait", type: .duration)
         let samples: [(Double?, Double?)] = [(4, 30), (8, -5), (1e300, 2e7), (2.5, 1e7), (0, 0)]
+        // Written straight into the model, as a build before 0.6.12 could (EntryService now
+        // refuses these values): the statistics must still leave them out.
+        func storeRaw(_ n: Double, _ field: FieldDefinition, _ entry: Entry) {
+            let value = FieldValue()
+            context.insert(value)
+            value.entry = entry
+            value.field = field
+            value.number = n
+        }
         for (rating, minutes) in samples {
             let e = try log.logPast(p, on: day(20261101))
-            if let rating { try log.setValue(.number(rating), for: stars, in: e) }
-            if let minutes { try log.setValue(.number(minutes), for: wait, in: e) }
+            if let rating { storeRaw(rating, stars, e) }
+            if let minutes { storeRaw(minutes, wait, e) }
         }
+        try context.save()
         let snapshot = StatisticsSnapshot(project: p)
         let ratings = snapshot.entries.compactMap { $0.values[stars.id] }
         let waits = snapshot.entries.compactMap { $0.values[wait.id] }

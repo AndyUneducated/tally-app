@@ -60,7 +60,7 @@ public enum CSVRowProblem: Equatable, Sendable {
     case notADuration(column: String, value: String)
     case notYesOrNo(column: String, value: String)
     /// A number outside the import ranges: a rating outside 1…max, a duration over 10 million
-    /// minutes, a count or number beyond 1e12 (see `ImportRange`).
+    /// minutes, a count or number beyond 1e12 (see `FieldValueRange`).
     case outOfRange(column: String, value: String)
     /// A level that is not one of the field's levels (levels are never added by an import).
     case unknownLevel(column: String, value: String)

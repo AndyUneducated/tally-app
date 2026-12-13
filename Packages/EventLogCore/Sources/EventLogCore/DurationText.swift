@@ -6,7 +6,7 @@ public enum DurationText {
     /// Whole minutes: under an hour "45m", whole hours "2h", otherwise "1h 30m".
     public static func format(minutes: Double, locale: Locale = .current) -> String {
         // Clamped first: `Int(_:)` traps on a huge or non-finite value (an imported one, say).
-        let safe = minutes.isFinite ? min(max(minutes, 0), 1e7) : 0
+        let safe = minutes.isFinite ? min(max(minutes, 0), FieldValueRange.maxDurationMinutes) : 0
         let total = Int(safe.rounded())
         return format(hours: total < 60 ? nil : total / 60, minutes: total % 60 == 0 && total >= 60 ? nil : total % 60, locale: locale)
     }

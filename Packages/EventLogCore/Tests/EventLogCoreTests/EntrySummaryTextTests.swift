@@ -102,10 +102,10 @@ private let en = Locale(identifier: "en_US")
     let entry = try fx.entries.log(fx.project, on: nil, values: [
         severity.id: .options([fx.optionID("Severe", in: severity)]),
         medicine.id: .bool(true),
-        pain.id: .number(7),
+        pain.id: .number(4),
     ])
     let parts = EntrySummaryText.parts(for: entry, noWord: "No", locale: en)
-    #expect(parts.map { $0.replacingOccurrences(of: "\u{2060}", with: "") } == ["Severe", "Took medicine", "7/5"])
+    #expect(parts.map { $0.replacingOccurrences(of: "\u{2060}", with: "") } == ["Severe", "Took medicine", "4/5"])
     let text = EntrySummaryText.summary(for: entry, noWord: "No", locale: en)
     #expect(text == parts.joined(separator: EntrySummaryText.separator))
     // Every breakable space sits inside a value, never next to a separator.
