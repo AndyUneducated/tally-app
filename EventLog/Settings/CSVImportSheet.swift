@@ -26,6 +26,9 @@ struct CSVImportSheet: View {
     @State private var newTypes: [Int: FieldType] = [:]
     @State private var skipsDuplicates = true
     @State private var preview: CSVImportResult?
+    /// The plan `preview` is of; Import waits until it is the current one.
+    @State private var previewedPlan: CSVImportPlan?
+    @State private var isImporting = false
     @State private var failure: String?
 
     var body: some View {
@@ -60,7 +63,7 @@ struct CSVImportSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import", action: runImport)
-                        .disabled((preview?.importedRows ?? 0) == 0 || (targetID == nil && trimmedName.isEmpty))
+                        .disabled((preview?.importedRows ?? 0) == 0 || previewedPlan != plan || (targetID == nil && trimmedName.isEmpty))
                         .accessibilityIdentifier("import-confirm")
                 }
             }
@@ -70,9 +73,10 @@ struct CSVImportSheet: View {
                 Text(verbatim: failure ?? "")
             }
         }
+        .busyOverlay(isImporting)
         .presentationDetents([.large])
         .onAppear(perform: setUp)
-        .onChange(of: plan) { updatePreview() }
+        .task(id: plan) { await updatePreview() }
         .onChange(of: targetID) { resetChoices() }
         .onChange(of: dateColumn) { resetChoices() }
     }
@@ -221,21 +225,32 @@ struct CSVImportSheet: View {
             }
         }
         choices = next
-        updatePreview()
     }
 
-    private func updatePreview() {
-        preview = try? transfer.previewCSV(table, plan: plan)
+    private func updatePreview() async {
+        let plan = plan
+        // Typing a name or changing several columns: only the last state is worth counting.
+        if preview != nil { try? await Task.sleep(for: .milliseconds(150)) }
+        guard !Task.isCancelled else { return }
+        let next = try? await transfer.previewCSV(table, plan: plan)
+        guard !Task.isCancelled else { return }
+        preview = next
+        previewedPlan = plan
     }
 
     private func runImport() {
-        do {
-            let result = try transfer.importCSV(table, plan: plan)
-            var text = String(localized: "Rows imported: \(result.importedRows).")
-            if !result.skipped.isEmpty { text += " " + String(localized: "Rows skipped: \(result.skipped.count).") }
-            onDone(TransferState.Message(title: "Import complete", text: text))
-        } catch {
-            failure = String(localized: DataTransfer.message(for: error))
+        guard !isImporting else { return }
+        isImporting = true
+        Task {
+            defer { isImporting = false }
+            do {
+                let result = try await transfer.importCSV(table, plan: plan)
+                var text = String(localized: "Rows imported: \(result.importedRows).")
+                if !result.skipped.isEmpty { text += " " + String(localized: "Rows skipped: \(result.skipped.count).") }
+                onDone(TransferState.Message(title: "Import complete", text: text))
+            } catch {
+                failure = String(localized: DataTransfer.message(for: error))
+            }
         }
     }
 

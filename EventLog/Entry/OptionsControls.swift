@@ -67,7 +67,7 @@ struct RatingControl: View {
     @Binding var value: FieldInput?
 
     private var rating: Int? {
-        if case .number(let number)? = value { Int(number) } else { nil }
+        if case .number(let number)? = value { StatisticsText.clampedInt(number) } else { nil }
     }
 
     var body: some View {

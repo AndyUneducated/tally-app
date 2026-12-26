@@ -13,7 +13,7 @@ struct CountControl: View {
     private var glyph: CGFloat { min(scaledGlyph, 24) }
 
     private var count: Int? {
-        if case .number(let number)? = value { Int(number) } else { nil }
+        if case .number(let number)? = value { StatisticsText.clampedInt(number) } else { nil }
     }
 
     var body: some View {

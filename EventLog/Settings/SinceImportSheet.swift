@@ -9,6 +9,7 @@ struct SinceImportSheet: View {
     let onDone: (TransferState.Message?) -> Void
 
     @State private var failure: String?
+    @State private var isImporting = false
 
     var body: some View {
         NavigationStack {
@@ -54,6 +55,7 @@ struct SinceImportSheet: View {
                 Text(verbatim: failure ?? "")
             }
         }
+        .busyOverlay(isImporting)
         .presentationDetents([.medium, .large])
     }
 
@@ -73,13 +75,18 @@ struct SinceImportSheet: View {
     }
 
     private func runImport() {
-        do {
-            let result = try transfer.importArchive(document)
-            onDone(TransferState.Message(
-                title: "Import complete",
-                text: String(localized: "New projects: \(result.newProjects). New entries: \(result.newEntries).")))
-        } catch {
-            failure = String(localized: DataTransfer.message(for: error))
+        guard !isImporting else { return }
+        isImporting = true
+        Task {
+            defer { isImporting = false }
+            do {
+                let result = try await transfer.importArchive(document)
+                onDone(TransferState.Message(
+                    title: "Import complete",
+                    text: String(localized: "New projects: \(result.newProjects). New entries: \(result.newEntries).")))
+            } catch {
+                failure = String(localized: DataTransfer.message(for: error))
+            }
         }
     }
 }

@@ -32,6 +32,9 @@ final class HomeModel {
     @ObservationIgnored let trayTimeScale: Double
     @ObservationIgnored private let projectListDidChange: () -> Void
     @ObservationIgnored let widgetsDidChange: () -> Void
+    /// Set by `AppSession` for a store that is a file: the app's own backups, and going back to one.
+    @ObservationIgnored var backups: BackupStore?
+    @ObservationIgnored var restoreBackup: (Backup) -> Void = { _ in }
     /// The advanced switches (spec 7.2) and the overdue reminders they drive.
     @ObservationIgnored let advanced: AdvancedSettingsModel
     @ObservationIgnored let reminders: ReminderSync
@@ -195,9 +198,11 @@ final class HomeModel {
         return done
     }
 
-    /// Deletes the project and all its entries for good.
+    /// Deletes the project and all its entries. A backup is made first; a full disk must not stop
+    /// someone from deleting, so one that fails does not either.
     @discardableResult
     func delete(_ project: Project) -> Bool {
+        _ = try? backups?.make(.delete)
         var done = true
         do { try projectService.delete(project) } catch { done = false; saveFailed = true }
         projectListChanged()

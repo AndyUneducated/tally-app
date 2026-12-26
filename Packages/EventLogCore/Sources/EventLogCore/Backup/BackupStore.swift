@@ -74,12 +74,6 @@ public struct BackupStore: Sendable {
 
     // MARK: - When the store will not open
 
-    /// A store file that is there but empty: SQLite would silently start a new one in its place.
-    public var storeIsEmptyFile: Bool {
-        let size = (try? FileManager.default.attributesOfItem(atPath: storeURL.path)[.size] as? NSNumber)?.intValue
-        return size == 0
-    }
-
     /// Puts `backup` (nil: nothing, for a new store) where a store that cannot be opened is. The
     /// unreadable files are moved into the backup folder, never deleted, and moved back if this fails.
     /// Only for a store nobody has open.

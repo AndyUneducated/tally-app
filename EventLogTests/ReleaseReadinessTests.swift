@@ -42,15 +42,16 @@ struct ReleaseReadinessTests {
             let url = try #require(bundle.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
             return try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
         }
-        func reasons(_ plist: [String: Any]) -> Set<String> {
+        func reasons(_ plist: [String: Any], _ api: String = "UserDefaults") -> Set<String> {
             let types = plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]] ?? []
-            return Set(types.filter { $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults" }
+            return Set(types.filter { $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategory\(api)" }
                 .flatMap { $0["NSPrivacyAccessedAPITypeReasons"] as? [String] ?? [] })
         }
         let app = try manifest(.main)
         #expect(app["NSPrivacyTracking"] as? Bool == false)
         #expect((app["NSPrivacyCollectedDataTypes"] as? [Any])?.isEmpty == true)
         #expect(reasons(app) == ["CA92.1", "1C8F.1"])
+        #expect(reasons(app, "FileTimestamp") == ["C617.1"])
 
         let widgetURL = try #require(Bundle.main.builtInPlugInsURL?.appending(path: "EventLogWidgets.appex"))
         let widget = try manifest(try #require(Bundle(url: widgetURL)))

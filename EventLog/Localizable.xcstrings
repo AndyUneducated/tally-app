@@ -630,16 +630,6 @@
         }
       }
     },
-    "Quit the app and open it again. If this keeps happening, restart your device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请退出 App 后重新打开。如果仍然出现，请重启设备。"
-          }
-        }
-      }
-    },
     "Rating": {
       "localizations": {
         "zh-Hans": {
@@ -3428,6 +3418,326 @@
           "stringUnit": {
             "state": "translated",
             "value": "有 %lld 行的日期、时间和字段都相同。"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份"
+          }
+        }
+      }
+    },
+    "Back up now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即备份"
+          }
+        }
+      }
+    },
+    "No backups yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有备份"
+          }
+        }
+      }
+    },
+    "Tap a backup to restore it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一个备份即可恢复。"
+          }
+        }
+      }
+    },
+    "Restoring…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢复…"
+          }
+        }
+      }
+    },
+    "Working…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理…"
+          }
+        }
+      }
+    },
+    "Backup restored": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复备份"
+          }
+        }
+      }
+    },
+    "Couldn't restore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法恢复"
+          }
+        }
+      }
+    },
+    "Couldn't back up": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法备份"
+          }
+        }
+      }
+    },
+    "Restore this backup?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复这个备份？"
+          }
+        }
+      }
+    },
+    "Restore the latest backup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复最近的备份"
+          }
+        }
+      }
+    },
+    "Share the data files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享数据文件"
+          }
+        }
+      }
+    },
+    "Start with empty data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从空数据开始"
+          }
+        }
+      }
+    },
+    "Start with empty data?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从空数据开始？"
+          }
+        }
+      }
+    },
+    "Start empty": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从空开始"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动备份"
+          }
+        }
+      }
+    },
+    "Made by you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动备份"
+          }
+        }
+      }
+    },
+    "Before an update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新前"
+          }
+        }
+      }
+    },
+    "Before deleting a project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除项目前"
+          }
+        }
+      }
+    },
+    "Before an import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入前"
+          }
+        }
+      }
+    },
+    "Before a restore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复前"
+          }
+        }
+      }
+    },
+    "Check that the device has free space, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请确认设备有可用空间，然后重试。"
+          }
+        }
+      }
+    },
+    "The backup couldn't be restored, and your data is unchanged.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份未能恢复，你的数据没有变化。"
+          }
+        }
+      }
+    },
+    "Tally is back to %@. To undo this, restore the backup marked “Before a restore”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据已回到 %@。如需撤销，请恢复标有“恢复前”的备份。"
+          }
+        }
+      }
+    },
+    "Tally can't reach the place its data is kept. Restart your device, then open Tally again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法访问存放数据的位置。请重启设备，然后重新打开 App。"
+          }
+        }
+      }
+    },
+    "Try again first. If it keeps happening, restore a backup or send the data files to someone who can look at them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先重试。如果一直打不开，可以恢复备份，或把数据文件发给能帮忙查看的人。"
+          }
+        }
+      }
+    },
+    "Tally starts without projects. Share the data files first: they stay on this device, but only until Tally is deleted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 将不含任何项目。请先分享数据文件：它们会留在这台设备上，但删除 App 后就没有了。"
+          }
+        }
+      }
+    },
+    "Tally makes a backup once a day when something changed, and before an update, an import, a restore or deleting a project. Backups stay on this device and go when Tally is deleted: export your data to keep a copy elsewhere.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容有变化时每天自动备份一次；更新、导入、恢复和删除项目之前也会备份。备份只存在这台设备上，删除 App 后就没有了；想在别处留一份，请导出数据。"
+          }
+        }
+      }
+    },
+    "%@ · Projects: %lld, entries: %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld 个项目，%3$lld 条记录"
+          }
+        }
+      }
+    },
+    "%@ (projects: %lld, entries: %lld). The files that can't be opened are kept.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$lld 个项目，%3$lld 条记录）。打不开的文件会保留。"
+          }
+        }
+      }
+    },
+    "Everything in Tally is replaced with this backup (projects: %lld, entries: %lld). Your current data is backed up first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 里的全部内容会替换为这个备份（%1$lld 个项目，%2$lld 条记录）。当前数据会先备份。"
           }
         }
       }

@@ -5,6 +5,8 @@ public enum StoreError: Error, Equatable {
     /// The App Group container is missing (a signing or entitlement problem). Opening a private
     /// store instead would split the user's data between the app and the widget.
     case appGroupUnavailable
+    /// The store file is there but empty: SQLite would silently start a new store in its place.
+    case emptyFile
 }
 
 /// The store has no `VersionedSchema`: every change so far only added attributes with defaults (or
@@ -29,9 +31,18 @@ public enum Store {
     }
 
     public static func container(at url: URL) throws -> ModelContainer {
+        if isEmptyFile(at: url) {
+            // The widget may be making the first store right now.
+            Thread.sleep(forTimeInterval: 0.2)
+            if isEmptyFile(at: url) { throw StoreError.emptyFile }
+        }
         let schema = Schema(models)
         let configuration = ModelConfiguration(schema: schema, url: url)
         return try ModelContainer(for: schema, configurations: [configuration])
+    }
+
+    public static func isEmptyFile(at url: URL) -> Bool {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue == 0
     }
 
     /// `EventLog.store` inside the App Group container. Only where `fallbackAllowed` (the

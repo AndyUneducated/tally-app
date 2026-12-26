@@ -139,9 +139,9 @@ struct BackupTests {
     }
 
     @Test func anEmptyFileIsNoticed() throws {
-        #expect(!backups.storeIsEmptyFile, "no file at all: a first launch")
+        #expect(!Store.isEmptyFile(at: store), "no file at all: a first launch")
         try Data().write(to: store)
-        #expect(backups.storeIsEmptyFile)
+        #expect(throws: StoreError.emptyFile) { try Store.container(at: store) }
     }
 
     /// An import on a background context: what screens hold shows it after the app's usual reload.

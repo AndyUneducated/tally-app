@@ -17,6 +17,7 @@ struct ProjectDetailView: View {
     @State private var projectToDelete: Project?
     @State private var confirmingArchive = false
     @State private var exportFailed = false
+    @State private var isExporting = false
     /// The sheet that is up, so its export file can be removed once it closes.
     @State private var lastSheet: DetailSheet?
     @State private var page = ProjectDetailPage()
@@ -140,6 +141,7 @@ struct ProjectDetailView: View {
         } message: {
             Text("It will leave the home screen. You can restore it in Settings.")
         }
+        .busyOverlay(isExporting)
         .alert("Couldn't export", isPresented: $exportFailed) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -209,7 +211,12 @@ struct ProjectDetailView: View {
     }
 
     private func exportProject() {
-        do { sheet = .share(try DataTransfer(model: model).export(project)) } catch { exportFailed = true }
+        guard !isExporting else { return }
+        isExporting = true
+        Task {
+            defer { isExporting = false }
+            do { sheet = .share(try await DataTransfer(model: model).export(project)) } catch { exportFailed = true }
+        }
     }
 
     private func archive() {

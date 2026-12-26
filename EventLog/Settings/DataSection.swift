@@ -33,18 +33,31 @@ final class TransferState {
         }
     }
     var choosingFile = false
+    /// Exporting, or reading a picked file.
+    private(set) var isBusy = false
     var message: Message?
     /// Shown once the sheet has finished closing (an alert cannot rise over a closing sheet).
     var messageAfterSheet: Message?
 
     /// Exports (everything, or one project) and opens the share sheet; an alert if it fails.
     func export(_ project: Project?, with transfer: DataTransfer) {
-        do {
-            sheet = .share(try transfer.export(project))
-        } catch {
-            message = Message(title: "Couldn't export",
-                              text: String(localized: "The export file couldn't be created. Try again."))
+        Task {
+            await busy {
+                do {
+                    sheet = .share(try await transfer.export(project))
+                } catch {
+                    message = Message(title: "Couldn't export",
+                                      text: String(localized: "The export file couldn't be created. Try again."))
+                }
+            }
         }
+    }
+
+    func busy(_ work: () async -> Void) async {
+        guard !isBusy else { return }
+        isBusy = true
+        await work()
+        isBusy = false
     }
 }
 
@@ -65,6 +78,13 @@ struct DataSection: View {
             }
             .listRowBackground(Theme.tile)
             .accessibilityIdentifier("settings-import")
+            if let backups = transfer.model.backups {
+                NavigationLink { BackupsView(model: transfer.model, store: backups) } label: {
+                    Label("Backups", systemImage: "clock.arrow.circlepath")
+                }
+                .listRowBackground(Theme.tile)
+                .accessibilityIdentifier("settings-backups")
+            }
         } header: {
             Text("Data")
         } footer: {
@@ -75,6 +95,24 @@ struct DataSection: View {
 }
 
 extension View {
+    /// Dims and blocks the screen, with a spinner, while an import or export runs.
+    func busyOverlay(_ isBusy: Bool) -> some View {
+        overlay {
+            if isBusy {
+                ZStack {
+                    Color.black.opacity(0.25).ignoresSafeArea()
+                    ProgressView().controlSize(.large)
+                        .padding(24)
+                        .background(.regularMaterial, in: .rect(cornerRadius: Theme.Radius.tile))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Working…")
+                .accessibilityAddTraits(.isModal)
+            }
+        }
+        .interactiveDismissDisabled(isBusy)
+    }
+
     /// The sheets, file picker and alerts of the export and import flow.
     func dataTransferPresentation(_ state: TransferState, transfer: DataTransfer) -> some View {
         modifier(DataTransferPresentation(state: state, transfer: transfer))
@@ -87,6 +125,7 @@ private struct DataTransferPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .busyOverlay(state.isBusy)
             .sheet(item: $state.sheet, onDismiss: showPendingMessage) { sheet in
                 switch sheet {
                 case .share(let file):
@@ -117,23 +156,25 @@ private struct DataTransferPresentation: ViewModifier {
     }
 
     private func open(_ url: URL) {
-        Task { @MainActor in
-            let next: TransferState.Sheet
-            do {
-                switch try await DataTransfer.read(url) {
-                case .since(let document):
-                    next = .since(document, try transfer.summarize(document))
-                case .csv(let table):
-                    next = .csv(table, suggestedName: url.deletingPathExtension().lastPathComponent)
-                }
-            } catch {
-                state.message = .init(title: "Couldn't import", text: String(localized: DataTransfer.message(for: error)))
-                return
+        Task { @MainActor in await state.busy { await read(url) } }
+    }
+
+    private func read(_ url: URL) async {
+        let next: TransferState.Sheet
+        do {
+            switch try await DataTransfer.read(url) {
+            case .since(let document):
+                next = .since(document, try await transfer.summarize(document))
+            case .csv(let table):
+                next = .csv(table, suggestedName: url.deletingPathExtension().lastPathComponent)
             }
-            // The file picker may still be closing; a sheet asked for then may not appear.
-            try? await Task.sleep(for: .milliseconds(400))
-            state.sheet = next
+        } catch {
+            state.message = .init(title: "Couldn't import", text: String(localized: DataTransfer.message(for: error)))
+            return
         }
+        // The file picker may still be closing; a sheet asked for then may not appear.
+        try? await Task.sleep(for: .milliseconds(400))
+        state.sheet = next
     }
 
     #if DEBUG

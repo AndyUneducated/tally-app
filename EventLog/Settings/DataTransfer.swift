@@ -4,8 +4,8 @@ import SwiftData
 import SwiftUI
 
 /// Export and import for Settings and the detail page: builds the archive into a file for the share
-/// sheet, reads a picked file, and runs imports through `ImportService` (one save each). After an
-/// import the home grid, Siri's project names and the widget are refreshed.
+/// sheet, reads a picked file, and runs imports through `ImportService` (one save each). The work
+/// runs on a background context, so years of entries do not freeze the screen. After an import the home grid, Siri's project names and the widget are refreshed.
 @MainActor
 struct DataTransfer {
     let model: HomeModel
@@ -18,16 +18,28 @@ struct DataTransfer {
 
     /// Writes `Tally-export-<date>.zip` (or `Tally-<project>-<date>.zip`) into a fresh temporary
     /// folder, so the name the share sheet shows (and AirDrop keeps) is exactly that.
-    func export(_ project: Project? = nil, now: Date = .now) throws -> ExportFile {
-        let service = ExportService(context: model.context)
-        let archive = try service.archive(of: project.map(ExportScope.project) ?? .all, now: now, appVersion: Self.appVersion)
+    func export(_ project: Project? = nil, now: Date = .now) async throws -> ExportFile {
+        let id = project?.id, version = Self.appVersion
+        let archive = try await inBackground {
+            try ExportService(context: $0).archive(of: id.map(ExportScope.projectID) ?? .all, now: now, appVersion: version)
+        }
+        return try Self.file(named: archive.fileName, archive.data)
+    }
+
+    /// The store's files as they are, for a store that does not open.
+    static func rawStore(_ backups: BackupStore?) throws -> ExportFile {
+        guard let backups else { throw CocoaError(.fileNoSuchFile) }
+        return try file(named: "Tally-data-files.zip", try backups.rawStoreArchive())
+    }
+
+    private static func file(named name: String, _ data: Data) throws -> ExportFile {
         let folder = FileManager.default.temporaryDirectory
             .appending(path: "Export", directoryHint: .isDirectory)
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())   // earlier exports
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appending(path: archive.fileName)
-        try archive.data.write(to: url, options: .atomic)
+        let url = folder.appending(path: name)
+        try data.write(to: url, options: .atomic)
         return ExportFile(url: url)
     }
 
@@ -51,22 +63,46 @@ struct DataTransfer {
         try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
     }
 
-    func summarize(_ document: ExportDocument) throws -> SinceImportSummary {
-        try ImportService(context: model.context).summarize(document)
+    func summarize(_ document: ExportDocument) async throws -> SinceImportSummary {
+        try await inBackground { try ImportService(context: $0).summarize(document) }
     }
 
-    func importArchive(_ document: ExportDocument) throws -> SinceImportSummary {
-        defer { model.projectListChanged() }
-        return try ImportService(context: model.context).importArchive(document)
+    func importArchive(_ document: ExportDocument) async throws -> SinceImportSummary {
+        try await importing { try ImportService(context: $0).importArchive(document) }
     }
 
-    func previewCSV(_ table: CSVTable, plan: CSVImportPlan) throws -> CSVImportResult {
-        try ImportService(context: model.context).previewCSV(table, plan: plan)
+    func previewCSV(_ table: CSVTable, plan: CSVImportPlan) async throws -> CSVImportResult {
+        try await inBackground { try ImportService(context: $0).previewCSV(table, plan: plan) }
     }
 
-    func importCSV(_ table: CSVTable, plan: CSVImportPlan) throws -> CSVImportResult {
-        defer { model.projectListChanged() }
-        return try ImportService(context: model.context).importCSV(table, plan: plan)
+    func importCSV(_ table: CSVTable, plan: CSVImportPlan) async throws -> CSVImportResult {
+        try await importing { try ImportService(context: $0).importCSV(table, plan: plan) }
+    }
+
+    /// Backs up, imports, then brings what the screens hold up to date with the store.
+    private func importing<Result: Sendable>(_ work: @escaping @Sendable (ModelContext) throws -> Result) async throws -> Result {
+        let backups = model.backups
+        defer {
+            // Held objects take over another context's save when they are fetched again. A field left
+            // with its old options would write them back at the next edit.
+            _ = try? model.context.fetch(FetchDescriptor<FieldDefinition>())
+            _ = try? model.context.fetch(FetchDescriptor<Entry>())
+            model.projectListChanged()
+        }
+        return try await inBackground { context in
+            _ = try? backups?.make(.import)
+            return try work(context)
+        }
+    }
+
+    private func inBackground<Result: Sendable>(_ work: @escaping @Sendable (ModelContext) throws -> Result) async throws -> Result {
+        if model.context.hasChanges { try model.context.save() }   // the other context reads the store
+        let container = model.context.container
+        return try await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            context.autosaveEnabled = false
+            return try work(context)
+        }.value
     }
 
     /// Every project, active first, for the CSV import's project picker.
