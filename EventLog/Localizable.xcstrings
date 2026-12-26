@@ -1635,7 +1635,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "时刻"
+            "value": "时间"
           }
         }
       }
@@ -1929,7 +1929,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "有时刻的记录：%1$lld / %2$lld"
+            "value": "有时间的记录：%1$lld / %2$lld"
           }
         },
         "en": {
@@ -2669,7 +2669,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“快捷指令”里新建一个快捷指令，添加“Log entry”并选择“%@”，再用你喜欢的说法命名。Siri 会按名称运行快捷指令。"
+            "value": "在“快捷指令”里新建一个快捷指令，添加本 App 的“记录”操作并选择“%@”，再用你喜欢的说法命名。Siri 会按名称运行快捷指令。"
           }
         }
       }
@@ -2699,7 +2699,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按项目记录每次发生的时刻。"
+            "value": "按项目记录每次发生的时间。"
           }
         }
       }
@@ -2759,7 +2759,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "精确到时间"
+            "value": "记录时间"
           }
         }
       }
@@ -2769,7 +2769,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示并可修改每条记录的时刻。"
+            "value": "显示并可修改每条记录的时间。"
           }
         }
       }
@@ -2829,7 +2829,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加时刻"
+            "value": "添加时间"
           }
         }
       }
@@ -3317,13 +3317,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第 %1$lld 行：无法识别时刻（“%2$@”）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Line %1$lld: time not recognized (“%2$@”)"
+            "value": "第 %1$lld 行：无法识别时间（“%2$@”）"
           }
         }
       }
@@ -3398,12 +3392,42 @@
         }
       }
     },
-    "Tap to log. Swipe left to edit. Touch and hold to reorder.": {
+    "Tap to log. Swipe left for history and editing. Touch and hold to reorder.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点记录，左滑编辑，长按拖动排序。"
+            "value": "轻点记录，左滑查看历史或编辑，长按拖动排序。"
+          }
+        }
+      }
+    },
+    "Open notification settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开通知设置"
+          }
+        }
+      }
+    },
+    "Skip rows already in the project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过项目中已有的行"
+          }
+        }
+      }
+    },
+    "%lld found: same day, time and details.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 行的日期、时间和字段都相同。"
           }
         }
       }

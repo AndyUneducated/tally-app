@@ -86,11 +86,7 @@ struct RequiredFieldsSheet: View {
                 }
             }
         }
-        .alert("Couldn't save", isPresented: $saveFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
-        }
+        .couldNotSaveAlert(isPresented: $saveFailed)
         .presentationDetents([fittedDetent, .large])
         .presentationDragIndicator(.visible)
     }
@@ -111,9 +107,5 @@ struct RequiredFieldsSheet: View {
         } catch {
             saveFailed = true
         }
-    }
-
-    private func endEditing() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }

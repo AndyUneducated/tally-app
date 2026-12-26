@@ -386,8 +386,4 @@ private struct TrayContent: View {
             }
         }
     }
-
-    private func endEditing() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
 }

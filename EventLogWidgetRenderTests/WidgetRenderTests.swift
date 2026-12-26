@@ -15,7 +15,7 @@ import WidgetKit
 struct WidgetRenderTests {
     private static let projects = [
         WidgetProject(id: UUID(), name: "Headache", daysSinceLast: 3, needsDetails: false),
-        WidgetProject(id: UUID(), name: "Run", daysSinceLast: 0, needsDetails: false),
+        WidgetProject(id: UUID(), name: "Run", daysSinceLast: 0, todayCount: 2, needsDetails: false),
         WidgetProject(id: UUID(), name: "Blood pressure", daysSinceLast: nil, needsDetails: true),
         WidgetProject(id: UUID(), name: "Physical therapy session", daysSinceLast: 12, needsDetails: false),
     ]

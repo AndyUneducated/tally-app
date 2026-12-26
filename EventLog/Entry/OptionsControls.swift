@@ -39,11 +39,7 @@ struct OptionsControl: View {
             Button("Add", action: add)
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Couldn't save", isPresented: $addFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
-        }
+        .couldNotSaveAlert(isPresented: $addFailed)
     }
 
     private func toggle(_ id: UUID) {

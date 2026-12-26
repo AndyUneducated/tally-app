@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A tile that a swipe left gives an "Edit" button: a strip in the project's color slides in over
+/// A tile that a swipe left gives "History" and "Edit" buttons: a strip in the project's color slides in over
 /// the tile's right edge, so the name stays in view. Only a horizontal pan moves it: a vertical
 /// one still scrolls the grid, a tap still reaches the tile, and a long press is left to the
 /// tile's drag and drop.
@@ -10,9 +10,10 @@ struct SwipeRevealTile<Content: View>: View {
     /// The project's color, for the strip (the selected-chip style: a light fill, colored label).
     let tint: Color
     let onOpenChange: (Bool) -> Void
+    let onHistory: () -> Void
     let onEdit: () -> Void
-    /// The button's identifier, for UI tests.
-    let editIdentifier: String
+    /// The project's name, for the buttons' identifiers in UI tests.
+    let name: String
     @ViewBuilder let content: Content
 
     /// How wide the strip is when open.
@@ -30,29 +31,21 @@ struct SwipeRevealTile<Content: View>: View {
                 // Only while some of it shows: a strip waiting beyond the edge would still count
                 // in the tile's accessibility frame (and so in VoiceOver's and UI tests' idea of it).
                 if shown > 0 || isOpen {
-                Button(action: onEdit) {
-                    VStack(spacing: 4) {
-                        Image(systemName: "pencil")
-                            .scaledFont(17, weight: .semibold, relativeTo: .body)
-                        Text("Edit")
-                            .scaledFont(12, weight: .semibold, relativeTo: .caption)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .foregroundStyle(tint)
-                    .frame(width: max(shown, Self.revealWidth))
-                    .frame(maxHeight: .infinity)
-                    // The tint over an opaque tile, so the tile's own content never shows through.
-                    .background(tint.opacity(Theme.selectedFillOpacity))
-                    .background(Theme.tile)
-                    .overlay(alignment: .leading) { Rectangle().fill(tint.opacity(0.35)).frame(width: 1) }
-                    .contentShape(.rect)
+                VStack(spacing: 0) {
+                    action("History", icon: "chart.bar", id: "tile-history-\(name)", run: onHistory)
+                    Rectangle().fill(tint.opacity(0.35)).frame(height: 1)
+                    action("Edit", icon: "pencil", id: "tile-edit-\(name)", run: onEdit)
                 }
-                .buttonStyle(.plain)
+                .foregroundStyle(tint)
+                .frame(width: max(shown, Self.revealWidth))
+                .frame(maxHeight: .infinity)
+                // The tint over an opaque tile, so the tile's own content never shows through.
+                .background(tint.opacity(Theme.selectedFillOpacity))
+                .background(Theme.tile)
+                .overlay(alignment: .leading) { Rectangle().fill(tint.opacity(0.35)).frame(width: 1) }
                 // Slid in from beyond the tile's right edge, where the tile's clip hides it.
                 .offset(x: Self.revealWidth - min(shown, Self.revealWidth))
                 .transition(.move(edge: .trailing))
-                .accessibilityIdentifier(editIdentifier)
                 }
             }
             .clipShape(.rect(cornerRadius: Theme.Radius.tile))
@@ -71,6 +64,24 @@ struct SwipeRevealTile<Content: View>: View {
                 }
             }))
             .animation(isDragging ? nil : .snappy(duration: 0.25), value: isOpen)
+    }
+
+    /// Half of the strip: about 42 points high at the default size, more with larger text.
+    private func action(_ title: LocalizedStringKey, icon: String, id: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            VStack(spacing: 2) {
+                Image(systemName: icon).scaledFont(14, weight: .semibold, relativeTo: .body)
+                Text(title)
+                    .scaledFont(11, weight: .semibold, relativeTo: .caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 }
 

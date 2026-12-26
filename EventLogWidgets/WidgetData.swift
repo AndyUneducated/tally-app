@@ -9,6 +9,8 @@ struct WidgetProject: Hashable, Identifiable {
     let name: String
     /// nil: never logged.
     let daysSinceLast: Int?
+    /// Entries on the timeline entry's day, so a second tap shows that it counted.
+    var todayCount = 0
     /// The project has required fields: a tap opens the app (`LogLink`) instead of logging.
     let needsDetails: Bool
 
@@ -22,6 +24,12 @@ struct ProjectWidgetEntry: TimelineEntry {
     let date: Date
     /// Empty when there is no unarchived project. A single-project widget uses the first.
     let projects: [WidgetProject]
+    /// The store could not be read (before the first unlock after a restart, say): not the same as
+    /// having no projects.
+    var isUnavailable = false
+
+    /// At the last entry (midnight); soon when there was nothing to read.
+    var reloadPolicy: TimelineReloadPolicy { isUnavailable ? .after(date.addingTimeInterval(15 * 60)) : .atEnd }
 }
 
 /// Small, rectangular and circular widgets: one project, the first active one by default.
@@ -57,18 +65,21 @@ enum WidgetData {
     static func entries(now: Date = .now, choose: ([Project]) -> [Project]) -> [ProjectWidgetEntry] {
         let dates = WidgetSelection.timelineDates(now: now)
         guard let container = try? SharedStore.container() else {
-            return dates.map { ProjectWidgetEntry(date: $0, projects: []) }
+            return [ProjectWidgetEntry(date: now, projects: [], isUnavailable: true)]
         }
         let context = ModelContext(container)
-        let service = ProjectService(context: context)
-        let chosen = choose((try? service.activeProjects()) ?? [])
+        guard let active = try? ProjectService(context: context).activeProjects() else {
+            return [ProjectWidgetEntry(date: now, projects: [], isUnavailable: true)]
+        }
+        let chosen = choose(active)
         let entries = EntryService(context: context)
         return dates.map { date in
             let today = LocalDay(date: date)
             return ProjectWidgetEntry(date: date, projects: chosen.map { project in
-                WidgetProject(
+                let summary = ProjectSummary(project: project, today: today)
+                return WidgetProject(
                     id: project.id, name: project.name,
-                    daysSinceLast: ProjectSummary(project: project, today: today).daysSinceLast,
+                    daysSinceLast: summary.daysSinceLast, todayCount: summary.todayCount,
                     needsDetails: !entries.requiredFields(of: project).isEmpty)
             })
         }
@@ -85,7 +96,8 @@ struct SingleProjectProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: SelectProjectIntent, in context: Context) async -> Timeline<ProjectWidgetEntry> {
-        Timeline(entries: await entries(for: configuration), policy: .atEnd)
+        let entries = await entries(for: configuration)
+        return Timeline(entries: entries, policy: entries[0].reloadPolicy)
     }
 
     @MainActor
@@ -107,7 +119,8 @@ struct MultiProjectProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: SelectProjectsIntent, in context: Context) async -> Timeline<ProjectWidgetEntry> {
-        Timeline(entries: await entries(for: configuration), policy: .atEnd)
+        let entries = await entries(for: configuration)
+        return Timeline(entries: entries, policy: entries[0].reloadPolicy)
     }
 
     @MainActor

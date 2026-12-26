@@ -33,7 +33,7 @@ struct SettingsView: View {
             }
             AdvancedSection(model: model)
             Section("About") {
-                LabeledContent("Version", value: Self.versionText)
+                LabeledContent("Version", value: DataTransfer.appVersion)
                     .listRowBackground(Theme.tile)
             }
         }
@@ -54,13 +54,6 @@ struct SettingsView: View {
 
     private func restore(_ project: Project) {
         if model.setArchived(project, false) { reload() }
-    }
-
-    private static var versionText: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-        let build = info?["CFBundleVersion"] as? String ?? "?"
-        return "\(version) (\(build))"
     }
 }
 

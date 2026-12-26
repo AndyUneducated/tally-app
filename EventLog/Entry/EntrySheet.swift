@@ -69,11 +69,7 @@ struct EntrySheet: View {
         } message: {
             Text("This can't be undone.")
         }
-        .alert("Couldn't save", isPresented: $saveFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
-        }
+        .couldNotSaveAlert(isPresented: $saveFailed)
         .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
     }
@@ -86,9 +82,5 @@ struct EntrySheet: View {
         } catch {
             saveFailed = true
         }
-    }
-
-    private func endEditing() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }

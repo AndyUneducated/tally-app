@@ -10,9 +10,7 @@ struct MediumWidgetView: View {
 
     var body: some View {
         if entry.projects.isEmpty {
-            Text("No projects yet")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            NothingToShow(isUnavailable: entry.isUnavailable)
         } else {
             Grid(horizontalSpacing: 10, verticalSpacing: 8) {
                 ForEach(rows.indices, id: \.self) { row in
@@ -35,8 +33,12 @@ struct MediumWidgetView: View {
         var body: some View {
             if project.needsDetails {
                 Link(destination: LogLink.url(projectID: project.id)) { content }
+                    .accessibilityHint(Text("Opens the app to fill in the details"))
             } else {
-                content
+                // The whole cell logs, not only its small plus.
+                Button(intent: LogEntryIntent(project: project.entity)) { content }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Log"))
             }
         }
 
@@ -50,29 +52,20 @@ struct MediumWidgetView: View {
                         // Explicit: inside a `Link` (a project with required fields) the text
                         // would otherwise take the accent colour.
                         .foregroundStyle(Color.primary)
-                    DaysSinceText(days: project.daysSinceLast, font: .caption2)
+                    DaysSinceText(project: project, font: .caption2)
                         .foregroundStyle(Color.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if project.needsDetails {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                        .accessibilityLabel(Text("Log"))
-                        .accessibilityHint(Text("Opens the app to fill in the details"))
-                } else {
-                    Button(intent: LogEntryIntent(project: project.entity)) {
-                        Image(systemName: "plus.circle.fill").font(.title3)
-                    }
-                    .buttonStyle(.plain)
+                Image(systemName: "plus.circle.fill")
+                    .font(.title3)
                     .foregroundStyle(.tint)
-                    .accessibilityLabel(Text("Log \(project.name)"))
-                }
+                    .accessibilityHidden(true)
             }
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(.rect)
         }
     }
 }

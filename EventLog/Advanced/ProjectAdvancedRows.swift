@@ -9,6 +9,8 @@ struct ProjectAdvancedRows: View {
     @Binding var draft: ProjectDraft
     let model: HomeModel
 
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var notificationsDenied = false
 
     var body: some View {
@@ -26,6 +28,18 @@ struct ProjectAdvancedRows: View {
                                    ? "Notifications are off for Tally. Turn them on in the Settings app."
                                    : "A notification at 9:00 once the usual gap has passed.",
                                isOn: remindBinding, id: "editor-remind")
+                    // Checked every time the row shows, and again on the way back from Settings:
+                    // a reminder that is on but can never arrive must say so.
+                    .task(id: scenePhase) {
+                        if draft.remindsWhenOverdue { notificationsDenied = await model.reminders.scheduler.isDenied() }
+                    }
+                if notificationsDenied {
+                    Button("Open notification settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                    .buttonStyle(.textTarget)
+                    .accessibilityIdentifier("editor-notification-settings")
+                }
             }
         }
     }
@@ -45,7 +59,7 @@ struct ProjectAdvancedRows: View {
             get: { draft.remindsWhenOverdue },
             set: { on in
                 draft.remindsWhenOverdue = on
-                guard on else { return }
+                guard on else { return notificationsDenied = false }
                 Task { notificationsDenied = !(await model.reminders.scheduler.requestAuthorization()) }
             })
     }

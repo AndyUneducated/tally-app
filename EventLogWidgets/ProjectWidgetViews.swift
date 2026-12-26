@@ -9,7 +9,7 @@ struct ProjectWidgetView: View {
     let entry: ProjectWidgetEntry
 
     var body: some View {
-        ProjectWidgetFace(project: entry.projects.first, family: family)
+        ProjectWidgetFace(project: entry.projects.first, family: family, isUnavailable: entry.isUnavailable)
     }
 }
 
@@ -17,6 +17,7 @@ struct ProjectWidgetView: View {
 struct ProjectWidgetFace: View {
     let project: WidgetProject?
     let family: WidgetFamily
+    var isUnavailable = false
 
     var body: some View {
         if let project {
@@ -26,9 +27,7 @@ struct ProjectWidgetFace: View {
             default: small(project)
             }
         } else {
-            Text("No projects yet")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            NothingToShow(isUnavailable: isUnavailable)
         }
     }
 
@@ -37,7 +36,7 @@ struct ProjectWidgetFace: View {
             Text(project.name)
                 .font(.headline)
                 .lineLimit(1)
-            DaysSinceText(days: project.daysSinceLast, font: .caption2)
+            DaysSinceText(project: project, font: .caption2)
             LogControl(project: project, fillsWidth: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,7 +50,7 @@ struct ProjectWidgetFace: View {
                 .font(.headline)
                 .lineLimit(2)
                 .minimumScaleFactor(0.9)
-            DaysSinceText(days: project.daysSinceLast, font: .caption)
+            DaysSinceText(project: project, font: .caption)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             LogControl(project: project, fillsWidth: true)
@@ -73,7 +72,7 @@ struct ProjectWidgetFace: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(project.name))
-        .accessibilityValue(DaysSinceText.spoken(project.daysSinceLast))
+        .accessibilityValue(DaysSinceText(project: project, font: .body).text)
         if project.needsDetails {
             face.widgetURL(LogLink.url(projectID: project.id))
         } else {
@@ -83,24 +82,28 @@ struct ProjectWidgetFace: View {
     }
 }
 
-struct DaysSinceText: View {
-    let days: Int?
-    let font: Font
+/// Why there is no project to show.
+struct NothingToShow: View {
+    let isUnavailable: Bool
 
     var body: some View {
-        if days == 0 {
-            Text("Today").font(font)
-        } else if let days {
-            Text("\(days) days since last").font(font.monospacedDigit())
-        } else {
-            Text("Not logged yet").font(font)
-        }
+        Text(isUnavailable ? "Can't load right now" : "No projects yet")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
+}
 
-    static func spoken(_ days: Int?) -> Text {
-        if days == 0 { return Text("Today") }
-        if let days { return Text("\(days) days since last") }
-        return Text("Not logged yet")
+struct DaysSinceText: View {
+    let project: WidgetProject
+    let font: Font
+
+    var body: some View { text.font(font.monospacedDigit()) }
+
+    /// Also what VoiceOver says for the circular widget.
+    var text: Text {
+        guard let days = project.daysSinceLast else { return Text("Not logged yet") }
+        if days > 0 { return Text("\(days) days since last") }
+        return project.todayCount > 1 ? Text("Today ×\(project.todayCount)") : Text("Today")
     }
 }
 

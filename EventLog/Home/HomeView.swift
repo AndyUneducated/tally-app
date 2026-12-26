@@ -220,7 +220,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 20)
         } else if !didLearnTileGestures {
-            Text("Tap to log. Swipe left to edit. Touch and hold to reorder.")
+            Text("Tap to log. Swipe left for history and editing. Touch and hold to reorder.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
@@ -237,8 +237,9 @@ struct HomeView: View {
                 swipedOpen = open ? project.id : nil
                 if open { didLearnTileGestures = true }
             },
+            onHistory: { detailProject = project },
             onEdit: { editorTarget = .edit(project) },
-            editIdentifier: "tile-edit-\(project.name)"
+            name: project.name
         ) {
             ProjectTile(project: project, summary: model.summary(for: project))
                 .overlay {
@@ -252,11 +253,12 @@ struct HomeView: View {
                     guard swipedOpen == nil else { return closeSwiped() }
                     // A box in the tray may be typing: the keyboard goes before the tray changes,
                     // or the sheet and the keyboard re-lay each other out without end.
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    endEditing()
                     model.tap(project)
                 }
                 // Touch and hold lifts the tile; dropping it on another moves it to that place.
                 .draggable(project.id.uuidString)
+                .accessibilityAction(named: Text("History & statistics")) { detailProject = project }
                 .accessibilityAction(named: Text("Edit")) { editorTarget = .edit(project) }
                 .accessibilityAction(named: Text("Move earlier")) { move(project, by: -1) }
                 .accessibilityAction(named: Text("Move later")) { move(project, by: 1) }

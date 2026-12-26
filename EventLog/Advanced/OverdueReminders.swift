@@ -11,6 +11,8 @@ protocol NotificationScheduling: AnyObject {
     func replaceOverdueReminders(with reminders: [OverdueReminder])
     /// Asks for permission (the system prompt shows once). True when notifications may show.
     func requestAuthorization() async -> Bool
+    /// The user has turned notifications off for the app, so no reminder can show.
+    func isDenied() async -> Bool
 }
 
 @MainActor
@@ -39,6 +41,10 @@ final class UserNotificationScheduler: NotificationScheduling {
     func requestAuthorization() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
+
+    func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
 }
 
 /// Tests and UI tests: remembers the last plan, never touches the notification center.
@@ -46,12 +52,26 @@ final class UserNotificationScheduler: NotificationScheduling {
 final class RecordingNotificationScheduler: NotificationScheduling {
     private(set) var pending: [OverdueReminder] = []
     private(set) var authorizationRequests = 0
+    var denied = false
 
     func replaceOverdueReminders(with reminders: [OverdueReminder]) { pending = reminders }
 
     func requestAuthorization() async -> Bool {
         authorizationRequests += 1
-        return true
+        return !denied
+    }
+
+    func isDenied() async -> Bool { denied }
+}
+
+/// Shows an overdue reminder that arrives while the app is open; the system drops it otherwise.
+final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    static let shared = ForegroundNotifications()
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }
 

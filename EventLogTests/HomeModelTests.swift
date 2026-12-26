@@ -35,6 +35,19 @@ struct HomeModelTests {
         return condition()
     }
 
+    /// VoiceOver and Switch Control need longer than a few seconds to reach Undo.
+    @Test func trayStaysUnderAssistiveNavigation() async throws {
+        let (model, container) = try makeModel(trayTimeScale: 0.01)   // 6 s -> 60 ms
+        model.assistiveNavigation = { true }
+        model.tap(try makeProject("Cola", in: model))
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(model.tray != nil)
+        model.assistiveNavigation = { false }
+        model.restartTrayTimer()
+        #expect(try await eventually { model.tray == nil })
+        withExtendedLifetime(container) {}
+    }
+
     @Test func tapLogsOneEntryAndShowsTheTray() throws {
         let (model, container) = try makeModel()
         let project = try makeProject("Cola", in: model)

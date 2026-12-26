@@ -40,6 +40,10 @@ final class HomeModel {
     @ObservationIgnored var trayWroteValues = false
     /// A box in the tray has the keyboard: the tray never closes by itself meanwhile.
     @ObservationIgnored var trayIsTyping = false
+    /// VoiceOver or Switch Control is moving through the screen; tests replace it.
+    @ObservationIgnored var assistiveNavigation: () -> Bool = {
+        UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+    }
 
     #if DEBUG
     /// - Parameter projectListDidChange: told after every create, rename, archive or delete; the
@@ -269,4 +273,9 @@ extension View {
             Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
         }
     }
+}
+
+/// Closes the keyboard, whichever box has it.
+@MainActor func endEditing() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }

@@ -3,7 +3,8 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// A project's "since last" number and its history. Reached by touching and holding a tile.
+/// A project's "since last" number and its history. Reached from a
+/// tile's swipe ("History") or the project editor.
 struct ProjectDetailView: View {
     let project: Project
     let model: HomeModel
@@ -145,9 +146,10 @@ struct ProjectDetailView: View {
             Text("The export file couldn't be created. Try again.")
         }
         .navigationDestination(isPresented: $showsStatistics) { StatisticsView(project: project, model: model) }
-        // Once per appearance, after each change here (an entry edited, deleted or added) and
+        // Once per appearance, after each change here (an entry edited, deleted or added), when
+        // Siri or the widget adds an entry meanwhile, and
         // when the day changes (the model's `today` moves at midnight).
-        .task(id: "\(refresh)-\(model.today.key)") {
+        .task(id: "\(refresh)-\(model.today.key)-\(project.entries?.count ?? 0)") {
             await statistics.load(project, today: model.today, showsTime: features.showsTime(tracksTime: project.tracksTime))
         }
         .projectDeleteAlert($projectToDelete) { delete($0) }

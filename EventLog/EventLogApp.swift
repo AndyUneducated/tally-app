@@ -3,6 +3,7 @@ import SwiftData
 import AppIntents
 import EventLogCore
 import os
+import UserNotifications
 
 @main
 struct EventLogApp: App {
@@ -38,6 +39,7 @@ struct EventLogApp: App {
             // Siri only resolves `\(\.$project)` phrases for projects registered here; `HomeModel`
             // registers again whenever the project list changes.
             EventLogShortcuts.updateAppShortcutParameters()
+            if !AppEnvironment.isTesting { UNUserNotificationCenter.current().delegate = ForegroundNotifications.shared }
             #if DEBUG
             // UI tests: `-trayTimeScale 5` stretches the tray's timeouts so they cannot race a test.
             let scale = UserDefaults.standard.double(forKey: "trayTimeScale")

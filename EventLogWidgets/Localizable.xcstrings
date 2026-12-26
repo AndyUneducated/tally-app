@@ -372,16 +372,6 @@
         }
       }
     },
-    "Log %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录%@"
-          }
-        }
-      }
-    },
     "reminder.days %lld": {
       "localizations": {
         "en": {
@@ -422,6 +412,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "距上次%2$@大约已经 %1$@了。"
+          }
+        }
+      }
+    },
+    "Can't load right now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法加载"
+          }
+        }
+      }
+    },
+    "Today ×%lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 ×%lld"
           }
         }
       }

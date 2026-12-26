@@ -117,11 +117,7 @@ struct ProjectEditorView: View {
             }
             Button("Keep editing", role: .cancel) { discardOpensDetails = false }
         }
-        .alert("Couldn't save", isPresented: $saveFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The change wasn't saved. Try again. If it keeps happening, restart the app.")
-        }
+        .couldNotSaveAlert(isPresented: $saveFailed)
         .task { if project == nil { nameFocused = true } }
     }
 

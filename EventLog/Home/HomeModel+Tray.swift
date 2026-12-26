@@ -108,11 +108,12 @@ extension HomeModel {
         trayIsTyping = false
     }
 
-    /// (Re)starts the auto-dismiss wait the lifecycle asks for; none while typing or when it says never.
+    /// (Re)starts the auto-dismiss wait the lifecycle asks for; none while typing, when it says
+    /// never, or under VoiceOver or Switch Control, which need more than a few seconds to reach Undo.
     func restartTrayTimer() {
         dismissTask?.cancel()
         dismissTask = nil
-        guard !trayIsTyping, let tray, let wait = tray.lifecycle.autoDismissAfter else { return }
+        guard !trayIsTyping, !assistiveNavigation(), let tray, let wait = tray.lifecycle.autoDismissAfter else { return }
         let id = tray.id
         let scaled = wait * trayTimeScale
         dismissTask = Task { [weak self] in

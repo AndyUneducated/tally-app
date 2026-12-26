@@ -16,7 +16,7 @@ final class HomeGesturesUITests: XCTestCase {
 
     /// Project names in grid order (top to bottom, left to right).
     private func order(_ app: XCUIApplication) -> [String] {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-' AND NOT identifier BEGINSWITH 'tile-edit-' AND identifier != 'tile-new'"))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-' AND NOT identifier BEGINSWITH 'tile-edit-' AND NOT identifier BEGINSWITH 'tile-history-' AND identifier != 'tile-new'"))
             .allElementsBoundByIndex
             .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
             .map { $0.tileProject }
@@ -52,6 +52,22 @@ final class HomeGesturesUITests: XCTestCase {
         app.buttons["editor-cancel"].tap()
         XCTAssertTrue(app.buttons["editor-cancel"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(tile.value as? String, "Never")
+    }
+
+    func testSwipeOffersHistory() {
+        let app = launch()
+        let tile = app.buttons["tile-Headache"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 15))
+        let history = app.buttons["tile-history-Headache"]
+        for _ in 0..<3 where !(history.exists && history.isHittable) {
+            tile.swipeLeft()
+            _ = history.waitForExistence(timeout: 2)
+        }
+        for _ in 0..<30 where history.frame.width < 60 { usleep(100_000) }
+        usleep(300_000)
+        history.tap()
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5), "straight to the project's page")
+        XCTAssertTrue(app.navigationBars["Headache"].exists)
     }
 
     func testEditorOpensHistoryAndStatistics() {
