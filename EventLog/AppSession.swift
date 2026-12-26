@@ -39,7 +39,11 @@ final class AppSession {
     @ObservationIgnored private let logger = Logger(subsystem: "dev.tallyapp.app", category: "store")
 
     private static let lastBuildKey = "store.lastOpenedBuild"
-    private static let repairedKey = "store.dayKeysRepaired"
+    /// The build whose copy before the update was made: a store that then fails to open is not copied
+    /// again at every try, which would push out the older backups.
+    private static let copiedBuildKey = "store.lastCopiedBuild"
+    /// When the old days were repaired.
+    private static let repairedKey = "store.dayKeysRepairedAt"
 
     /// - Parameter locate: the store file and its backups; the real ones by default.
     init(
@@ -73,8 +77,12 @@ final class AppSession {
             if Store.isEmptyFile(at: url), lastBuild == nil, backups.list().isEmpty {
                 try FileManager.default.removeItem(at: url)
             }
-            if lastBuild != build, FileManager.default.fileExists(atPath: url.path) {
-                do { try backups.make(.update) } catch { logger.error("No copy before the update: \(error)") }
+            if lastBuild != build, defaults.string(forKey: Self.copiedBuildKey) != build,
+               FileManager.default.fileExists(atPath: url.path) {
+                do {
+                    try backups.make(.update)
+                    defaults.set(build, forKey: Self.copiedBuildKey)
+                } catch { logger.error("No copy before the update: \(error)") }
             }
             let container = try Store.container(at: url)
             SharedStore.install(container)
@@ -97,11 +105,11 @@ final class AppSession {
 
     /// Once: days that versions before 0.7 stored in the phone's own calendar.
     private func repairDayKeys(in context: ModelContext) {
-        guard !defaults.bool(forKey: Self.repairedKey) else { return }
+        guard defaults.object(forKey: Self.repairedKey) == nil else { return }
         do {
             let count = try EntryService(context: context).repairDayKeys()
             if count > 0 { logger.notice("Repaired the day of \(count) entries") }
-            defaults.set(true, forKey: Self.repairedKey)
+            defaults.set(Date.now, forKey: Self.repairedKey)
         } catch { logger.error("Days not repaired: \(error)") }
     }
 
@@ -135,8 +143,7 @@ final class AppSession {
             logger.error("Restore failed: \(error)")
             restored = false
         }
-        // A backup from before the repair may hold old days.
-        if restored { defaults.set(false, forKey: Self.repairedKey) }
+        if restored { repairAgain(after: backup) }
         reopen(notice: restored ? .restored(backup) : .restoreFailed)
     }
 
@@ -146,11 +153,18 @@ final class AppSession {
         guard case .failed(.unreadable) = phase, let backups else { return }
         do {
             try backups.replaceUnreadableStore(with: backup)
-            defaults.set(false, forKey: Self.repairedKey)
+            if let backup { repairAgain(after: backup) }
             reopen(notice: backup.map(Notice.restored))
         } catch {
             logger.error("Store not replaced: \(error)")
             notice = .restoreFailed
+        }
+    }
+
+    /// A backup from before the repair holds the old days.
+    private func repairAgain(after backup: Backup) {
+        if let repaired = defaults.object(forKey: Self.repairedKey) as? Date, backup.date < repaired {
+            defaults.removeObject(forKey: Self.repairedKey)
         }
     }
 
@@ -168,6 +182,7 @@ struct RootView: View {
 
     var body: some View {
         content
+            .task { if case .failed = session.phase { session.open() } }   // as below, already active
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { session.backUpIfDue() }
                 // Opened by the system before the phone was first unlocked: it opens now.

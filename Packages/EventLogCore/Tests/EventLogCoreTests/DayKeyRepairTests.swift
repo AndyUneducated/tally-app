@@ -61,6 +61,27 @@ struct DayKeyRepairTests {
         #expect(repair.day(for: 20260101, occurredAt: made, createdAt: made) == nil, "unexplained: left as it is")
     }
 
+    /// Right days that read as recent in some other calendar (Ethiopic 2019, Saka 1948), as a CSV
+    /// import could store on any device.
+    @Test(arguments: [Calendar.Identifier.gregorian, .buddhist, .japanese, .republicOfChina, .persian, .islamicUmmAlQura])
+    func rightOldDaysAreNotReadInOtherCalendars(_ device: Calendar.Identifier) throws {
+        var repair = DayKeyRepair(today: LocalDay(year: 2026, month: 12, day: 26), device: device)
+        let made = try #require(LocalDay(year: 2026, month: 12, day: 20).date())
+        for key in [20190310, 20180615, 19480210, 17420505, 20120229] {
+            #expect(repair.day(for: key, occurredAt: nil, createdAt: made) == nil, "\(key)")
+        }
+    }
+
+    /// Filled in years late, on a device whose old keys look like ancient days.
+    @Test func daysFilledInYearsLateAreRepaired() throws {
+        let made = try #require(LocalDay(year: 2026, month: 12, day: 20).date())
+        for id in [Calendar.Identifier.japanese, .republicOfChina, .persian, .islamicUmmAlQura] {
+            var repair = DayKeyRepair(today: LocalDay(year: 2026, month: 12, day: 26), device: id)
+            let day = LocalDay(year: 2023, month: 6, day: 12)
+            #expect(repair.day(for: DayKeyRepair.oldKey(day, calendar(id, "UTC")), occurredAt: nil, createdAt: made) == day, "\(id)")
+        }
+    }
+
     @Test func aStoreIsRepairedInOneSaveAndOnlyOnce() throws {
         let container = try Store.container(inMemory: true)
         let context = container.mainContext
@@ -89,8 +110,9 @@ struct DayKeyRepairTests {
 
     /// Exports written by an affected version, including the leap day it could only write as 1970.
     @Test func importsOfOldExportsAreRepaired() throws {
+        for (version, expected) in [("0.6.12 (19)", Set([20261220, 20240229, 20261219])), ("0.7.0 (20)", [25691220, 19700101, 20261219])] {
         let json = """
-        {"format":"since-export","formatVersion":"1.1","exportedAt":"2026-12-20T10:00:00.000+07:00","projects":[
+        {"format":"since-export","formatVersion":"1.1","appVersion":"\(version)","exportedAt":"2026-12-20T10:00:00.000+07:00","projects":[
         {"id":"\(UUID())","name":"A","colorIndex":0,"sortIndex":0,"tracksTime":false,"isArchived":false,
         "createdAt":"2026-12-01T10:00:00.000+07:00","fields":[],"entries":[
         {"id":"\(UUID())","date":"2569-12-20","time":"2026-12-20T09:00:00.000+07:00","createdAt":"2026-12-20T09:00:00.000+07:00","values":[]},
@@ -100,6 +122,7 @@ struct DayKeyRepairTests {
         guard case .since(let document) = try ImportSource.read(Data(json.utf8)) else { Issue.record("not an export"); return }
         let container = try Store.container(inMemory: true)
         try ImportService(context: container.mainContext).importArchive(document)
-        #expect(Set(try container.mainContext.fetch(FetchDescriptor<Entry>()).map(\.dayKey)) == [20261220, 20240229, 20261219])
+        #expect(Set(try container.mainContext.fetch(FetchDescriptor<Entry>()).map(\.dayKey)) == expected, "\(version)")
+        }
     }
 }

@@ -3,7 +3,8 @@ import SwiftData
 
 /// Puts right the day keys that versions before 0.7 stored in the device's own calendar (Buddhist
 /// 2569, Japanese 8, Chinese 43 …) instead of the Gregorian one. Only a key that cannot be what the
-/// user meant is touched; anything ambiguous stays. A repaired key is never repaired again.
+/// user meant is touched; anything ambiguous stays. Meant to run once over old data, not over days
+/// this version wrote.
 struct DayKeyRepair {
     private static let calendars: [Calendar.Identifier] = [
         .buddhist, .japanese, .republicOfChina, .chinese, .hebrew, .persian, .indian, .coptic, .ethiopicAmeteMihret,
@@ -57,11 +58,14 @@ struct DayKeyRepair {
         }
         let latest = today.adding(days: 1)
         if let stored, stored <= latest {
-            // A real past day. Years like 8, 115 or 1448 are still suspicious, but only when far
-            // before the record was made and, read in another calendar, close to it.
+            // A real past day, so most likely right: only the device's own calendar may explain it
+            // otherwise. Years 1 to 199 (Japanese, Chinese, Taiwan's) are nobody's records, though.
             let made = LocalDay(date: createdAt)
-            guard stored.year < made.year - 2, stored.year < 1900 || device != nil else { return nil }
-            guard let day = lookUp(key), day >= made.adding(days: -365) else { return nil }
+            guard stored.year < made.year - 2 else { return nil }
+            let found = stored.year < 200 ? lookUp(key) : device.flatMap { table($0)[key] }
+            guard let day = found, day <= made.adding(days: 1) else { return nil }
+            // Ethiopic years are only 7 or 8 behind: such a key is also a plausible Gregorian day.
+            if device == .ethiopicAmeteMihret, day < made.adding(days: -365) { return nil }
             return day
         }
         return lookUp(key)

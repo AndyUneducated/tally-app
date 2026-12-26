@@ -16,8 +16,8 @@ settings:
     # read it).
     APP_GROUP_ID: group.dev.tallyapp.app
     # App and widget share one version; the Info.plists read these.
-    MARKETING_VERSION: 0.6.12
-    CURRENT_PROJECT_VERSION: 19
+    MARKETING_VERSION: 0.7.0
+    CURRENT_PROJECT_VERSION: 20
 packages:
   EventLogCore:
     path: Packages/EventLogCore

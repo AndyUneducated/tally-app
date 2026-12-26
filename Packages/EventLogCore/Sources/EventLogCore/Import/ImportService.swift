@@ -80,7 +80,7 @@ public struct ImportService {
         var seenProjectIDs = Set(projects.keys)
         var seenFieldIDs = Set<UUID>()
         var seenEntryIDs = Set<UUID>()
-        var repair = DayKeyRepair()
+        var repair = Self.mayHoldOldDays(document) ? DayKeyRepair() : nil
         var usedSorts = Set(projects.values.map(\.sortIndex))
 
         for p in document.projects {
@@ -219,13 +219,20 @@ public struct ImportService {
         return summary
     }
 
+    /// Exports of 0.7 and later hold right days only: nothing in them is second-guessed.
+    private static func mayHoldOldDays(_ document: ExportDocument) -> Bool {
+        guard let version = document.appVersion?.split(separator: " ").first else { return true }
+        return String(version).compare("0.7", options: .numeric) == .orderedAscending
+    }
+
     /// The entry's day. Versions before 0.7 could export a day in the device's own calendar, or
     /// 1970-01-01 for one that does not exist in the Gregorian calendar: see `DayKeyRepair`.
-    private static func day(of entry: ExportEntry, at time: Date?, made: Date, repair: inout DayKeyRepair) -> LocalDay {
+    private static func day(of entry: ExportEntry, at time: Date?, made: Date, repair: inout DayKeyRepair?) -> LocalDay {
         let day = ExportDates.parseDay(entry.date)!
+        guard repair != nil else { return day }
         if entry.date == "1970-01-01", let time = entry.time, let written = ExportDates.parseDay(String(time.prefix(10))),
            abs(written.days(until: day)) > 1 { return written }
-        return repair.day(for: day.key, occurredAt: time, createdAt: made) ?? day
+        return repair?.day(for: day.key, occurredAt: time, createdAt: made) ?? day
     }
 
     /// The options of `options` that are new to the field `fieldID`, which it now owns. An option

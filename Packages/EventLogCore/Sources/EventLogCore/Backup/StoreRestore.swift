@@ -19,7 +19,13 @@ extension BackupStore {
         defer { try? FileManager.default.removeItem(at: folder) }
         let copy = folder.appending(path: "Backup.store")
         try FileManager.default.copyItem(at: backup.url, to: copy)
-        let source = ModelContext(try Store.container(at: copy))
+        let sourceContainer = try Store.container(at: copy)   // a context does not keep its container alive
+        defer { withExtendedLifetime(sourceContainer) {} }
+        let source = ModelContext(sourceContainer)
+        // Never replace the data with a backup that does not read back whole.
+        guard try source.fetchCount(FetchDescriptor<Project>()) == backup.projects,
+              try source.fetchCount(FetchDescriptor<Entry>()) == backup.entries
+        else { throw CocoaError(.fileReadCorruptFile) }
 
         try make(.restore, now: now)
 

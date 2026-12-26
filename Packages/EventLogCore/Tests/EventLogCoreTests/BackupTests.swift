@@ -110,6 +110,31 @@ struct BackupTests {
         #expect(first.url != second.url)
     }
 
+    @Test func backupsMadeByHandAreNotPushedOutByOthers() throws {
+        try fill(try Store.container(at: store))
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        let manual = try backups.make(.manual, now: start)
+        for minute in 1...(BackupStore.otherLimit + 2) { try backups.make(.delete, now: start.addingTimeInterval(Double(minute) * 60)) }
+        #expect(backups.list().contains(manual))
+        #expect(backups.list().filter { $0.reason == .delete }.count == BackupStore.otherLimit)
+    }
+
+    @Test func aBackupFromTheFutureDoesNotStopDailyOnes() throws {
+        try fill(try Store.container(at: store))
+        try backups.make(.daily, now: .now.addingTimeInterval(365 * 86_400))
+        #expect(try backups.makeDailyIfDue(now: .now.addingTimeInterval(60)))
+    }
+
+    /// A backup that reads back with less than it should hold never replaces anything.
+    @Test func aBackupThatIsNotWholeIsRefused() throws {
+        let container = try Store.container(at: store)
+        try fill(container)
+        let good = try backups.make(.manual), before = try StoreSnapshot(container)
+        let short = Backup(url: good.url, date: good.date, reason: good.reason, projects: good.projects, entries: good.entries + 1)
+        #expect(throws: CocoaError.self) { try backups.restore(short, into: container) }
+        #expect(try StoreSnapshot(container) == before)
+    }
+
     @Test func anUnreadableStoreIsMovedAsideNeverDeleted() throws {
         do { try fill(try Store.container(at: store)) }
         let before = try StoreSnapshot(try Store.container(at: store))

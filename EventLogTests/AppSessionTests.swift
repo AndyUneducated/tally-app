@@ -97,6 +97,29 @@ struct AppSessionTests {
         #expect(session.notice == .restored(backup))
     }
 
+    /// SQLite can read it, SwiftData cannot: one copy before the update, however often it is tried.
+    @Test func tryingAgainDoesNotPushOutOlderBackups() throws {
+        defer { SharedStore.install(nil) }
+        let files = try Files()
+        do {
+            let session = session(files)
+            session.open()
+            add("Cola", to: try model(session))
+        }
+        let store = files.store, backups = files.backups
+        var opened = 0
+        let failing = AppSession(defaults: files.defaults, build: "2", locate: {
+            opened += 1
+            return (store, backups)
+        }, makeModel: { HomeModel(context: $0, projectListDidChange: {}, widgetsDidChange: {}) })
+        failing.open()
+        files.defaults.set("1", forKey: "store.lastOpenedBuild")   // as if it had not opened
+        failing.open()
+        failing.open()
+        #expect(opened == 3)
+        #expect(backups.list().map(\.reason) == [.update])
+    }
+
     @Test func anEmptyStoreFileIsOnlyReplacedSilentlyBeforeTheFirstLaunch() throws {
         defer { SharedStore.install(nil) }
         let files = try Files()

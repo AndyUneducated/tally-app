@@ -22,6 +22,8 @@ public struct Backup: Identifiable, Equatable, Sendable {
 /// removes or replaces data.
 public struct BackupStore: Sendable {
     public static let dailyLimit = 10
+    public static let manualLimit = 10
+    /// Those made before an update, an import, a restore or a deletion, together.
     public static let otherLimit = 10
     static let dailyInterval: TimeInterval = 24 * 3600
 
@@ -57,9 +59,8 @@ public struct BackupStore: Sendable {
     /// something in it. Returns whether one was made.
     @discardableResult
     public func makeDailyIfDue(now: Date = .now) throws -> Bool {
-        let all = list()
-        if let last = all.first(where: { $0.reason == .daily }), now.timeIntervalSince(last.date) < Self.dailyInterval,
-           last.date <= now { return false }
+        let all = list().filter { $0.date <= now }   // made while the clock was wrong: not a reason to wait
+        if let last = all.first(where: { $0.reason == .daily }), now.timeIntervalSince(last.date) < Self.dailyInterval { return false }
         if let newest = all.first?.date, let changed = lastChange(), changed <= newest { return false }
         guard try StoreFile.counts(in: storeURL).projects > 0 else { return false }
         try make(.daily, now: now)
@@ -116,8 +117,9 @@ public struct BackupStore: Sendable {
     private func prune() {
         let all = list()
         let daily = all.filter { $0.reason == .daily }.dropFirst(Self.dailyLimit)
-        let other = all.filter { $0.reason != .daily }.dropFirst(Self.otherLimit)
-        for old in daily + other { try? FileManager.default.removeItem(at: old.url) }
+        let manual = all.filter { $0.reason == .manual }.dropFirst(Self.manualLimit)
+        let other = all.filter { $0.reason != .daily && $0.reason != .manual }.dropFirst(Self.otherLimit)
+        for old in daily + manual + other { try? FileManager.default.removeItem(at: old.url) }
     }
 
     private func read(_ url: URL) -> Backup? {
