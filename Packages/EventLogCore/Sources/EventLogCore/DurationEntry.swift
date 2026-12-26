@@ -17,7 +17,9 @@ public struct DurationEntry: Equatable, Sendable {
     /// `stored` is the entry's duration in minutes, nil when the field was never filled.
     public init(stored: Double?) {
         if let stored {
-            let total = max(0, Int(stored.rounded()))
+            // Clamped first: `Int(_:)` traps on a huge or non-finite value (an old build could store one).
+            let safe = stored.isFinite ? min(max(stored, 0), FieldValueRange.maxDurationMinutes) : 0
+            let total = Int(safe.rounded())
             hours = total / 60
             minutes = total % 60
             isRevealed = true

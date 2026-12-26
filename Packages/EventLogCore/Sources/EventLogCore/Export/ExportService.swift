@@ -6,10 +6,12 @@ public enum ExportScope {
     /// Every project, archived ones included.
     case all
     case project(Project)
+    /// For an export on another context than the one the project was read in.
+    case projectID(UUID)
 }
 
-/// Reads the store into an `ExportDocument`. Only reads; never writes.
-@MainActor
+/// Reads the store into an `ExportDocument`. Only reads; never writes. It uses its context wherever
+/// that lives, so a big export runs on a background context.
 public struct ExportService {
     private let context: ModelContext
 
@@ -26,6 +28,8 @@ public struct ExportService {
             projects = try context.fetch(FetchDescriptor<Project>(sortBy: [SortDescriptor(\.sortIndex)]))
         case .project(let project):
             projects = [project]
+        case .projectID(let id):
+            projects = try context.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.id == id }))
         }
         return ExportDocument(
             exportedAt: ExportDates.timestamp(exportedAt, in: timeZone),
@@ -44,7 +48,7 @@ public struct ExportService {
         calendar.timeZone = timeZone
         let day = LocalDay(date: now, calendar: calendar)
         let name: String?
-        if case .project(let project) = scope { name = project.name } else { name = nil }
+        if case .all = scope { name = nil } else { name = document.projects.first?.name }
         return (ExportPackage.fileName(projectName: name, on: day),
                 try ExportPackage.archive(for: document, modified: now, calendar: calendar))
     }

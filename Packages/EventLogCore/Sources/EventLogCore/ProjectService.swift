@@ -8,9 +8,8 @@ public enum ProjectServiceError: Error, Equatable {
     case fieldHasData
 }
 
-@MainActor
 public struct ProjectService {
-    public nonisolated static let paletteCount = 10
+    public static let paletteCount = 10
 
     private let context: ModelContext
     /// Set while `ProjectDraft` batches a whole editor session into one save: every change is
@@ -223,6 +222,17 @@ public struct ProjectService {
         return option
     }
 
+    /// Makes a removed option live again: this one, whatever others share its label.
+    public func restoreOption(_ optionID: UUID, in field: FieldDefinition) throws {
+        var options = field.options
+        guard let index = options.firstIndex(where: { $0.id == optionID }), options[index].isRemoved else { return }
+        options[index].isRemoved = false
+        let journal = journal()
+        journal.willEdit(field)
+        field.options = options
+        try commit(journal)
+    }
+
     /// Soft-deletes an option an entry still references (history keeps its label); otherwise removes it.
     /// A scale's level is the option's position, so once a scale has data every removal is soft:
     /// dropping an unused level would shift the levels of the ones after it.
@@ -254,7 +264,8 @@ public struct ProjectService {
     }
 
     /// Puts the options in the order of `ids`; options not listed keep their relative order after
-    /// the listed ones. A scale's order is its levels, so it is locked once the field has data.
+    /// the listed ones. A scale's order is its levels: moving one changes what past entries at it
+    /// count as, which is what the editor's reordering is for.
     public func reorderOptions(of field: FieldDefinition, to ids: [UUID]) throws {
         let byID = Dictionary(field.options.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let listed = Set(ids)

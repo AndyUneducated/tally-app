@@ -21,7 +21,7 @@ public enum QuickLogOutcome: Equatable {
 
 @MainActor
 public struct EntryService {
-    private let context: ModelContext
+    let context: ModelContext
     private let save: (ModelContext) throws -> Void
 
     public init(context: ModelContext) {
@@ -169,6 +169,20 @@ public struct EntryService {
         journal.willEdit(entry)
         entry.dayKey = day.key
         entry.occurredAt = time
+        try commit(journal)
+    }
+
+    /// `repairDayKeys`: new days for entries, in one save. A time that was not on the new day (nor
+    /// next to it, as in another time zone) moves there with its hour and minute.
+    func rewrite(_ fixes: [(entry: Entry, day: LocalDay)], calendar: Calendar) throws {
+        let journal = WriteJournal()
+        for (entry, day) in fixes {
+            journal.willEdit(entry)
+            entry.dayKey = day.key
+            guard let old = entry.occurredAt, abs(LocalDay(date: old, calendar: calendar).days(until: day)) > 1 else { continue }
+            let parts = calendar.dateComponents([.hour, .minute], from: old)
+            entry.occurredAt = try? Self.instant(on: day, hour: parts.hour ?? 0, minute: parts.minute ?? 0, calendar: calendar)
+        }
         try commit(journal)
     }
 

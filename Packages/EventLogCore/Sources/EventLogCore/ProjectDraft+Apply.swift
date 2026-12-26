@@ -114,7 +114,7 @@ extension ProjectDraft {
             if option.isRemoved && !stored.isRemoved {
                 try service.removeOption(option.id, from: field)
             } else if !option.isRemoved && stored.isRemoved {
-                try service.addOption(to: field, label: option.label)   // restores it
+                try service.restoreOption(option.id, in: field)
             }
         }
         var storedID: [UUID: UUID] = [:]

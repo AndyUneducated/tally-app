@@ -15,7 +15,6 @@ import SwiftData
 ///   (`ModelContext.deleteThroughStore`), or, inside a draft, a field is detached and purged after
 ///   the draft's save.
 /// `HeldReferencesTests` covers every kind of write, including several failures in a row.
-@MainActor
 final class WriteJournal {
     private var inserted: [any PersistentModel] = []
     private var restores: [ObjectIdentifier: () -> Void] = [:]

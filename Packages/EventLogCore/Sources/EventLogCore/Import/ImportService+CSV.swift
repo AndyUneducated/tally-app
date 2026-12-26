@@ -82,7 +82,8 @@ extension ImportService {
             case .newField(let name, let type):
                 let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
                 targets[index] = ColumnTarget(name: trimmed.isEmpty ? table.header[index] : trimmed, type: type,
-                                              ratingMax: 5, field: nil, options: [])
+                                              ratingMax: type == .rating ? Self.ratingMax(of: table, column: index) : 5,
+                                              field: nil, options: [])
             }
         }
         let columns = targets.keys.sorted()
@@ -202,6 +203,12 @@ extension ImportService {
         return rows
     }
 
+    /// 10 when the column has a rating above 5 (and none above 10), else 5.
+    private static func ratingMax(of table: CSVTable, column: Int) -> Int {
+        let ratings = table.values(in: column).compactMap(CSVValues.number)
+        return ratings.contains { $0 > 5 } && ratings.allSatisfy { $0 <= 10 } ? 10 : 5
+    }
+
     private func write(
         _ parsed: [ParsedRow], into project: Project?, newName: String?, columns: [Int],
         targets: [Int: ColumnTarget], journal: WriteJournal
@@ -219,6 +226,7 @@ extension ImportService {
             } else {
                 let field = try projects.addField(to: target, name: column.name, type: column.type)
                 field.options = column.options
+                field.ratingMax = column.ratingMax
                 column.field = field
             }
             targets[index] = column
@@ -291,6 +299,9 @@ extension ImportService {
         case .singleChoice:
             return .success(.options([column.optionID(for: text, canAdd: true)!]))
         case .multiTag:
+            // A single tag that itself contains a semicolon.
+            if column.options.contains(where: { $0.label.caseInsensitiveCompare(text) == .orderedSame }),
+               let id = column.optionID(for: text, canAdd: false) { return .success(.options([id])) }
             var ids: [UUID] = []
             for label in text.split(whereSeparator: { $0 == ";" || $0 == "；" }) {
                 let trimmed = label.trimmingCharacters(in: .whitespaces)

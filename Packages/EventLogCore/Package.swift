@@ -9,6 +9,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "EventLogCore"),
-        .testTarget(name: "EventLogCoreTests", dependencies: ["EventLogCore"]),
+        .testTarget(name: "EventLogCoreTests", dependencies: ["EventLogCore"], resources: [.copy("Fixtures")]),
     ]
 )

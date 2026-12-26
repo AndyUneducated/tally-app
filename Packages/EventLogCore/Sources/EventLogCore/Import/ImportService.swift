@@ -7,7 +7,6 @@ import SwiftData
 ///
 /// A Since export merges by UUID: a project, field, option, entry or value whose id is already in
 /// the store is left as it is (never overwritten); everything else is added.
-@MainActor
 public struct ImportService {
     let context: ModelContext
     private let save: (ModelContext) throws -> Void
@@ -81,6 +80,7 @@ public struct ImportService {
         var seenProjectIDs = Set(projects.keys)
         var seenFieldIDs = Set<UUID>()
         var seenEntryIDs = Set<UUID>()
+        var repair = DayKeyRepair()
         var usedSorts = Set(projects.values.map(\.sortIndex))
 
         for p in document.projects {
@@ -182,9 +182,9 @@ public struct ImportService {
                     if let journal, let project {
                         let model = Entry()
                         model.id = e.id
-                        model.dayKey = ExportDates.parseDay(e.date)!.key
                         model.occurredAt = e.time.flatMap(ExportDates.parseTimestamp)
                         model.createdAt = ExportDates.parseTimestamp(e.createdAt)!
+                        model.dayKey = Self.day(of: e, at: model.occurredAt, made: model.createdAt, repair: &repair).key
                         context.insert(model)
                         journal.inserted(model)
                         model.project = project
@@ -217,6 +217,15 @@ public struct ImportService {
             }
         }
         return summary
+    }
+
+    /// The entry's day. Versions before 0.7 could export a day in the device's own calendar, or
+    /// 1970-01-01 for one that does not exist in the Gregorian calendar: see `DayKeyRepair`.
+    private static func day(of entry: ExportEntry, at time: Date?, made: Date, repair: inout DayKeyRepair) -> LocalDay {
+        let day = ExportDates.parseDay(entry.date)!
+        if entry.date == "1970-01-01", let time = entry.time, let written = ExportDates.parseDay(String(time.prefix(10))),
+           abs(written.days(until: day)) > 1 { return written }
+        return repair.day(for: day.key, occurredAt: time, createdAt: made) ?? day
     }
 
     /// The options of `options` that are new to the field `fieldID`, which it now owns. An option

@@ -31,21 +31,29 @@ public struct CSVImportPlan: Equatable, Sendable {
     }
 
     /// The date column found by name or content (else the first); a column named time / 时间 whose
-    /// cells are dates with times sets the time; a column named like one of `fields` (any case) maps
+    /// cells are dates with times sets the time, even where a field has that name; a column named like one of `fields` (any case) maps
     /// to it; any other non-empty column becomes a new field of its inferred type; empty ones are ignored.
     public static func suggested(for table: CSVTable, target: Target, fields: [FieldDefinition]) -> CSVImportPlan {
         let dateColumn = table.suggestedDateColumn ?? 0
         let usable = fields.filter { !$0.isDisabled }
+        // Before the names of fields: a project may have a "Time" field of its own.
+        let timeColumn = table.header.indices.first { index in
+            guard index != dateColumn, ["time", "时间"].contains(table.header[index].lowercased()) else { return false }
+            let values = table.values(in: index)
+            return !values.isEmpty && values.allSatisfy { CSVDate.parse($0)?.time != nil }
+        }
+        var taken = Set<UUID>()
+        func field(named name: String) -> FieldDefinition? {
+            (usable + fields).first { !taken.contains($0.id) && $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        }
         let columns: [Column] = table.header.indices.map { index in
             guard index != dateColumn else { return .ignore }
+            if index == timeColumn { return .time }
             let name = table.header[index]
-            if let field = usable.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
-                ?? fields.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            // The app's own CSV writes a name an earlier column has as "Time (2)".
+            if let field = field(named: name) ?? field(named: name.replacing(/\ \(\d+\)$/, with: "")) {
+                taken.insert(field.id)
                 return .field(field.id)
-            }
-            if ["time", "时间"].contains(name.lowercased()) {
-                let values = table.values(in: index)
-                if !values.isEmpty, values.allSatisfy({ CSVDate.parse($0)?.time != nil }) { return .time }
             }
             guard let type = table.inferredType(of: index) else { return .ignore }
             return .newField(name: name, type: type)
