@@ -57,12 +57,16 @@ struct SchemaTests {
     }
 }
 
-/// A folder of its own, removed with the value.
-final class TestFolder {
+/// A folder of its own. It outlives the test's variables, which may be released right after their last
+/// use while SwiftData still reads the store; everything goes when the test process ends.
+struct TestFolder {
+    private static let root: URL = {
+        atexit { try? FileManager.default.removeItem(at: TestFolder.root) }
+        return FileManager.default.temporaryDirectory.appending(path: "TallyTests-\(ProcessInfo.processInfo.processIdentifier)", directoryHint: .isDirectory)
+    }()
     let url: URL
     init() throws {
-        url = FileManager.default.temporaryDirectory.appending(path: "Tally-\(UUID().uuidString)", directoryHint: .isDirectory)
+        url = Self.root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
-    deinit { try? FileManager.default.removeItem(at: url) }
 }
