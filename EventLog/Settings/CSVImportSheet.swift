@@ -24,6 +24,7 @@ struct CSVImportSheet: View {
     @State private var choices: [Int: Choice] = [:]
     /// The type of each column that becomes a new field (inferred, changeable).
     @State private var newTypes: [Int: FieldType] = [:]
+    @State private var skipsDuplicates = true
     @State private var preview: CSVImportResult?
     @State private var failure: String?
 
@@ -143,6 +144,15 @@ struct CSVImportSheet: View {
                     .foregroundStyle(Theme.textPrimary)
                     .listRowBackground(Theme.tile)
                     .accessibilityIdentifier("csv-preview-count")
+                if preview.duplicates > 0 {
+                    Toggle(isOn: $skipsDuplicates) {
+                        Text("Skip rows already in the project")
+                        Text("\(preview.duplicates) found: same day, time and details.")
+                    }
+                    .foregroundStyle(Theme.textPrimary)
+                    .listRowBackground(Theme.tile)
+                    .accessibilityIdentifier("csv-skip-duplicates")
+                }
                 ForEach(Array(preview.skipped.prefix(50).enumerated()), id: \.offset) { _, row in
                     Text(verbatim: Self.describe(row))
                         .scaledFont(14, relativeTo: .subheadline)
@@ -183,7 +193,7 @@ struct CSVImportSheet: View {
             }
         }
         return CSVImportPlan(target: targetID.map(CSVImportPlan.Target.existing) ?? .newProject(name: trimmedName.isEmpty ? "-" : trimmedName),
-                             dateColumn: dateColumn, columns: columns)
+                             dateColumn: dateColumn, columns: columns, skipsDuplicates: skipsDuplicates)
     }
 
     private func setUp() {

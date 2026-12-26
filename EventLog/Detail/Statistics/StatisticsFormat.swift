@@ -39,9 +39,9 @@ enum StatisticsFormat {
         }
     }
 
-    /// Noon on `day` in the user's calendar, for formatting and charts.
+    /// Noon on `day` in `calendar`'s time zone, for formatting and charts.
     static func date(_ day: LocalDay, calendar: Calendar = .current) -> Date {
-        calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? .now
+        day.date(calendar: calendar) ?? .now
     }
 
     /// "Nov 3, 2026" (in the user's language and order).

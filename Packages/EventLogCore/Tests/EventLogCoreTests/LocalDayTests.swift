@@ -34,3 +34,35 @@ import Foundation
     let late = ISO8601DateFormatter().date(from: "2026-11-26T17:00:00Z")!      // 北京次日 01:00
     #expect(LocalDay(date: late, calendar: beijing) == LocalDay(year: 2026, month: 11, day: 27))
 }
+
+/// Days are Gregorian whatever calendar the device uses; only its time zone counts.
+@Test(arguments: [Calendar.Identifier.buddhist, .japanese, .chinese, .hebrew, .islamicUmmAlQura, .persian, .republicOfChina])
+func dayIsGregorianInEveryCalendar(_ identifier: Calendar.Identifier) throws {
+    var calendar = Calendar(identifier: identifier)
+    calendar.timeZone = TimeZone(identifier: "Asia/Bangkok")!
+    for text in ["2026-12-25T18:00:00Z", "2028-02-28T18:00:00Z"] {   // the next day in Bangkok
+        let instant = try #require(ISO8601DateFormatter().date(from: text))
+        let day = LocalDay(date: instant, calendar: calendar)
+        #expect(day.key == (text.hasPrefix("2026") ? 20261226 : 20280229))
+        let noon = try #require(day.date(calendar: calendar))
+        #expect(LocalDay(date: noon, calendar: calendar) == day)
+        #expect(calendar.component(.hour, from: noon) == 12)
+        #expect(IntervalPrediction.reminderDate(on: day, calendar: calendar)
+            == noon.addingTimeInterval(-3 * 3600))
+    }
+}
+
+@Test @MainActor func loggingMovingAndTimingUseGregorianDays() throws {
+    var thai = Calendar(identifier: .buddhist)
+    thai.timeZone = TimeZone(identifier: "Asia/Bangkok")!
+    let container = try Store.container(inMemory: true)
+    let project = try ProjectService(context: container.mainContext).createProject(name: "A")
+    let service = EntryService(context: container.mainContext)
+    let entry = try service.logNow(project, now: ISO8601DateFormatter().date(from: "2026-12-25T03:00:00Z")!, calendar: thai)
+    #expect(entry.dayKey == 20261225)
+    try service.setTime(of: entry, hour: 8, minute: 30, calendar: thai)
+    #expect(entry.occurredAt == ISO8601DateFormatter().date(from: "2026-12-25T01:30:00Z"))
+    try service.move(entry, to: LocalDay(year: 2028, month: 2, day: 29), calendar: thai)
+    #expect(entry.dayKey == 20280229)
+    #expect(entry.occurredAt == ISO8601DateFormatter().date(from: "2028-02-29T01:30:00Z"))
+}

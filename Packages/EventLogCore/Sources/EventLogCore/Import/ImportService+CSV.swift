@@ -107,10 +107,12 @@ extension ImportService {
                         skipped.append(CSVSkippedRow(line: row.line, problem: .timeNotRecognised(value: text)))
                         continue
                     }
-                    // The entry's day is the date column's. A time cell written on another date keeps
-                    // its clock time (and zone) but moves to that day, so the two never disagree.
+                    // The entry's day is the date column's. A time with an offset is an exact instant,
+                    // which another time zone may write as the day before or after (the app's own
+                    // CSV after a flight): it is kept. Any other time cell on another date keeps its
+                    // clock time but moves to the row's day, so the two never disagree.
                     let shift = parsed.day.days(until: date.day)
-                    time = shift == 0 ? instant : Calendar.current.date(byAdding: .day, value: shift, to: instant)
+                    time = shift == 0 || (parsed.isExact && abs(shift) == 1) ? instant : Calendar.current.date(byAdding: .day, value: shift, to: instant)
                 }
             }
             var staged = targets
@@ -130,8 +132,21 @@ extension ImportService {
             parsed.append(ParsedRow(day: date.day, time: time, values: values))
         }
 
+        // Each stored entry stands for one equal row, so genuine repeats in the file still count.
+        var duplicates = 0
+        if let project {
+            var stored = Self.storedRows(of: project, fields: columns.compactMap { targets[$0]?.field?.id })
+            let fresh = parsed.filter { row in
+                guard let key = Self.key(of: row, targets: targets), let count = stored[key], count > 0 else { return true }
+                stored[key] = count - 1
+                duplicates += 1
+                return false
+            }
+            if plan.skipsDuplicates { parsed = fresh }
+        }
+
         guard let journal, !parsed.isEmpty else {
-            return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: project?.id)
+            return CSVImportResult(importedRows: parsed.count, skipped: skipped, duplicates: duplicates, projectID: project?.id)
         }
 
         // Nothing below may leave half an import pending: any throw undoes what was inserted.
@@ -142,7 +157,49 @@ extension ImportService {
             journal.undo(in: context)
             throw error
         }
-        return CSVImportResult(importedRows: parsed.count, skipped: skipped, projectID: target.id)
+        return CSVImportResult(importedRows: parsed.count, skipped: skipped, duplicates: duplicates, projectID: target.id)
+    }
+
+    /// What makes a row and a stored entry the same: the day, the time to the millisecond (what a
+    /// CSV carries) and the value of every mapped field, unset ones included.
+    private struct RowKey: Hashable {
+        var day: Int
+        var milliseconds: Int64?
+        var values: [UUID: FieldInput]
+
+        init(day: Int, time: Date?, values: [UUID: FieldInput]) {
+            self.day = day
+            milliseconds = time.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
+            // Tags are a set: their order does not matter.
+            self.values = values.mapValues { input in
+                guard case .options(let ids) = input else { return input }
+                return .options(ids.sorted { $0.uuidString < $1.uuidString })
+            }
+        }
+    }
+
+    /// nil when the row fills a field the project does not have yet: it is not there already.
+    private static func key(of row: ParsedRow, targets: [Int: ColumnTarget]) -> RowKey? {
+        var values: [UUID: FieldInput] = [:]
+        for (column, input) in row.values {
+            guard let field = targets[column]?.field else { return nil }
+            values[field.id] = input
+        }
+        return RowKey(day: row.day.key, time: row.time, values: values)
+    }
+
+    private static func storedRows(of project: Project, fields: [UUID]) -> [RowKey: Int] {
+        let mapped = Set(fields)
+        var rows: [RowKey: Int] = [:]
+        for entry in project.entries ?? [] {
+            var values: [UUID: FieldInput] = [:]
+            for value in entry.values ?? [] {
+                guard let field = value.field, mapped.contains(field.id), let input = value.input(for: field.type) else { continue }
+                values[field.id] = input
+            }
+            rows[RowKey(day: entry.dayKey, time: entry.occurredAt, values: values), default: 0] += 1
+        }
+        return rows
     }
 
     private func write(

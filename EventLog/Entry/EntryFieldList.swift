@@ -125,7 +125,7 @@ struct EntryFieldList: View {
                 guard EntryFieldWriter.isAlive(entry) else { return .now }
                 let day = entry.day
                 if day == LocalDay.today() { return .now }
-                return Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? .now
+                return day.date() ?? .now
             },
             set: { new in
                 let day = LocalDay(date: new)

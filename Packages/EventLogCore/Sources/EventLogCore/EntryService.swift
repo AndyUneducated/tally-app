@@ -133,13 +133,7 @@ public struct EntryService {
     }
 
     public func input(for field: FieldDefinition, in entry: Entry) -> FieldInput? {
-        guard let value = (entry.values ?? []).first(where: { $0.field?.id == field.id }) else { return nil }
-        switch field.type {
-        case .number, .count, .rating, .duration: return value.number.map(FieldInput.number)
-        case .boolean: return value.bool.map(FieldInput.bool)
-        case .text: return value.text.map(FieldInput.text)
-        case .scale, .singleChoice, .multiTag: return .options(value.optionIDs)
-        }
+        (entry.values ?? []).first { $0.field?.id == field.id }?.input(for: field.type)
     }
 
     public func missingRequiredFields(in entry: Entry) -> [FieldDefinition] {
@@ -192,12 +186,9 @@ public struct EntryService {
     /// `hour`:`minute` on `day` in `calendar`'s time zone, never on another day.
     private static func instant(on day: LocalDay, hour: Int, minute: Int, calendar: Calendar) throws -> Date {
         guard (0..<24).contains(hour), (0..<60).contains(minute) else { throw EntryServiceError.invalidTime }
-        var components = DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute)
-        components.second = 0
-        guard var date = calendar.date(from: components) else { throw EntryServiceError.invalidTime }
+        guard var date = day.date(hour: hour, minute: minute, calendar: calendar) else { throw EntryServiceError.invalidTime }
         // Never let a skipped hour spill the instant into another day.
-        if LocalDay(date: date, calendar: calendar) != day,
-           let noon = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) {
+        if LocalDay(date: date, calendar: calendar) != day, let noon = day.date(calendar: calendar) {
             date = noon
         }
         return date

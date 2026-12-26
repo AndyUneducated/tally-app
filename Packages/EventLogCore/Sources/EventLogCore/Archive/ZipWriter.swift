@@ -94,7 +94,7 @@ public enum ZipWriter {
 
     /// MS-DOS time and date fields, in the local time of `calendar` (what unzip shows).
     static func dosTimestamp(_ date: Date, calendar: Calendar) -> (time: UInt16, date: UInt16) {
-        let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        let c = calendar.gregorian.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let year = min(max((c.year ?? 1980) - 1980, 0), 127)
         let time = UInt16((c.hour ?? 0) << 11 | (c.minute ?? 0) << 5 | (c.second ?? 0) / 2)
         let day = UInt16(year << 9 | (c.month ?? 1) << 5 | (c.day ?? 1))

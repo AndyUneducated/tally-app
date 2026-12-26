@@ -152,7 +152,7 @@ struct HourChart: View {
 
     /// "9 AM" / "上午9时", for VoiceOver.
     static func hourName(_ hour: Int) -> String {
-        let date = Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: hour)) ?? .now
+        let date = LocalDay(year: 2026, month: 1, day: 1).date(hour: hour) ?? .now
         return date.formatted(.dateTime.hour())
     }
 }

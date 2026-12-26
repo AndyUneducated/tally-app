@@ -54,7 +54,7 @@ struct EntryHistoryRow: View {
 
     /// "Nov 23" this year, "Nov 23, 2025" otherwise (in the user's language and order).
     static func dateText(for day: LocalDay, today: LocalDay) -> String {
-        let date = Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? .now
+        let date = day.date() ?? .now
         return day.year == today.year
             ? date.formatted(.dateTime.month().day())
             : date.formatted(.dateTime.year().month().day())

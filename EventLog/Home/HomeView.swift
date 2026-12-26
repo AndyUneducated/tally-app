@@ -167,8 +167,7 @@ struct HomeView: View {
 
     /// Noon of `model.today`, so the header follows the model's day (and its rollover).
     private var headerDate: Date {
-        let day = model.today
-        return Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? .now
+        model.today.date() ?? .now
     }
 
     @ScaledMetric(relativeTo: .body) private var scaledGearSize: CGFloat = 32

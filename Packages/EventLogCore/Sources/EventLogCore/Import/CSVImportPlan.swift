@@ -20,11 +20,14 @@ public struct CSVImportPlan: Equatable, Sendable {
     public var dateColumn: Int
     /// One per header column; the date column's own entry is not used.
     public var columns: [Column]
+    /// Leaves out rows whose entry is already in the project (see `CSVImportResult.duplicates`).
+    public var skipsDuplicates: Bool
 
-    public init(target: Target, dateColumn: Int, columns: [Column]) {
+    public init(target: Target, dateColumn: Int, columns: [Column], skipsDuplicates: Bool = true) {
         self.target = target
         self.dateColumn = dateColumn
         self.columns = columns
+        self.skipsDuplicates = skipsDuplicates
     }
 
     /// The date column found by name or content (else the first); a column named time / 时间 whose
@@ -82,6 +85,10 @@ public struct CSVSkippedRow: Equatable, Sendable {
 public struct CSVImportResult: Equatable, Sendable {
     public var importedRows: Int
     public var skipped: [CSVSkippedRow]
+    /// Rows that match an entry the project already has: same day, same time and the same value in
+    /// every mapped field. Each stored entry accounts for one row, so a file with three equal rows
+    /// where two are stored has two duplicates. Left out of `importedRows` when the plan skips them.
+    public var duplicates = 0
     /// The project the rows went into (nil in a preview into a new project).
     public var projectID: UUID?
 }

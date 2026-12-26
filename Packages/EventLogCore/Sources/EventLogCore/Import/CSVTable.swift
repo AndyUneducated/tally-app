@@ -62,6 +62,8 @@ public struct CSVTable: Equatable, Sendable {
 public struct CSVDate: Equatable, Sendable {
     public var day: LocalDay
     public var time: Date?
+    /// The time was written with `Z` or an offset, so it is an exact instant wherever it is read.
+    public var isExact = false
 
     /// `YYYY-MM-DD`, `YYYY/MM/DD` (month and day may have one digit), or either followed by a
     /// time (`T` or a space, `HH:MM[:SS[.fff]]`, optional `Z` / `±HH:MM`). Without an offset the time
@@ -92,7 +94,7 @@ public struct CSVDate: Equatable, Sendable {
         zoned.timeZone = zone
         let components = DateComponents(year: year, month: month, day: dayNumber, hour: hour, minute: minute, second: second)
         guard let instant = zoned.date(from: components) else { return nil }
-        return CSVDate(day: day, time: instant.addingTimeInterval(fraction))
+        return CSVDate(day: day, time: instant.addingTimeInterval(fraction), isExact: match.8 != nil)
     }
 }
 

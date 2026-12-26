@@ -28,7 +28,7 @@ public enum IntervalPrediction: Equatable, Sendable {
     /// `reminderHour`:00 on `day` in `calendar`'s time zone (daylight saving changes happen at
     /// night, so 9:00 always exists).
     public static func reminderDate(on day: LocalDay, calendar: Calendar = .current) -> Date? {
-        calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: reminderHour, minute: 0))
+        day.date(hour: reminderHour, calendar: calendar)
     }
 }
 
