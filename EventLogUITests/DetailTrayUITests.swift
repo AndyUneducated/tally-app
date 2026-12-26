@@ -218,8 +218,9 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertEqual(tile.value as? String, "Today")
     }
 
-    /// While typing in the collapsed tray (the grid behind is dimmed by the system), a tap on a
-    /// tile still logs it: its tray replaces the one being typed in.
+    /// While typing in the collapsed tray, a tap on another tile either logs it (iPad) or, where the
+    /// system dims the grid behind the keyboard (iPhone, iOS 27.2), only closes the tray. Then the
+    /// next tap logs. Either way what was typed is kept and nothing is logged by mistake.
     func testTileTapWhileTypingInTheTray() {
         let app = launch()
         let notes = logDizzy(app)
@@ -228,13 +229,27 @@ final class DetailTrayUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists)
         let headache = app.buttons["tile-Headache"]
         XCTAssertEqual(headache.value as? String, "Never")
-        headache.tap()
-        let logged = app.staticTexts["Logged Headache"].waitForExistence(timeout: 5)
-        let record = XCTAttachment(string: "tile tap while typing: logged=\(logged), tile=\(headache.value as? String ?? "?")")
-        record.lifetime = .keepAlways
-        add(record)
-        XCTAssertTrue(logged, "the tile under the dimmed grid logs")
+        // By position: under the dimming XCTest finds no "hit point" for the tile itself.
+        let frame = headache.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        let logged = app.staticTexts["Logged Headache"]
+        if !logged.waitForExistence(timeout: 5) {
+            XCTAssertFalse(app.buttons["tray-undo"].exists, "the tray closed")
+            XCTAssertEqual(headache.value as? String, "Never", "nothing logged by mistake")
+            headache.tapWhenHittable()
+            XCTAssertTrue(logged.waitForExistence(timeout: 5), "the next tap logs")
+        }
         XCTAssertEqual(headache.value as? String, "Today")
+        app.buttons["tray-undo"].tap()
+        XCTAssertTrue(app.buttons["tray-undo"].waitForNonExistence(timeout: 5))
+        app.openDetail(of: "Dizzy")
+        // The history (below the statistics) leaves text out; the entry's own sheet shows it.
+        let row = app.buttons.matching(identifier: "history-row").firstMatch
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        row.tapWhenHittable()
+        let kept = app.textViews["Notes-text"]
+        for _ in 0..<6 where !kept.exists { app.swipeUp() }
+        XCTAssertEqual(kept.value as? String, "Hi", "what was typed is kept")
     }
 
     /// Review focus 5: one sheet at a time. A tile with required fields tapped under the tray
