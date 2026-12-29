@@ -12,10 +12,11 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var detailProject: Project?
     @State private var showSettings = false
-    /// The tile swiped open to show its "Edit" button, if any. One at a time.
+    /// The tile swiped open to show its "Details" button, if any. One at a time.
     @State private var swipedOpen: UUID?
-    /// The tile a dragged tile is over, outlined in its color.
-    @State private var dropTarget: UUID?
+    /// Touch and hold reordering.
+    @State private var reorder = TileReorder()
+    @State private var scrollPosition = ScrollPosition()
     @State private var editorTarget: EditorTarget?
     /// A widget link's project, waiting for the pages and sheets that covered the grid to close.
     @State private var deferredRequired: Project?
@@ -40,18 +41,31 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(model.projects) { project in
+                        ForEach(shownProjects) { project in
                             tile(for: project)
                         }
                         NewProjectTile()
                             .onTapGesture { closeSwiped(); editorTarget = .new }
                             .accessibilityIdentifier("tile-new")
                     }
+                    .coordinateSpace(.named("grid"))
+                    .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { reorder.gridOrigin = $0 }
                     footnote
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 24)
             }
+            .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: [CGFloat].self) { geometry in
+                [geometry.contentOffset.y + geometry.contentInsets.top,
+                 geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
+                    - geometry.containerSize.height]
+            } action: { _, scroll in
+                reorder.scrollY = scroll[0]
+                reorder.maxScrollY = scroll[1]
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { reorder.viewport = $0 }
+            .overlay { heldTile }
             // Room under the last tiles for the tray, so they can scroll clear of it.
             .contentMargins(.bottom, model.tray != nil ? model.trayHeight : 0, for: .scrollContent)
             // Eased as the tray comes and goes, so the grid does not jump when it closes.
@@ -73,14 +87,18 @@ struct HomeView: View {
             case .editor(.new):
                 ProjectEditorView(project: nil, model: model)
             case .editor(.edit(let project)):
-                ProjectEditorView(project: project, model: model) { showDetails(of: project) }
+                ProjectEditorView(project: project, model: model)
             }
         }
         // The tray's expanded field list shows the time row only under Precise time.
         .environment(\.advancedFeatures, model.advanced.features)
         // While the tray is up its own copy of the alert shows (an alert cannot cover a sheet).
         .saveFailedAlert(model, isActive: detailProject == nil && !showSettings && model.tray == nil)
-        .onAppear { model.reload() }
+        .onAppear {
+            model.reload()
+            reorder.scrollTo = { scrollPosition.scrollTo(y: $0) }
+            reorder.commit = { model.reorder(to: $0) }
+        }
         // The tray belongs to the logging grid; it closes for the pages pushed from it, for the
         // project editor. A tile swiped open closes when anything else opens.
         .onChange(of: detailProject?.id) { _, id in if id != nil { model.dismissTray(); swipedOpen = nil } }
@@ -105,14 +123,27 @@ struct HomeView: View {
         }
     }
 
-    /// The project editor's "History & statistics": the editor closes, then the detail page opens.
-    private func showDetails(of project: Project) {
-        editorTarget = nil
-        Task { @MainActor in
-            // A page cannot be pushed under a sheet that is still leaving.
-            try? await Task.sleep(for: .milliseconds(400))
-            detailProject = project
+    /// The grid's projects: in the order being tried while a tile is held.
+    private var shownProjects: [Project] {
+        guard reorder.isActive else { return model.projects }
+        let byID = Dictionary(model.projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return reorder.order.compactMap { byID[$0] }
+    }
+
+    /// The copy of the held tile that follows the finger, over the grid.
+    private var heldTile: some View {
+        GeometryReader { proxy in
+            if let id = reorder.dragging, let project = model.projects.first(where: { $0.id == id }) {
+                let origin = proxy.frame(in: .global).origin
+                ProjectTile(project: project, summary: model.summary(for: project))
+                    .frame(width: reorder.floating.width, height: reorder.floating.height)
+                    .scaleEffect(reorder.lifted ? 1.06 : 1)
+                    .shadow(color: .black.opacity(reorder.lifted ? 0.22 : 0), radius: 14, y: 8)
+                    .position(x: reorder.floating.midX - origin.x, y: reorder.floating.midY - origin.y)
+                    .accessibilityHidden(true)
+            }
         }
+        .allowsHitTesting(false)
     }
 
     private func closeSwiped() {
@@ -220,7 +251,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 20)
         } else if !didLearnTileGestures {
-            Text("Tap to log. Swipe left for history and editing. Touch and hold to reorder.")
+            Text("Tap to log. Swipe left for details. Touch and hold to reorder.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
@@ -237,18 +268,17 @@ struct HomeView: View {
                 swipedOpen = open ? project.id : nil
                 if open { didLearnTileGestures = true }
             },
-            onHistory: { detailProject = project },
-            onEdit: { editorTarget = .edit(project) },
+            onDetails: {
+                didLearnTileGestures = true
+                detailProject = project
+            },
             name: project.name
         ) {
             ProjectTile(project: project, summary: model.summary(for: project))
-                .overlay {
-                    if dropTarget == project.id {
-                        RoundedRectangle(cornerRadius: Theme.Radius.tile).stroke(color, lineWidth: 2)
-                    }
-                }
                 .accessibilityIdentifier("tile-\(project.name)")
                 .onTapGesture {
+                    // A tile being put down is not a tap.
+                    guard !reorder.isActive else { return }
                     // A tile swiped open closes on the next tap instead of logging.
                     guard swipedOpen == nil else { return closeSwiped() }
                     // A box in the tray may be typing: the keyboard goes before the tray changes,
@@ -256,23 +286,20 @@ struct HomeView: View {
                     endEditing()
                     model.tap(project)
                 }
-                // Touch and hold lifts the tile; dropping it on another moves it to that place.
-                .draggable(project.id.uuidString)
+                // Touch and hold lifts the tile; it follows the finger and the others make room.
+                .gesture(HoldToDrag(onBegan: { finger in
+                    closeSwiped()
+                    reorder.begin(project.id, in: model.projects.map(\.id), finger: finger)
+                }, onMoved: { reorder.move(finger: $0) }, onEnded: { reorder.end() }))
                 .accessibilityAction(named: Text("History & statistics")) { detailProject = project }
                 .accessibilityAction(named: Text("Edit")) { editorTarget = .edit(project) }
                 .accessibilityAction(named: Text("Move earlier")) { move(project, by: -1) }
                 .accessibilityAction(named: Text("Move later")) { move(project, by: 1) }
         }
-        .dropDestination(for: String.self) { items, _ in
-            dropTarget = nil
-            guard let id = items.first,
-                  let moved = model.projects.first(where: { $0.id.uuidString == id })
-            else { return false }
-            withAnimation(.snappy(duration: 0.3)) { model.move(moved, onto: project) }
-            return true
-        } isTargeted: { targeted in
-            if targeted { dropTarget = project.id } else if dropTarget == project.id { dropTarget = nil }
-        }
+        // The held tile's place stays in the grid, empty: its copy floats over it.
+        .opacity(reorder.dragging == project.id ? 0 : 1)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("grid")) } action: { reorder.frames[project.id] = $0 }
+        .onDisappear { reorder.frames[project.id] = nil }
     }
 
     /// VoiceOver's reordering: one place earlier or later.
@@ -299,8 +326,8 @@ private enum HomeSheet: Identifiable {
     }
 }
 
-/// What the project editor sheet is for. A tile's swipe-left "Edit" opens it; the project detail
-/// screen offers the same editor.
+/// What the project editor sheet is for: a new project, or VoiceOver's "Edit" on a tile. (The
+/// project detail screen offers the same editor.)
 private enum EditorTarget: Identifiable {
     case new
     case edit(Project)

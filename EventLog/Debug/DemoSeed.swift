@@ -7,6 +7,18 @@ import SwiftData
 /// exists. Does nothing for a project whose name is already there, so relaunching never duplicates.
 @MainActor
 enum DemoSeed {
+    /// `-seedManyProjects`: twenty plain projects ("P01" to "P20"), more than a screen holds, for
+    /// reordering across a scroll.
+    static func runMany(in context: ModelContext) throws {
+        let projects = ProjectService(context: context)
+        let existing = Set(try projects.activeProjects().map(\.name))
+        for index in 1...20 {
+            let name = "P" + (index < 10 ? "0" : "") + String(index)
+            if !existing.contains(name) { _ = try projects.createProject(name: name) }
+        }
+        try context.save()
+    }
+
     static func run(in context: ModelContext) throws {
         let projects = ProjectService(context: context)
         let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true

@@ -321,6 +321,27 @@ struct HomeModelTests {
         _ = container
     }
 
+    @Test func reorderToAListOfIDsPersistsAndKeepsUnlistedProjectsAfter() throws {
+        var notified = 0
+        let (model, container) = try makeModel(onWidgetChange: { notified += 1 })
+        let a = try makeProject("A", in: model)
+        let b = try makeProject("B", in: model)
+        let c = try makeProject("C", in: model)
+        let before = notified
+        model.reorder(to: [c.id, a.id, b.id])
+        #expect(model.projects.map(\.name) == ["C", "A", "B"])
+        #expect(notified == before + 1, "the widget shows the first project")
+        // Saved: a second model on the same store reads the same order.
+        let again = HomeModel(context: container.mainContext)
+        again.reload()
+        #expect(again.projects.map(\.name) == ["C", "A", "B"])
+        // The same order again writes nothing; an unknown id is ignored; an unlisted project stays, last.
+        model.reorder(to: [c.id, a.id, b.id])
+        #expect(notified == before + 1)
+        model.reorder(to: [b.id, UUID(), c.id])
+        #expect(model.projects.map(\.name) == ["B", "C", "A"])
+    }
+
     @Test func savingAnEditorDraftCreatesTheProjectAndRefreshesHomeAndSiri() throws {
         var notified = 0
         let (model, container) = try makeModel(onChange: { notified += 1 })

@@ -137,12 +137,11 @@ final class FinalScreenshotUITests: XCTestCase {
             app.buttons["required-cancel"].tap()
 
             // Project editor (top, bottom) and a field editor.
-            tile.swipeLeft()
-            XCTAssertTrue(app.buttons["tile-edit-\(n.headache)"].waitForExistence(timeout: 5))
+            tile.swipeLeftPartway()
+            XCTAssertTrue(app.buttons["tile-detail-\(n.headache)"].waitForExistence(timeout: 5))
             sleep(1)
             shoot(app, "home-swipe", tag)
-            app.buttons["tile-edit-\(n.headache)"].tap()
-            XCTAssertTrue(app.textFields["editor-name"].waitForExistence(timeout: 5))
+            app.openEditor(of: n.headache)
             shoot(app, "editor-top", tag)
             for _ in 0..<4 { app.swipeUp(velocity: .fast) }
             shoot(app, "editor-bottom", tag)

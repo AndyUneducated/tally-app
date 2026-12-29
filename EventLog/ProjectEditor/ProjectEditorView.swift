@@ -7,9 +7,6 @@ import SwiftUI
 struct ProjectEditorView: View {
     let project: Project?
     let model: HomeModel
-    /// Opens the project's history and statistics (from the home screen's editor only; the detail
-    /// page's editor has no such row, its page is right under it).
-    let onShowDetails: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: ProjectDraft
@@ -24,14 +21,11 @@ struct ProjectEditorView: View {
     /// A detail with entries waiting for the delete confirmation.
     @State private var deleting: DraftField?
     @State private var confirmingDiscard = false
-    /// "Discard changes?" was asked on the way to the detail page, not by Cancel.
-    @State private var discardOpensDetails = false
     @FocusState private var nameFocused: Bool
 
-    init(project: Project?, model: HomeModel, onShowDetails: (() -> Void)? = nil) {
+    init(project: Project?, model: HomeModel) {
         self.project = project
         self.model = model
-        self.onShowDetails = onShowDetails
         _draft = State(initialValue: project.map { model.draft(for: $0) } ?? model.newDraft())
     }
 
@@ -44,24 +38,6 @@ struct ProjectEditorView: View {
                         .submitLabel(.done)
                         .accessibilityIdentifier("editor-name")
                         .listRowBackground(Theme.tile)
-                }
-                if project != nil, onShowDetails != nil {
-                    Section {
-                        Button(action: showDetails) {
-                            HStack {
-                                Label("History & statistics", systemImage: "chart.bar.xaxis")
-                                    .foregroundStyle(Theme.textPrimary)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .scaledFont(13, weight: .semibold, relativeTo: .footnote)
-                                    .foregroundStyle(Theme.textMuted)
-                            }
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("editor-details")
-                        .listRowBackground(Theme.tile)
-                    }
                 }
                 fieldsSection
                 ProjectAppearanceSection(colorIndex: $draft.colorIndex) {
@@ -111,11 +87,8 @@ struct ProjectEditorView: View {
         }
         .interactiveDismissDisabled(draft.isDirty)
         .alert("Discard changes?", isPresented: $confirmingDiscard) {
-            Button("Discard", role: .destructive) {
-                dismiss()
-                if discardOpensDetails { onShowDetails?() }
-            }
-            Button("Keep editing", role: .cancel) { discardOpensDetails = false }
+            Button("Discard", role: .destructive) { dismiss() }
+            Button("Keep editing", role: .cancel) {}
         }
         .couldNotSaveAlert(isPresented: $saveFailed)
         .task { if project == nil { nameFocused = true } }
@@ -164,19 +137,7 @@ struct ProjectEditorView: View {
     }
 
     private func cancel() {
-        discardOpensDetails = false
         if draft.isDirty { confirmingDiscard = true } else { dismiss() }
-    }
-
-    /// Unsaved edits are asked about first, as on Cancel.
-    private func showDetails() {
-        if draft.isDirty {
-            discardOpensDetails = true
-            confirmingDiscard = true
-        } else {
-            dismiss()
-            onShowDetails?()
-        }
     }
 
     private func save() {

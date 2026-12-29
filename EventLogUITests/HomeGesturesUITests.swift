@@ -1,7 +1,7 @@
 import XCTest
 
-/// The home grid's gestures (0.6.12): a tap logs, a swipe left shows "Edit", touch and hold drags
-/// a tile to another place. And the editor's way to the project's history and statistics.
+/// The home grid's gestures: a tap logs, a swipe left shows "Details" (a full swipe opens them at
+/// once), touch and hold lifts a tile, which the others make room for as it is dragged.
 final class HomeGesturesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -16,13 +16,13 @@ final class HomeGesturesUITests: XCTestCase {
 
     /// Project names in grid order (top to bottom, left to right).
     private func order(_ app: XCUIApplication) -> [String] {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-' AND NOT identifier BEGINSWITH 'tile-edit-' AND NOT identifier BEGINSWITH 'tile-history-' AND identifier != 'tile-new'"))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-' AND NOT identifier BEGINSWITH 'tile-detail-' AND identifier != 'tile-new'"))
             .allElementsBoundByIndex
             .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
             .map { $0.tileProject }
     }
 
-    func testSwipeLeftShowsEditWithoutLogging() {
+    func testSwipeLeftShowsDetailsWithoutLogging() {
         let app = launch()
         let tile = app.buttons["tile-Dizzy"]
         tile.tapWhenHittable(timeout: 15)
@@ -31,66 +31,72 @@ final class HomeGesturesUITests: XCTestCase {
         app.buttons["required-cancel"].tap()
         XCTAssertEqual(tile.value as? String, "Never")
 
-        tile.swipeLeft()
-        let edit = app.buttons["tile-edit-Dizzy"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 5), "the swipe shows Edit")
-        for _ in 0..<30 where edit.frame.width < 60 { usleep(100_000) }
+        tile.swipeLeftPartway()
+        let details = app.buttons["tile-detail-Dizzy"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5), "the swipe shows Details")
+        for _ in 0..<30 where details.frame.width < 60 { usleep(100_000) }
+        XCTAssertEqual(details.label, "Details")
+        XCTAssertFalse(app.buttons["tile-edit-Dizzy"].exists, "one button only")
         XCTAssertFalse(app.buttons["required-cancel"].exists, "a swipe never logs")
+        XCTAssertFalse(app.buttons["detail-menu"].exists, "a short swipe only shows the button")
 
         // While open, a tap on the tile closes it instead of logging.
         tile.tap()
-        XCTAssertTrue(edit.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(details.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["required-cancel"].exists)
         XCTAssertEqual(tile.value as? String, "Never")
 
-        // Edit opens the editor; a required detail carries its mark.
+        // The editor is on the project's page; a required detail carries its mark.
         app.openEditor(of: "Dizzy")
         XCTAssertTrue(app.descendants(matching: .any)["field-required-mark"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "field-required-mark").count, 1, "Severity only")
         XCTAssertTrue(app.staticTexts["Details"].exists, "the section is just “Details”")
         XCTAssertFalse(app.staticTexts["Details (optional)"].exists)
+        XCTAssertFalse(app.buttons["editor-details"].exists, "the page is right under the editor")
         app.buttons["editor-cancel"].tap()
         XCTAssertTrue(app.buttons["editor-cancel"].waitForNonExistence(timeout: 5))
+        app.backToHome()
         XCTAssertEqual(tile.value as? String, "Never")
     }
 
-    func testSwipeOffersHistory() {
-        let app = launch()
-        let tile = app.buttons["tile-Headache"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 15))
-        let history = app.buttons["tile-history-Headache"]
-        for _ in 0..<3 where !(history.exists && history.isHittable) {
-            tile.swipeLeft()
-            _ = history.waitForExistence(timeout: 2)
-        }
-        for _ in 0..<30 where history.frame.width < 60 { usleep(100_000) }
-        usleep(300_000)
-        history.tap()
-        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5), "straight to the project's page")
-        XCTAssertTrue(app.navigationBars["Headache"].exists)
-    }
-
-    func testEditorOpensHistoryAndStatistics() {
+    func testDetailsButtonOpensTheProjectsPage() {
         let app = launch()
         app.openDetail(of: "Headache")
         XCTAssertTrue(app.navigationBars["Headache"].exists)
-        // Back is the home screen: the editor closed on the way.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["tile-Headache"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.textFields["editor-name"].exists)
+        app.backToHome()
+        XCTAssertFalse(app.buttons["tile-detail-Headache"].exists, "the tile is closed again")
+        XCTAssertEqual(app.buttons["tile-Headache"].value as? String, "Never", "nothing was logged")
     }
 
-    func testUnsavedEditsAreAskedAboutBeforeLeavingForHistory() {
+    func testFullSwipeOpensTheProjectsPageAtOnce() {
+        let app = launch()
+        let tile = app.buttons["tile-Headache"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 15))
+        let from = tile.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+        let to = tile.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5), "no tap needed")
+        XCTAssertTrue(app.navigationBars["Headache"].exists)
+        app.backToHome()
+        XCTAssertFalse(app.buttons["tile-detail-Headache"].exists, "the tile is closed again")
+        XCTAssertEqual(tile.value as? String, "Never", "nothing was logged")
+        // The plain fast swipe of a list does the same.
+        tile.swipeLeft()
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
+        app.backToHome()
+        // And the tile still logs on a tap.
+        tile.tap()
+        XCTAssertTrue(app.buttons["Severity-Medium"].waitForExistence(timeout: 5), "the tap logged and its tray is up")
+    }
+
+    func testEditorIsOnTheProjectsPage() {
         let app = launch()
         app.openEditor(of: "Fever")
         let name = app.textFields["editor-name"]
         name.tap()
         name.typeText("!")
-        app.buttons["editor-details"].tap()
+        app.buttons["editor-cancel"].tap()
         XCTAssertTrue(app.alerts.buttons["Keep editing"].waitForExistence(timeout: 5))
-        app.alerts.buttons["Keep editing"].tap()
-        XCTAssertTrue(name.exists, "still editing")
-        app.buttons["editor-details"].tap()
         app.alerts.buttons["Discard"].tap()
         XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Fever"].exists, "the edit was discarded")
@@ -122,9 +128,57 @@ final class HomeGesturesUITests: XCTestCase {
         XCTAssertEqual(before.first, "Headache")
         let target = app.buttons["tile-\(before[2])"]
         first.press(forDuration: 1.2, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.8)
-        let moved = NSPredicate { _, _ in self.order(app).firstIndex(of: "Headache") == 2 }
+        var expected = before
+        expected.insert(expected.removeFirst(), at: 2)
+        let moved = NSPredicate { _, _ in self.order(app) == expected }
         let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5)
-        XCTAssertEqual(result, .completed, "order is now \(order(app))")
+        XCTAssertEqual(result, .completed, "order is now \(order(app)), not \(expected)")
         XCTAssertEqual(first.value as? String, "Never", "dragging never logs")
+        XCTAssertFalse(app.buttons["Severity-Medium"].exists, "no tray: nothing was logged")
+
+        // The order is saved: the same after the app comes back from the background.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertEqual(order(app), expected)
+    }
+
+    /// Twenty projects, two screens of them: held at the bottom edge, a tile scrolls the grid
+    /// and can be put down among tiles that were out of sight.
+    func testAHeldTileScrollsTheGridAtTheBottomEdge() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-inMemoryStore", "-seedManyProjects", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        XCUIDevice.shared.appearance = .light
+        app.launch()
+        let first = app.buttons["tile-P01"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let last = app.buttons["tile-P20"]
+        XCTAssertFalse(last.exists && last.isHittable, "the last tile starts out of sight")
+        let window = app.windows.firstMatch
+        let edge = window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.97))
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 1.0, thenDragTo: edge, withVelocity: .default, thenHoldForDuration: 4)
+        XCTAssertTrue(last.waitForExistence(timeout: 5), "the grid scrolled to its end")
+        XCTAssertTrue(last.isHittable)
+        // Put down far from where it was, and nothing else changed its order.
+        let names = order(app)
+        let place = names.firstIndex(of: "P01") ?? -1
+        XCTAssertGreaterThanOrEqual(place, 14, "P01 went down among the last tiles: \(names)")
+        XCTAssertEqual(names.filter { $0 != "P01" }, (2...20).map { "P" + ($0 < 10 ? "0" : "") + String($0) })
+    }
+
+    func testTouchAndHoldWithoutMovingChangesNothing() {
+        let app = launch()
+        let first = app.buttons["tile-Headache"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let before = order(app)
+        first.press(forDuration: 1.0)
+        usleep(600_000)
+        XCTAssertEqual(order(app), before)
+        XCTAssertEqual(first.value as? String, "Never", "a hold never logs")
+        XCTAssertFalse(app.buttons["Severity-Medium"].exists, "no tray: nothing was logged")
+        // Put down, the tile takes a tap again.
+        first.tap()
+        XCTAssertTrue(app.buttons["Severity-Medium"].waitForExistence(timeout: 5), "the tap logged and its tray is up")
     }
 }

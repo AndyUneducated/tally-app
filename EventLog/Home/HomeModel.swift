@@ -247,13 +247,25 @@ final class HomeModel {
         return entry
     }
 
-    /// Drag-to-reorder: puts `moved` where `target` is.
+    /// VoiceOver's "Move earlier" and "Move later": puts `moved` where `target` is.
     func move(_ moved: Project, onto target: Project) {
         guard moved.id != target.id,
               let from = projects.firstIndex(where: { $0.id == moved.id }),
               let to = projects.firstIndex(where: { $0.id == target.id }) else { return }
         var reordered = projects
         reordered.insert(reordered.remove(at: from), at: to)
+        do { try projectService.reorder(reordered) } catch { saveFailed = true }
+        reload()
+        dataChanged()   // the widget shows the first project
+    }
+
+    /// Touch and hold reordering: the projects in the order of `ids` (any not listed keep their
+    /// order, after those).
+    func reorder(to ids: [UUID]) {
+        let byID = Dictionary(projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let listed = Set(ids)
+        let reordered = ids.compactMap { byID[$0] } + projects.filter { !listed.contains($0.id) }
+        guard reordered.map(\.id) != projects.map(\.id) else { return }
         do { try projectService.reorder(reordered) } catch { saveFailed = true }
         reload()
         dataChanged()   // the widget shows the first project

@@ -78,6 +78,7 @@ struct EventLogApp: App {
         if arguments.contains("-seedDemo") { try DemoSeed.run(in: context) }
         if arguments.contains("-seedDemoHistory") { try DemoSeed.runHistory(in: context) }
         if arguments.contains("-seedDemoStats") { try DemoSeed.runStatistics(in: context) }
+        if arguments.contains("-seedManyProjects") { try DemoSeed.runMany(in: context) }
         if arguments.contains("-seedAdvanced") {
             try DemoSeed.runAdvanced(in: context, defaults: AdvancedSettingsModel.appDefaults)
         }
