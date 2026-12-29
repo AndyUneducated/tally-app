@@ -3732,16 +3732,6 @@
         }
       }
     },
-    "Tap to log. Swipe left for details. Touch and hold to reorder.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "轻点记录，左滑查看详情，长按拖动排序。"
-          }
-        }
-      }
-    },
     "tile.details": {
       "comment": "The button a swipe left on a home tile shows: opens the project's history and statistics.",
       "extractionState": "manual",
@@ -3756,6 +3746,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "详情"
+          }
+        }
+      }
+    },
+    "Tap to log. Swipe left for details, right to log a past day. Touch and hold to reorder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点记录，左滑看详情，右滑补记，长按拖动排序。"
+          }
+        }
+      }
+    },
+    "tile.past": {
+      "comment": "The button a swipe right on a home tile shows: logs an entry on an earlier day.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log past"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补记"
           }
         }
       }

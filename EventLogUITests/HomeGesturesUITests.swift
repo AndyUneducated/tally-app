@@ -16,7 +16,7 @@ final class HomeGesturesUITests: XCTestCase {
 
     /// Project names in grid order (top to bottom, left to right).
     private func order(_ app: XCUIApplication) -> [String] {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-' AND NOT identifier BEGINSWITH 'tile-detail-' AND identifier != 'tile-new'"))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-' AND NOT identifier BEGINSWITH 'tile-detail-' AND NOT identifier BEGINSWITH 'tile-past-' AND identifier != 'tile-new'"))
             .allElementsBoundByIndex
             .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
             .map { $0.tileProject }
@@ -165,6 +165,83 @@ final class HomeGesturesUITests: XCTestCase {
         let place = names.firstIndex(of: "P01") ?? -1
         XCTAssertGreaterThanOrEqual(place, 14, "P01 went down among the last tiles: \(names)")
         XCTAssertEqual(names.filter { $0 != "P01" }, (2...20).map { "P" + ($0 < 10 ? "0" : "") + String($0) })
+    }
+
+    /// A page pushed over the grid and closed again (the tiles were away meanwhile), a swipe to
+    /// either side: a tile can still be picked up afterwards.
+    func testATileCanStillBeDraggedAfterSwipesAndAVisitToItsPage() {
+        let app = launch()
+        let first = app.buttons["tile-Headache"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let before = order(app)
+        app.openDetail(of: "Headache")
+        app.backToHome()
+        first.swipeRightPartway()
+        XCTAssertTrue(app.buttons["tile-past-Headache"].waitForExistence(timeout: 5))
+        first.tap()
+        XCTAssertTrue(app.buttons["tile-past-Headache"].waitForNonExistence(timeout: 5))
+        first.swipeLeftPartway()
+        XCTAssertTrue(app.buttons["tile-detail-Headache"].waitForExistence(timeout: 5))
+        first.tap()
+        XCTAssertTrue(app.buttons["tile-detail-Headache"].waitForNonExistence(timeout: 5))
+
+        let target = app.buttons["tile-\(before[2])"]
+        first.press(forDuration: 1.2, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.8)
+        var expected = before
+        expected.insert(expected.removeFirst(), at: 2)
+        let moved = NSPredicate { _, _ in self.order(app) == expected }
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5)
+        XCTAssertEqual(result, .completed, "order is now \(order(app)), not \(expected)")
+        XCTAssertEqual(first.value as? String, "Never", "nothing was logged on the way")
+    }
+
+    func testSwipeRightShowsLogPastWhichAddsAnEntryOnAnEarlierDay() {
+        let app = launch()
+        let tile = app.buttons["tile-Headache"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 15))
+        tile.swipeRightPartway()
+        let past = app.buttons["tile-past-Headache"]
+        XCTAssertTrue(past.waitForExistence(timeout: 5), "the swipe shows Log past")
+        for _ in 0..<30 where past.frame.width < 60 { usleep(100_000) }
+        XCTAssertEqual(past.label, "Log past")
+        XCTAssertFalse(app.buttons["tile-detail-Headache"].exists, "one button a side")
+        XCTAssertFalse(app.buttons["past-date-add"].exists, "a short swipe only shows the button")
+        XCTAssertEqual(tile.value as? String, "Never", "a swipe never logs")
+        usleep(300_000)
+        past.tap()
+
+        // The date first; cancelled, nothing is logged and the tile is closed again.
+        XCTAssertTrue(app.buttons["past-date-cancel"].waitForExistence(timeout: 5))
+        app.buttons["past-date-cancel"].tap()
+        XCTAssertTrue(app.buttons["past-date-cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(past.exists)
+        XCTAssertEqual(tile.value as? String, "Never")
+
+        // A full swipe right goes straight to the date. Added (today, the picker's start), the
+        // entry's own sheet opens; closed, the tile shows it.
+        tile.swipeRight()
+        XCTAssertTrue(app.buttons["past-date-add"].waitForExistence(timeout: 5), "no tap needed")
+        app.buttons["past-date-add"].tap()
+        let done = app.buttons["entry-done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 8), "the new entry opens")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        let logged = NSPredicate(format: "value != 'Never'")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: logged, object: tile)], timeout: 5), .completed)
+    }
+
+    /// A project with a required detail asks for it before the past entry is made.
+    func testLogPastAsksForRequiredDetailsFirst() {
+        let app = launch()
+        let tile = app.buttons["tile-Dizzy"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 15))
+        tile.swipeRight()
+        XCTAssertTrue(app.buttons["past-date-add"].waitForExistence(timeout: 5))
+        app.buttons["past-date-add"].tap()
+        XCTAssertTrue(app.buttons["required-cancel"].waitForExistence(timeout: 8), "the required detail is asked for")
+        app.buttons["required-cancel"].tap()
+        XCTAssertTrue(app.buttons["required-cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(tile.value as? String, "Never", "cancelled: nothing was logged")
     }
 
     func testTouchAndHoldWithoutMovingChangesNothing() {

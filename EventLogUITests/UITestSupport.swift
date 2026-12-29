@@ -58,6 +58,13 @@ extension XCUIElement {
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
+    /// The same to the right: leaves the tile's "Log past" button showing.
+    func swipeRightPartway() {
+        let from = coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        let to = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
+
     /// The project name of a tile ("tile-Name").
     var tileProject: String { String(identifier.dropFirst("tile-".count)) }
 }

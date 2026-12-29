@@ -12,8 +12,13 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var detailProject: Project?
     @State private var showSettings = false
-    /// The tile swiped open to show its "Details" button, if any. One at a time.
+    /// The tile swiped open to show one of its buttons, if any, and which. One at a time.
     @State private var swipedOpen: UUID?
+    @State private var swipedSide: TileSwipeSide = .details
+    /// A tile's "Log past": the date, then the required details if any, then the new entry.
+    @State private var past: PastStep?
+    /// The step after the one whose sheet is closing.
+    @State private var pastNext: PastStep?
     /// Touch and hold reordering.
     @State private var reorder = TileReorder()
     @State private var scrollPosition = ScrollPosition()
@@ -78,8 +83,20 @@ struct HomeView: View {
         // One sheet at a time: the tray, the required-fields sheet or the project editor. Switching
         // from one to another (a tile with required fields tapped under the tray, "Log" in the
         // required-fields sheet) is one item change, which the system turns into dismiss-then-present.
-        .sheet(item: sheet) { sheet in
+        .sheet(item: sheet, onDismiss: sheetDismissed) { sheet in
             switch sheet {
+            case .past(.pickDate(let project, _)):
+                PastEntryDateSheet { day in
+                    if model.hasRequiredFields(project) {
+                        pastNext = .required(project, day)
+                    } else if let entry = model.logPast(project, on: day) {
+                        pastNext = .entry(entry)
+                    }
+                }
+            case .past(.required(let project, let day)):
+                RequiredFieldsSheet(project: project, day: day) { pastNext = .entry($0) }
+            case .past(.entry(let entry)):
+                EntrySheet(entry: entry)
             case .tray:
                 DetailTray(model: model)
             case .required(let project):
@@ -104,6 +121,7 @@ struct HomeView: View {
         .onChange(of: detailProject?.id) { _, id in if id != nil { model.dismissTray(); swipedOpen = nil } }
         .onChange(of: showSettings) { _, shown in if shown { model.dismissTray(); swipedOpen = nil } }
         .onChange(of: editorTarget?.id) { _, id in if id != nil { model.dismissTray(); swipedOpen = nil } }
+        .onChange(of: past?.id) { _, id in if id != nil { model.dismissTray(); swipedOpen = nil } }
         .onChange(of: scenePhase) { _, phase in
             // Siri, the widget or a new day may have changed what the tiles show.
             if phase == .active {
@@ -146,6 +164,16 @@ struct HomeView: View {
         .allowsHitTesting(false)
     }
 
+    /// A sheet has closed: the next step of "Log past" opens, or the grid shows what was logged.
+    private func sheetDismissed() {
+        if let next = pastNext {
+            pastNext = nil
+            past = next
+        } else {
+            model.entryChanged()
+        }
+    }
+
     private func closeSwiped() {
         if swipedOpen != nil { withAnimation(.snappy(duration: 0.25)) { swipedOpen = nil } }
     }
@@ -155,7 +183,7 @@ struct HomeView: View {
     /// closed, and only after that is the required-fields sheet asked for.
     private func openLogLink(_ url: URL) {
         guard let project = model.requiredFieldsTarget(for: url) else { return }
-        let covered = detailProject != nil || showSettings || editorTarget != nil
+        let covered = detailProject != nil || showSettings || editorTarget != nil || past != nil
             || (model.pendingRequired != nil && model.pendingRequired?.id != project.id)
         guard covered else {
             model.askForRequiredFields(project)
@@ -181,6 +209,7 @@ struct HomeView: View {
         Binding(
             get: {
                 if let editorTarget { return .editor(editorTarget) }
+                if let past { return .past(past) }
                 if let project = model.pendingRequired { return .required(project) }
                 return model.tray != nil ? .tray : nil
             },
@@ -188,6 +217,8 @@ struct HomeView: View {
                 guard new == nil else { return }
                 if editorTarget != nil {
                     editorTarget = nil
+                } else if past != nil {
+                    past = nil
                 } else if model.pendingRequired != nil {
                     model.pendingRequired = nil
                 } else {
@@ -251,7 +282,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 20)
         } else if !didLearnTileGestures {
-            Text("Tap to log. Swipe left for details. Touch and hold to reorder.")
+            Text("Tap to log. Swipe left for details, right to log a past day. Touch and hold to reorder.")
                 .font(.footnote)
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
@@ -262,15 +293,21 @@ struct HomeView: View {
     private func tile(for project: Project) -> some View {
         let color = Theme.projectColor(project.colorIndex)
         return SwipeRevealTile(
-            isOpen: swipedOpen == project.id,
+            open: swipedOpen == project.id ? swipedSide : nil,
             tint: color,
-            onOpenChange: { open in
-                swipedOpen = open ? project.id : nil
-                if open { didLearnTileGestures = true }
+            onOpenChange: { side in
+                if let side { swipedSide = side }
+                swipedOpen = side != nil ? project.id : nil
+                if side != nil { didLearnTileGestures = true }
             },
             onDetails: {
                 didLearnTileGestures = true
                 detailProject = project
+            },
+            onLogPast: {
+                didLearnTileGestures = true
+                endEditing()
+                past = .pickDate(project, UUID())
             },
             name: project.name
         ) {
@@ -292,6 +329,7 @@ struct HomeView: View {
                     reorder.begin(project.id, in: model.projects.map(\.id), finger: finger)
                 }, onMoved: { reorder.move(finger: $0) }, onEnded: { reorder.end() }))
                 .accessibilityAction(named: Text("History & statistics")) { detailProject = project }
+                .accessibilityAction(named: Text("Log a past entry")) { past = .pickDate(project, UUID()) }
                 .accessibilityAction(named: Text("Edit")) { editorTarget = .edit(project) }
                 .accessibilityAction(named: Text("Move earlier")) { move(project, by: -1) }
                 .accessibilityAction(named: Text("Move later")) { move(project, by: 1) }
@@ -299,7 +337,6 @@ struct HomeView: View {
         // The held tile's place stays in the grid, empty: its copy floats over it.
         .opacity(reorder.dragging == project.id ? 0 : 1)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("grid")) } action: { reorder.frames[project.id] = $0 }
-        .onDisappear { reorder.frames[project.id] = nil }
     }
 
     /// VoiceOver's reordering: one place earlier or later.
@@ -316,9 +353,11 @@ private enum HomeSheet: Identifiable {
     case tray
     case required(Project)
     case editor(EditorTarget)
+    case past(PastStep)
 
     var id: String {
         switch self {
+        case .past(let step): step.id
         case .tray: "tray"
         case .required(let project): "required-\(project.id.uuidString)"
         case .editor(let target): "editor-\(target.id)"
@@ -336,6 +375,23 @@ private enum EditorTarget: Identifiable {
         switch self {
         case .new: "new"
         case .edit(let project): project.id.uuidString
+        }
+    }
+}
+
+/// The steps of a tile's "Log past", each a sheet.
+private enum PastStep: Identifiable {
+    /// With a token of its own: asked for again while its sheet is still closing, it is a new
+    /// sheet, not the one on its way out (which would never come back).
+    case pickDate(Project, UUID)
+    case required(Project, LocalDay)
+    case entry(Entry)
+
+    var id: String {
+        switch self {
+        case .pickDate(let project, let token): "past-date-\(project.id.uuidString)-\(token.uuidString)"
+        case .required(let project, let day): "past-required-\(project.id.uuidString)-\(day.key)"
+        case .entry(let entry): "past-entry-\(entry.id)"
         }
     }
 }
